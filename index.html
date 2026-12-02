@@ -642,9 +642,10 @@ td .inp{min-width:180px}
 /* แถวข้อมูลแบบหนังสือราชการ: หัวข้อซ้าย ค่าขวา มีจุดไข่ปลาคั่น */
 .bid-paper .fld{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 .5em;align-items:baseline;margin:3px 0}
 .bid-paper .fld>b{font-weight:400;white-space:nowrap}
-.bid-paper .fld>span{border-bottom:1px dotted var(--paper-line);min-height:1.5em;padding:0 .3em;overflow-wrap:anywhere}
+.bid-paper .fld>span{border-bottom:1px dotted var(--paper-line);min-height:1.5em;padding:0 .3em;overflow-wrap:break-word}
+.bid-paper .fld.mail>span{overflow-wrap:anywhere}
 .bid-paper .two{display:grid;grid-template-columns:1fr 1fr;gap:0 1.4cm}
-.bid-paper .three{display:grid;grid-template-columns:1fr .8fr 1.4fr;gap:0 1cm;align-items:start}
+.bid-paper .three{display:grid;grid-template-columns:1.15fr .85fr 1.5fr;gap:0 .8cm;align-items:start}
 .bid-paper ul.pl{list-style:none;margin:4px 0;padding:0 0 0 1.2cm}
 .bid-paper ul.pl li{margin:2px 0}
 .bid-paper .ticks{display:flex;flex-wrap:wrap;gap:4px 1.2cm;padding-left:1.2cm;margin:4px 0}
@@ -3660,7 +3661,7 @@ function bidPaper(q){
   const d = q.d, v = x => esc(x || '').toString();
   const tick = on => on ? '☑' : '☐';
   /* แถวข้อมูล หัวข้ออยู่ซ้าย ค่าอยู่บนเส้นไข่ปลา เหมือนหนังสือราชการ */
-  const f = (label, val) => `<div class="fld"><b>${label}</b><span>${v(val)}</span></div>`;
+  const f = (label, val, cls) => `<div class="fld${cls ? ' ' + cls : ''}"><b>${label}</b><span>${v(val)}</span></div>`;
   const dt = x => x ? td(fmtD(Date.parse(x + 'T00:00:00'))) : '';
   const arenas = d.arenas.map((a, i) => (a && (a.w || a.l || a.surf || a.use))
     ? `<li>สนามที่ ${td(i + 1)} &nbsp;ขนาด ${v(a.w) || '—'} × ${v(a.l) || '—'} เมตร &nbsp;พื้นผิว ${v(a.surf) || '—'} &nbsp;ใช้สำหรับ ${v(a.use) || '—'}</li>` : '').join('');
@@ -3675,7 +3676,7 @@ function bidPaper(q){
 
     <h3>๑. รายละเอียดผู้ขอจัดการแข่งขัน</h3>
     <div class="two">${f('ผู้ขอ', d.applicant)}${f('สังกัด ชมรม/สโมสร', d.club)}</div>
-    <div class="three">${f('เบอร์โทรติดต่อ', d.tel)}${f('Line', d.line)}${f('อีเมล', d.email)}</div>
+    <div class="three">${f('เบอร์โทรติดต่อ', d.tel)}${f('Line', d.line)}${f('อีเมล', d.email, 'mail')}</div>
     <div class="two">${f('ขอจัดการแข่งขันตั้งแต่วันที่', dt(d.from))}${f('ถึงวันที่', dt(d.to))}</div>
     ${f('สถานที่จัดการแข่งขัน', d.venue)}
     ${f('ที่อยู่', d.address)}
