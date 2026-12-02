@@ -2199,7 +2199,7 @@ const ERRS = {
   bad_key:'รหัสติดตั้งไม่ถูกต้อง',
   not_a_google_client_id:'รูปแบบ Client ID ไม่ถูกต้อง ต้องลงท้ายด้วย .apps.googleusercontent.com'
 };
-let CLIENT_ID = '', BOOTED = false, NETMSG = '';
+let CLIENT_ID = '', BOOTED = false, NETMSG = '', BIDS_OK = true;
 let REV = {}, SNAP = {}, MAILED = new Set(), pushing = false, dirty = false, pushTimer = 0;
 
 let S;
@@ -2223,12 +2223,13 @@ function netErr(e){
   console.error(e);
 }
 async function pull(){
-  const [prof, bks, ml, rg, lk] = await Promise.all([
+  const [prof, bks, ml, rg, lk, bd] = await Promise.all([
     sb.from('profiles').select('id,name,email,role,requested_at,decided_at').order('requested_at'),
     sb.from('handbooks').select('id,rev,data').order('created_at', {ascending:false}),
     sb.from('mail_log').select('id,book,recipients,data').order('at', {ascending:false}).limit(300),
     sb.from('app_docs').select('data').eq('key', 'reg').maybeSingle(),
-    sb.from('app_docs').select('data').eq('key', 'locked_en').maybeSingle()
+    sb.from('app_docs').select('data').eq('key', 'locked_en').maybeSingle(),
+    sb.from('bids').select('id,rev,data').order('created_at', {ascending:false})
   ]);
   for (const r of [prof, bks, ml, rg]) if (r.error) throw r.error;
   /* ข้อความล็อกชุดที่ TEF Admin แก้ไว้ ถ้ายังไม่ได้รันสคริปต์ 0002 ตารางจะไม่มีคีย์นี้ ใช้ชุดที่มากับหน้าเว็บแทน */
@@ -2244,6 +2245,10 @@ async function pull(){
   MAILED = new Set(S.mail.map(m => m.id));
   S.reg = (rg.data && rg.data.data) || [];
   SNAP.reg = JSON.stringify(S.reg);
+  /* แบบแจ้งความประสงค์ขอเป็นผู้จัด ถ้ายังไม่ได้รันสคริปต์ 0003 ตารางจะไม่มี ให้ทำงานต่อได้โดยไม่พัง */
+  BIDS_OK = !(bd && bd.error);
+  if (BIDS_OK) S.bids = (bd.data || []).map(r => { REV[r.id] = r.rev; SNAP[r.id] = JSON.stringify(r.data); return r.data; });
+  else if (bd && bd.error) console.warn('ตาราง bids ยังไม่มีในฐานข้อมูล คำขอจะไม่ถูกบันทึกขึ้นเซิร์ฟเวอร์', bd.error.message);
   if (S.cur && !S.books.some(b => b.id === S.cur)) { S.cur = null; if (S.view === 'edit') S.view = 'books'; }
 }
 /* send every local change to the database; the database re-checks each one against the signed-in role */
@@ -2266,6 +2271,22 @@ async function pushNow(){
         REV[b.id] = data[0].rev;
       }
       SNAP[b.id] = j;
+    }
+    if (!reload) for (const q of S.bids) {
+      if (!BIDS_OK) break;
+      const j = JSON.stringify(q);
+      if (SNAP[q.id] === j) continue;
+      if (REV[q.id] === undefined) {
+        const {error} = await sb.from('bids').insert({id:q.id, owner:q.owner, status:q.status, pony:!!q.pony, data:q});
+        if (error) throw error;
+        REV[q.id] = 1;
+      } else {
+        const {data, error} = await sb.from('bids').update({status:q.status, pony:!!q.pony, data:q}).eq('id', q.id).eq('rev', REV[q.id]).select('rev');
+        if (error) throw error;
+        if (!data.length) { reload = true; break; }  /* คนอื่นบันทึกก่อน */
+        REV[q.id] = data[0].rev;
+      }
+      SNAP[q.id] = j;
     }
     if (!reload) {
       for (const m of [...S.mail].reverse()) {
