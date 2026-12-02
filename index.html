@@ -610,7 +610,8 @@ td .inp{min-width:180px}
 .sigbox.has{border-style:solid;background:var(--surface)}
 .sigbox img{max-height:72px;max-width:100%;object-fit:contain}
 .sig-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.sig-acts .add{cursor:pointer}
+.sig-acts{margin-top:6px}
+.add.warn{color:var(--warn)}
 .sigpad-wrap{border:1px dashed var(--line-strong);border-radius:12px;background:#fff;margin:6px 0 2px;overflow:hidden}
 #sigpad{display:block;width:100%;height:190px;touch-action:none;cursor:crosshair}
 .stamp-prev{display:inline-flex;align-items:center;gap:8px;vertical-align:middle}
@@ -3573,15 +3574,15 @@ function bidSignBlock(q){
       ? (sg.img ? `<img src="${sg.img}" alt="ลายเซ็น ${esc(sg.name)}">` : `<b style="font-size:19px">${esc(sg.name)}</b>`)
       : '<span>ยังไม่ลงนาม</span>';
     const acts = !dis ? '' : (sg
-      ? `<div class="sig-acts"><button type="button" class="rm" data-do="bid-sign-clear" data-arg="${k}">ลบลายเซ็น</button></div>`
+      ? `<div class="sig-acts"><button type="button" class="add warn" data-do="bid-sign-clear" data-arg="${k}">ลบลายเซ็น</button></div>`
       : `<div class="sig-acts"><button type="button" class="add" data-do="bid-sign-draw" data-arg="${k}">เซ็นบนหน้าจอ</button>
         <button type="button" class="add" data-do="bid-up" data-arg="sig:${k}">แนบไฟล์ลายเซ็น</button></div>`);
     return `<div class="bid-sign"><div class="sigbox${sg ? ' has' : ''}">${inner}</div>
       <div class="bid-sign-l">${who}</div>${sg ? `<div class="hint">${esc(sg.name)} · ${fmtTs(sg.at)}</div>` : ''}${acts}</div>`;
   };
   const stamp = q.stampImg
-    ? `<span class="stamp-prev"><img src="${q.stampImg}" alt="ตราประทับ"><span class="okc">${esc(q.stamp || 'ตราประทับ')}</span>${dis ? ' <button type="button" class="rm" data-do="bid-stamp-clear">ลบ</button>' : ''}</span>`
-    : (q.stamp ? `<span class="okc">ตราประทับ: ${esc(q.stamp)}</span>${dis ? ' <button type="button" class="rm" data-do="bid-stamp-clear">ลบ</button>' : ''}` : '<span class="muted">ยังไม่แนบตราประทับ</span>');
+    ? `<span class="stamp-prev"><img src="${q.stampImg}" alt="ตราประทับ"><span class="okc">${esc(q.stamp || 'ตราประทับ')}</span>${dis ? ' <button type="button" class="add warn" data-do="bid-stamp-clear">ลบรูป</button>' : ''}</span>`
+    : (q.stamp ? `<span class="okc">ตราประทับ: ${esc(q.stamp)}</span>${dis ? ' <button type="button" class="add warn" data-do="bid-stamp-clear">ลบรูป</button>' : ''}` : '<span class="muted">ยังไม่แนบตราประทับ</span>');
   return `<fieldset class="bid-fs"><legend>รับรองเอกสาร</legend>
     <div class="bid-signs">${box('applicant', 'ผู้ขอเป็นผู้จัดการแข่งขัน')}${box('chair', 'ประธานชมรม/สโมสร หรือผู้จัดการ')}</div>
     <p class="hint" style="margin:8px 0 0">เซ็นบนหน้าจอด้วยเมาส์หรือนิ้ว หรือแนบไฟล์รูปลายเซ็นก็ได้ ระบบบันทึกชื่อผู้ลงนาม เวลา และบัญชีที่ใช้ไว้เป็นหลักฐาน · จุดที่สองต้องเป็นประธานชมรม/สโมสร หรือผู้จัดการเท่านั้น</p>
