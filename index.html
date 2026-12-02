@@ -2382,7 +2382,7 @@ async function pushNow(){
         SNAP['u:' + u.id] = u.role;
       }
       if (LOCK_DB && SNAP.locked !== JSON.stringify(LOCK_DB)) {
-        const {error} = await sb.from('app_docs').upsert({key:'locked_en', data:LOCK_DB, updated_at:new Date().toISOString()});
+        const {error} = await sb.from('app_docs').update({data:LOCK_DB, updated_at:new Date().toISOString()}).eq('key', 'locked_en');
         if (error) throw error;
         SNAP.locked = JSON.stringify(LOCK_DB);
       }
@@ -4330,7 +4330,7 @@ async function sponsSave(){
   SPONS_DB = {list};
   if (!ONLINE) { save(); flash('บันทึกแล้ว (โหมดทดลอง เก็บในเครื่องนี้)'); renderAll(); return; }
   if (!SPONS_OK) { flash('ยังไม่มีตาราง sponsors ในฐานข้อมูล กรุณารันสคริปต์ 0005 ก่อน'); return; }
-  const {error} = await sb.from('app_docs').upsert({key:'sponsors', data:{list}, updated_at:new Date().toISOString()});
+  const {error} = await sb.from('app_docs').update({data:{list}, updated_at:new Date().toISOString()}).eq('key', 'sponsors');
   if (error) { netErr(error); renderAll(); return; }
   SNAP.spons = JSON.stringify(list);
   flash('บันทึกโลโก้ผู้สนับสนุนแล้ว');
