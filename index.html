@@ -625,6 +625,26 @@ td .inp{min-width:180px}
 .bid-steps{margin:0;padding-left:20px;font-size:14px;color:var(--ink-2)}
 .bid-steps li{margin:3px 0}
 .bid-files{list-style:none;margin:8px 0 0;padding:0;font-size:13.5px;display:flex;flex-direction:column;gap:4px}
+.cmt-wrap{position:relative}
+.cmt-wrap.on{cursor:crosshair;outline:2px dashed var(--accent);outline-offset:4px;border-radius:12px}
+.cmt-wrap.on .bid-paper{pointer-events:none}
+.cmt-tip{margin:8px 0;font-size:13px;color:var(--accent)}
+.cmt-pins{position:absolute;inset:0;pointer-events:none}
+.cmt-pin{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;border:2px solid #fff;
+  background:#B42318;color:#fff;font:700 12.5px/1 var(--font-ui);cursor:pointer;pointer-events:auto;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.cmt-pin.done{background:var(--ok)}
+.cmt-list{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px;font-size:13.5px}
+.cmt-list ol{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.cmt-list li{display:flex;gap:8px;align-items:flex-start}
+.cmt-list li.done{opacity:.6}
+.cmt-list li.done p{text-decoration:line-through}
+.cmt-list .no{flex:none;width:24px;height:24px;border-radius:50%;background:#B42318;color:#fff;display:grid;place-items:center;font-weight:700;font-size:12.5px}
+.cmt-list li.done .no{background:var(--ok)}
+.cmt-list p{margin:0}
+.cmt-list small{color:var(--ink-3)}
+.cmt-list li>div{flex:1 1 auto;min-width:0}
+.btn.danger{color:#fff;background:#B42318}
+.bid-due{margin-top:8px;font-size:13.5px;color:var(--warn)}
 .bid-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media (max-width:720px){.bid-modes{grid-template-columns:minmax(0,1fr)}}
 .bid-modes .rcard{cursor:pointer;text-align:left}
@@ -2220,7 +2240,7 @@ const ERRS = {
   bad_key:'รหัสติดตั้งไม่ถูกต้อง',
   not_a_google_client_id:'รูปแบบ Client ID ไม่ถูกต้อง ต้องลงท้ายด้วย .apps.googleusercontent.com'
 };
-let CLIENT_ID = '', BOOTED = false, NETMSG = '', BIDS_OK = true;
+let CLIENT_ID = '', BOOTED = false, NETMSG = '', BIDS_OK = true, CMT_ON = '';
 let REV = {}, SNAP = {}, MAILED = new Set(), pushing = false, dirty = false, pushTimer = 0;
 
 let S;
@@ -3517,7 +3537,9 @@ function dlgOrgOut(id){
 /* ---------- แบบแจ้งความประสงค์ขอเป็นผู้จัดการแข่งขัน ----------
    ด่านก่อนสร้างคู่มือ: ชมรมยื่น → คุณสุขุมาลีตรวจเอกสาร → พลตรี สมพงษ์อนุมัติ
    (มีรุ่นโพนีต้องผ่านคุณวีระพงค์ด้วย) ยื่นได้สองแบบ ลงนามอิเล็กทรอนิกส์ หรือพิมพ์ไปเซ็นแล้วอัปโหลดกลับ */
-const BID_ST = {draft:'ร่าง', check:'รอตรวจเอกสาร', approve:'รออนุมัติ', approved:'อนุมัติแล้ว', returned:'ส่งกลับแก้ไข'};
+const BID_ST = {draft:'ร่าง', returned:'ส่งกลับแก้ไข', check:'รอคุณสุขุมาลีตรวจเอกสาร', approve:'รอผู้อนุมัติ', final:'อนุมัติแล้ว รอตรวจทานขั้นสุดท้าย', ready:'รอ TEF Admin ประกาศ', announced:'ประกาศแล้ว'};
+/* คำขอผ่านครบแล้วหรือยัง ใช้เปิดประตูให้ชมรมสร้างคู่มือ */
+const BID_DONE = 'announced';
 const BID_FEE_NOTE = 'รายการนี้เป็นสนามรับรองโดยสมาคมกีฬาขี่ม้าแห่งประเทศไทย ในพระบรมราชูปถัมภ์ ดังนั้นหากทาง OC ได้รับการพิจารณาอนุมัติการจัดการแข่งขันแล้ว โปรดชำระค่าธรรมเนียมลงตารางแข่งขันภายใน 7 วัน ติดต่อคุณกัญญ์วลฎา มีไมตรีจิตต์ 02-255-9188 หลังฝ่ายส่งหนังสือแจ้งอนุมัติ ทางสมาคมฯ ประกาศถึงสมาชิก หากไม่ชำระค่าธรรมเนียมตามที่กำหนด สมาคมขอสงวนสิทธิ์ในการรับรองผลการแข่งขัน';
 const BID_FAC = ['ห้องอำนวยการ', 'ห้องพักกรรมการ', 'สถานที่รับรองนักกีฬาและผู้เข้าชม', 'ห้องน้ำ', 'ร้านอาหาร / เครื่องดื่ม', 'ร้านค้า'];
 const BID_TXT = [['applicant', 'ผู้ขอ', 1], ['club', 'สังกัด ชมรม/สโมสร', 1], ['tel', 'เบอร์โทรติดต่อ', 1],
@@ -3526,15 +3548,19 @@ const BID_TXT = [['applicant', 'ผู้ขอ', 1], ['club', 'สังกั�
 function bidNew(u){ return {id:rid('q'), owner:u.id, created:now(), status:'draft', mode:'e', pony:false,
   approvals:{}, hist:[], sign:{}, files:[], d:{applicant:u.name, email:u.email, arenas:[{}, {}, {}, {}, {}], perm:[{}, {}], temp:[{}, {}], fac:{}, owns:'yes'}}; }
 const myBid = () => S.bids.find(q => q.owner === S.me);
-const bidOk = () => S.bids.some(q => q.owner === S.me && q.status === 'approved');
+const bidOk = () => S.bids.some(q => q.owner === S.me && q.status === BID_DONE);
 const bidOwner = q => S.users.find(x => x.id === q.owner) || {name:'—', email:''};
 function bidMine(q, u){
   if (u.role === 'organizer') return q.owner === u.id && ['draft', 'returned'].includes(q.status);
-  if (u.role === 'reviewer' || u.role === 'admin') return q.status === 'check';
+  if (u.role === 'admin') return ['draft', 'returned', 'check', 'ready'].includes(q.status);
+  if (u.role === 'reviewer') return ['check', 'final'].includes(q.status);
   if (u.role === 'approver') return q.status === 'approve' && !q.approvals.approver;
   if (u.role === 'approver_pony') return q.status === 'approve' && q.pony && !q.approvals.approver_pony;
   return false;
 }
+/* คำขอนี้ยังเปิดให้ทีม TEF จัดการอยู่ไหม (ประกาศแล้วถือว่าจบ) */
+const bidLive = q => q.status !== 'announced';
+const bidPill = st => st === 'announced' ? 'approved' : st === 'returned' ? 'returned' : 'review';
 function bidLog(q, t){ (q.hist = q.hist || []).unshift({t, by:me().name, at:now()}); }
 const getP = (o, path) => path.split('.').reduce((t, k) => (t == null ? undefined : t[k]), o);
 function setP(o, path, v){
@@ -3719,15 +3745,61 @@ function bidPaper(q){
   </div>`;
 }
 /* ---- the three cards an applicant sees ---- */
+/* หมุดคอมเมนต์ที่ปักไว้บนเอกสาร ตำแหน่งเก็บเป็นเปอร์เซ็นต์ จึงเลื่อนตามขนาดจอ */
+function bidPins(q){
+  const cs = q.cmts || [];
+  if (!cs.length) return '';
+  return `<div class="cmt-pins">${cs.map((c, i) => `<button type="button" class="cmt-pin${c.done ? ' done' : ''}"
+    style="left:${c.x}%;top:${c.y}%" data-do="bid-cmt-open" data-arg="${q.id}:${i}"
+    title="${esc(c.text)}">${td(i + 1)}</button>`).join('')}</div>`;
+}
+/* ปุ่มที่แต่ละฝ่ายกดได้ ขึ้นกับบทบาทและขั้นของคำขอ */
+function bidActs(q, u){
+  if (!bidLive(q)) return '';
+  const b = (act, label, cls) => `<button type="button" class="btn${cls ? ' ' + cls : ''}" data-do="${act}" data-arg="${q.id}">${label}</button>`;
+  const out = [];
+  if (u.role === 'admin') {
+    if (['draft', 'returned', 'check'].includes(q.status)) out.push(b('bid-to-review', 'ส่งให้คุณสุขุมาลีตรวจ', 'primary'));
+    if (q.status === 'ready') out.push(b('bid-announce', 'ประกาศผลการอนุมัติ', 'primary'));
+    out.push(b('bid-back', 'ส่งกลับให้ชมรมแก้'));
+    out.push(b('bid-del', 'ลบคำขอ', 'danger'));
+  } else if (u.role === 'reviewer') {
+    if (['draft', 'returned', 'check'].includes(q.status)) out.push(b('bid-pass', 'เอกสารครบ เสนอผู้อนุมัติ', 'primary'));
+    if (q.status === 'final') out.push(b('bid-final', 'ยืนยันตรวจทานขั้นสุดท้าย', 'primary'));
+    out.push(b('bid-back', 'ส่งกลับให้ชมรมแก้'));
+    out.push(b('bid-del', 'ลบคำขอ', 'danger'));
+  } else if (['approver', 'approver_pony'].includes(u.role) && q.status === 'approve') {
+    if (!q.approvals[u.role]) out.push(b('bid-ok', 'อนุมัติ', 'primary'));
+    out.push(b('bid-cmt-mode', 'คอมเมนต์ในเอกสาร'));
+    out.push(b('bid-to-reviewer', 'ส่งกลับให้คุณสุขุมาลี'));
+    out.push(b('bid-back', 'ส่ง OC แก้ไข'));
+  }
+  if (!out.length) return '';
+  const pony = (u.role === 'reviewer' && ['draft', 'returned', 'check'].includes(q.status))
+    ? `<label class="bid-ck" style="margin-right:auto"><input type="checkbox" data-do="bid-pony" data-arg="${q.id}"${q.pony ? ' checked' : ''}> รายการนี้มีรุ่นโพนี ต้องผ่านคุณวีระพงค์ด้วย</label>` : '';
+  return `<div class="row-acts" style="margin-top:10px">${pony}${out.join('')}</div>`;
+}
+/* คอมเมนต์ที่ผู้อนุมัติปักไว้บนเอกสาร */
+function bidCmtList(q, u){
+  const cs = q.cmts || [];
+  if (!cs.length) return '';
+  const canDone = ['approver', 'approver_pony', 'admin'].includes(u.role);
+  return `<div class="cmt-list"><b>คอมเมนต์ในเอกสาร (${td(cs.length)})</b>
+    <ol>${cs.map((c, i) => `<li class="${c.done ? 'done' : ''}"><span class="no">${td(i + 1)}</span>
+      <div><p>${esc(c.text)}</p><small>${esc(c.by)} · ${fmtTs(c.at)}${c.done ? ' · แก้แล้ว' : ''}</small></div>
+      ${canDone ? `<button type="button" class="add" data-do="bid-cmt-done" data-arg="${q.id}:${i}">${c.done ? 'เปิดใหม่' : 'ทำเสร็จ'}</button>` : ''}
+      ${canDone ? `<button type="button" class="add warn" data-do="bid-cmt-del" data-arg="${q.id}:${i}">ลบ</button>` : ''}</li>`).join('')}</ol></div>`;
+}
 function bidStatusCard(q){
   const need = q.pony ? ['approver', 'approver_pony'] : ['approver'];
   const line = need.map(r => `${esc(roleName(r, {}))} ${q.approvals[r] ? `<span class="okc">✓ อนุมัติ ${fmtD(q.approvals[r])}</span>` : '<span class="muted">รอ</span>'}`).join(' · ');
-  const steps = [['ยื่นแบบ', q.submittedAt], ['ตรวจเอกสาร', q.checkedAt], ['อนุมัติ', q.approvedAt]];
+  const steps = [['ยื่นแบบ', q.submittedAt], ['ตรวจเอกสาร', q.checkedAt], ['อนุมัติ', q.approvedAt], ['ตรวจทานขั้นสุดท้าย', q.finalAt], ['ประกาศ', q.announcedAt]];
   return `<div class="panel"><div class="head-row"><div><div class="eyebrow">สถานะคำขอ</div><h3 style="margin:2px 0 0">${esc(BID_ST[q.status])}</h3></div>
-      <span class="pill s-${q.status === 'approved' ? 'approved' : q.status === 'returned' ? 'returned' : 'review'}">${esc(BID_ST[q.status])}</span></div>
+      <span class="pill s-${bidPill(q.status)}">${esc(BID_ST[q.status])}</span></div>
     <div class="bid-track">${steps.map(([t, at]) => `<span class="st ${at ? 'done' : ''}"><i>${at ? '✓' : '·'}</i>${t}${at ? `<small>${fmtD(at)}</small>` : ''}</span>`).join('')}</div>
-    ${['approve', 'approved'].includes(q.status) ? `<p class="hint" style="margin:8px 0 0">ผู้อนุมัติ: ${line}</p>` : ''}
+    ${['approve', 'final', 'ready', 'announced'].includes(q.status) ? `<p class="hint" style="margin:8px 0 0">ผู้อนุมัติ: ${line}</p>` : ''}
     ${q.why ? `<div class="flash" style="margin-top:8px"><b>ส่งกลับแก้ไข:</b> ${esc(q.why)}</div>` : ''}
+    ${q.dueAt && q.status === 'returned' ? `<p class="bid-due"><b>กำหนดส่งกลับมาตรวจใหม่ภายใน ${fmtD(q.dueAt)}</b></p>` : ''}
     ${q.hist && q.hist.length ? `<details class="more" style="margin-top:8px"><summary>บันทึกการดำเนินการ (${td(q.hist.length)})</summary>
       <ul class="hist">${q.hist.map(h => `<li>${esc(h.t)} <time>${esc(h.by)} · ${fmtTs(h.at)}</time></li>`).join('')}</ul></details>` : ''}</div>`;
 }
@@ -3750,7 +3822,9 @@ function renderBid(){
         <h1>แบบแจ้งความประสงค์ขอเป็นผู้จัดการแข่งขัน</h1></div>
       ${open ? `<button type="button" class="btn" data-do="bid-mode">สลับเป็น${q.mode === 'e' ? 'แบบพิมพ์ไปเซ็น' : 'แบบลงนามอิเล็กทรอนิกส์'}</button>` : ''}</div>
       ${bidStatusCard(q)}
-      ${q.status === 'approved' ? '<div class="banner ok"><b>อนุมัติแล้ว</b>สร้างคู่มือการแข่งขันได้ที่หน้า “คู่มือของฉัน”</div>' : ''}
+      ${q.status === BID_DONE ? '<div class="banner ok"><b>ประกาศแล้ว</b>สร้างคู่มือการแข่งขันได้ที่หน้า “คู่มือของฉัน” · อย่าลืมชำระค่าธรรมเนียมลงตารางแข่งขันภายใน 7 วัน</div>' : ''}
+      ${['final', 'ready'].includes(q.status) ? '<div class="banner"><b>ผู้อนุมัติอนุมัติแล้ว</b>รอคุณสุขุมาลีตรวจทานขั้นสุดท้ายและ TEF Admin ประกาศ</div>' : ''}
+      ${(q.cmts || []).length ? bidCmtList(q, me()) : ''}
       ${bidForm(q)}
       ${q.mode === 'e' ? bidSignBlock(q) : bidUpBlock(q)}
       ${errs.length ? `<div class="err"><b>ยังส่งไม่ได้ ${td(errs.length)} เรื่อง</b><ul>${errs.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>` : ''}
@@ -3765,17 +3839,17 @@ function renderBid(){
     return `<div class="panel" data-bid="${q.id}"><div class="head-row"><div><div class="eyebrow">${esc(o.name)} · ${esc(q.d.club || '—')}</div>
         <h3 style="margin:2px 0 0">${esc(q.d.venue || 'ยังไม่ระบุสถานที่')}</h3>
         <p class="hint" style="margin:3px 0 0">ห้วงวันที่ ${q.d.from ? td(fmtD(Date.parse(q.d.from + 'T00:00:00'))) : '—'}${q.d.to ? ' – ' + td(fmtD(Date.parse(q.d.to + 'T00:00:00'))) : ''} · ยื่นเมื่อ ${q.submittedAt ? fmtTs(q.submittedAt) : '—'}${q.pony ? ' · <b>มีรุ่นโพนี</b>' : ''} · ${q.mode === 'e' ? 'ลงนามอิเล็กทรอนิกส์' : 'เซ็นด้วยปากกาแล้วอัปโหลด'}</p></div>
-        <span class="pill s-${q.status === 'approved' ? 'approved' : q.status === 'returned' ? 'returned' : 'review'}">${esc(BID_ST[q.status])}</span></div>
-      <details class="more" style="margin-top:8px"><summary>ดูแบบฟอร์มทั้งใบ</summary>${bidPaper(q)}
+        <span class="pill s-${bidPill(q.status)}">${esc(BID_ST[q.status])}</span></div>
+      <details class="more"${CMT_ON === q.id ? ' open' : ''} style="margin-top:8px"><summary>ดูแบบฟอร์มทั้งใบ</summary>
+        ${CMT_ON === q.id ? '<p class="cmt-tip">โหมดคอมเมนต์เปิดอยู่ · คลิกตรงจุดไหนก็ได้บนเอกสารเพื่อเขียนคอมเมนต์ กดปุ่ม “คอมเมนต์ในเอกสาร” อีกครั้งเพื่อปิด</p>' : ''}
+        <div class="cmt-wrap${CMT_ON === q.id ? ' on' : ''}" data-cmt="${q.id}">${bidPaper(q)}${bidPins(q)}</div>
         ${q.files.length ? `<div style="margin-top:8px">ไฟล์ที่อัปโหลด: ${q.files.map(f => `<span class="att">${esc(f.name)}</span>`).join('')}</div>` : ''}
         ${q.d.consent ? `<div style="margin-top:6px">หนังสือยินยอมจากเจ้าของสถานที่: <span class="att">${esc(q.d.consent)}</span></div>` : ''}</details>
-      ${can ? `<div class="row-acts" style="margin-top:10px">
-        ${q.status === 'check' ? `<button type="button" class="btn primary" data-do="bid-pass" data-arg="${q.id}">เอกสารครบ เสนอผู้อนุมัติ</button>` : ''}
-        ${q.status === 'approve' ? `<button type="button" class="btn primary" data-do="bid-ok" data-arg="${q.id}">อนุมัติ</button>` : ''}
-        <button type="button" class="btn" data-do="bid-back" data-arg="${q.id}">ส่งกลับให้แก้</button></div>` : ''}</div>`;
+      ${bidCmtList(q, u)}
+      ${bidActs(q, u)}</div>`;
   };
   el.innerHTML = `<div><div class="eyebrow">${esc(ROLES[u.role].th)}</div><h1>คำขอจัดการแข่งขัน</h1>
-      <p class="lead">ชมรมยื่นแบบแจ้งความประสงค์ → คุณสุขุมาลีตรวจเอกสาร → พลตรี สมพงษ์อนุมัติ (มีรุ่นโพนีต้องผ่านคุณวีระพงค์ด้วย) → ชมรมจึงสร้างคู่มือได้</p></div>
+      <p class="lead">ชมรมยื่น → TEF Admin รับเรื่อง → คุณสุขุมาลีตรวจเอกสาร → พลตรี สมพงษ์อนุมัติ (มีรุ่นโพนีต้องผ่านคุณวีระพงค์ด้วย) → คุณสุขุมาลียืนยันตรวจทานขั้นสุดท้าย → TEF Admin ประกาศ → ชมรมจึงสร้างคู่มือได้</p></div>
     <div><h2>รอคุณดำเนินการ (${td(mine.length)})</h2>${mine.length ? mine.map(card).join('') : '<div class="panel empty">ไม่มีคำขอที่รอคุณ</div>'}</div>
     ${rest.length ? `<div><h2>ทั้งหมด (${td(rest.length)})</h2>${rest.map(card).join('')}</div>` : ''}`;
 }
@@ -3783,7 +3857,9 @@ function renderBid(){
 function bidAct(d, arg){
   const u = me();
   if (d === 'bid-new') { const q = bidNew(u); q.mode = arg; S.bids.push(q); bidLog(q, 'เริ่มกรอกแบบแจ้งความประสงค์'); save(); renderAll(); return true; }
-  const q = ['bid-pass', 'bid-ok', 'bid-back'].includes(d) ? S.bids.find(x => x.id === arg) : myBid();
+  const BYID = ['bid-pass', 'bid-ok', 'bid-back', 'bid-del', 'bid-to-review', 'bid-to-reviewer', 'bid-final',
+    'bid-announce', 'bid-pony', 'bid-cmt-mode', 'bid-cmt-done', 'bid-cmt-del'];
+  const q = BYID.includes(d) ? S.bids.find(x => x.id === (arg || '').split(':')[0]) : myBid();
   if (!q) return true;
   if (d === 'bid-mode') { q.mode = q.mode === 'e' ? 'print' : 'e'; save(); renderAll(); return true; }
   if (d === 'bid-nostamp') { q.stampNone = !q.stampNone; save(); renderAll(); return true; }
@@ -3803,8 +3879,43 @@ function bidAct(d, arg){
       body:`${u.name} (${q.d.club || '—'}) ยื่นแบบแจ้งความประสงค์ขอเป็นผู้จัดการแข่งขัน\nสถานที่ ${q.d.venue || '—'}\nห้วงวันที่ ${q.d.from || '—'} ถึง ${q.d.to || '—'}\n\nตรวจเอกสารได้ที่หน้า “คำขอจัดการแข่งขัน”`});
     save(); renderAll(); return true;
   }
+  if (d === 'bid-del') { dlgBidDel(q); return true; }
+  if (d === 'bid-pony') { q.pony = !q.pony; bidLog(q, q.pony ? 'ระบุว่ามีรุ่นโพนี' : 'ยกเลิกรุ่นโพนี'); save(); renderAll(); return true; }
+  if (d === 'bid-to-review') {
+    q.status = 'check'; q.submittedAt = q.submittedAt || now(); q.why = '';
+    bidLog(q, 'TEF Admin ส่งให้คุณสุขุมาลีตรวจเอกสาร');
+    sendMail({to:holders('reviewer'), cc:holders('admin'), subject:`[ตรวจเอกสาร] ${q.d.club || bidOwner(q).name}`,
+      body:`TEF Admin ส่งคำขอของ ${bidOwner(q).name} (${q.d.club || '—'}) มาให้ตรวจเอกสาร\nสถานที่ ${q.d.venue || '—'}`});
+    save(); renderAll(); return true;
+  }
+  if (d === 'bid-to-reviewer') {
+    q.status = 'check'; q.approvals = {};
+    bidLog(q, 'ผู้อนุมัติส่งกลับให้คุณสุขุมาลีตรวจทานอีกครั้ง');
+    sendMail({to:holders('reviewer'), cc:holders('admin'), subject:`[ส่งกลับตรวจทาน] ${q.d.club || ''}`,
+      body:`${me().name} ส่งคำขอของ ${bidOwner(q).name} (${q.d.club || '—'}) กลับมาให้ตรวจทานอีกครั้ง${(q.cmts || []).length ? `\nมีคอมเมนต์ในเอกสาร ${(q.cmts || []).length} จุด` : ''}`});
+    save(); renderAll(); return true;
+  }
+  if (d === 'bid-final') {
+    q.status = 'ready'; q.finalAt = now();
+    bidLog(q, 'คุณสุขุมาลียืนยันตรวจทานขั้นสุดท้าย');
+    sendMail({to:holders('admin'), subject:`[พร้อมประกาศ] ${q.d.club || ''}`,
+      body:`คุณสุขุมาลียืนยันตรวจทานขั้นสุดท้ายแล้ว รอ TEF Admin ประกาศผลการอนุมัติให้ ${bidOwner(q).name} (${q.d.club || '—'})`});
+    save(); renderAll(); return true;
+  }
+  if (d === 'bid-announce') {
+    q.status = 'announced'; q.announcedAt = now();
+    bidLog(q, 'TEF Admin ประกาศผลการอนุมัติ');
+    sendMail({to:[bidOwner(q)], cc:holders('admin').concat(holders('reviewer'), holders('announcer')),
+      subject:'[ประกาศ] อนุมัติให้เป็นผู้จัดการแข่งขัน',
+      body:`เรียน ${bidOwner(q).name}\n\nสมาคมอนุมัติและประกาศให้ ${q.d.club || 'ชมรมของท่าน'} เป็นผู้จัดการแข่งขันแล้ว สร้างคู่มือการแข่งขันได้ที่หน้า “คู่มือของฉัน”\n\nอย่าลืมชำระค่าธรรมเนียมลงตารางแข่งขันภายใน 7 วัน ติดต่อคุณกัญญ์วลฎา มีไมตรีจิตต์ 02-255-9188`});
+    save(); renderAll(); return true;
+  }
+  if (d === 'bid-cmt-mode') { CMT_ON = CMT_ON === q.id ? '' : q.id; renderAll(); return true; }
+  if (d === 'bid-cmt-open') { dlgCmt(q, null, +arg.split(':')[1]); return true; }
+  if (d === 'bid-cmt-done') { const i = +arg.split(':')[1]; const c = (q.cmts || [])[i]; if (c) { c.done = !c.done; save(); renderAll(); } return true; }
+  if (d === 'bid-cmt-del') { const i = +arg.split(':')[1]; if (q.cmts) { q.cmts.splice(i, 1); save(); renderAll(); } return true; }
   if (d === 'bid-pass') {
-    q.status = 'approve'; q.checkedAt = now(); q.approvals = {};
+    q.status = 'approve'; q.checkedAt = now(); q.approvals = {}; q.why = '';
     bidLog(q, 'ตรวจเอกสารครบ เสนอผู้อนุมัติ');
     const ap = (q.pony ? ['approver', 'approver_pony'] : ['approver']).flatMap(holders);
     sendMail({to:ap, cc:holders('admin'), subject:`[ขออนุมัติผู้จัด] ${q.d.club || ''}`,
@@ -3816,9 +3927,9 @@ function bidAct(d, arg){
     if (!need.includes(u.role) || q.approvals[u.role]) return true;
     q.approvals[u.role] = now(); bidLog(q, 'อนุมัติ');
     if (need.every(r => q.approvals[r])) {
-      q.status = 'approved'; q.approvedAt = now();
-      sendMail({to:[bidOwner(q)], cc:holders('admin').concat(holders('reviewer')), subject:'[อนุมัติแล้ว] ขอเป็นผู้จัดการแข่งขัน',
-        body:`เรียน ${bidOwner(q).name}\n\nสมาคมอนุมัติให้ ${q.d.club || 'ชมรมของท่าน'} เป็นผู้จัดการแข่งขันแล้ว สร้างคู่มือการแข่งขันได้ที่หน้า “คู่มือของฉัน”`});
+      q.status = 'final'; q.approvedAt = now();
+      sendMail({to:holders('reviewer'), cc:holders('admin'), subject:'[อนุมัติครบแล้ว] รอตรวจทานขั้นสุดท้าย',
+        body:`ผู้อนุมัติลงนามครบแล้วสำหรับคำขอของ ${bidOwner(q).name} (${q.d.club || '—'})\nรอคุณสุขุมาลียืนยันตรวจทานขั้นสุดท้าย แล้ว TEF Admin จะประกาศต่อไป`});
     }
     save(); renderAll(); return true;
   }
@@ -3827,9 +3938,13 @@ function bidAct(d, arg){
 }
 function dlgBidBack(q){
   const f = document.getElementById('dlg-form');
+  const d14 = new Date(Date.now() + 14 * DAY).toISOString().slice(0, 10);
+  const cs = (q.cmts || []).filter(c => !c.done);
   f.innerHTML = `<h3>ส่งกลับให้ ${esc(bidOwner(q).name)} แก้</h3>
     <p class="hint" style="margin:0">ชมรมจะกลับมาแก้แบบแจ้งความประสงค์ได้อีกครั้ง และยื่นใหม่ได้ทันที</p>
+    ${cs.length ? `<p class="hint" style="margin:0">มีคอมเมนต์ในเอกสารที่ยังไม่ได้แก้ ${td(cs.length)} จุด จะแนบไปกับอีเมลให้ด้วย</p>` : ''}
     <label class="bid-l">สิ่งที่ต้องแก้<textarea class="inp" name="why" rows="3" placeholder="เช่น ขนาดสนามไม่ครบ หรือยังไม่แนบหนังสือยินยอมจากเจ้าของสถานที่"></textarea></label>
+    <label class="bid-l">กำหนดส่งกลับมาตรวจใหม่ภายใน<input class="inp" type="date" name="due" value="${d14}"></label>
     <p class="late" id="q-err" hidden>ใส่สิ่งที่ต้องแก้ก่อน</p>
     <div class="dlg-acts"><button type="button" class="btn" id="q-cancel">ยกเลิก</button><button type="submit" class="btn primary">ส่งกลับให้แก้</button></div>`;
   document.getElementById('q-cancel').onclick = () => dlg.close();
@@ -3837,15 +3952,47 @@ function dlgBidBack(q){
     e.preventDefault();
     const why = f.why.value.trim();
     if (!why) { document.getElementById('q-err').hidden = false; return; }
+    const due = f.due.value;
     dlg.close();
     q.status = 'returned'; q.why = why; q.approvals = {};
-    bidLog(q, 'ส่งกลับให้แก้: ' + why);
-    sendMail({to:[bidOwner(q)], cc:holders('admin'), subject:'[ส่งกลับแก้ไข] แบบแจ้งความประสงค์',
-      body:`เรียน ${bidOwner(q).name}\n\nแบบแจ้งความประสงค์ของท่านถูกส่งกลับให้แก้ไข\n\nสิ่งที่ต้องแก้: ${why}\n\nแก้แล้วกดยื่นใหม่ได้ที่หน้า “แจ้งความประสงค์”`});
+    q.dueAt = due ? Date.parse(due + 'T23:59:59') : null;
+    bidLog(q, 'ส่งกลับให้แก้: ' + why + (due ? ' · ภายใน ' + fmtD(q.dueAt) : ''));
+    const list = cs.length ? '\n\nคอมเมนต์ในเอกสารที่ต้องแก้\n' + cs.map((c, i) => `${i + 1}. ${c.text}`).join('\n') : '';
+    sendMail({to:[bidOwner(q)], cc:holders('admin').concat(holders('reviewer')), subject:'[ส่งกลับแก้ไข] แบบแจ้งความประสงค์',
+      body:`เรียน ${bidOwner(q).name}\n\nแบบแจ้งความประสงค์ของท่านถูกส่งกลับให้แก้ไข\n\nสิ่งที่ต้องแก้: ${why}${list}${due ? `\n\nกรุณาส่งกลับมาตรวจใหม่ภายในวันที่ ${fmtD(q.dueAt)}` : ''}\n\nแก้แล้วกดยื่นใหม่ได้ที่หน้า “แจ้งความประสงค์”`});
     save(); renderAll();
   };
   dlg.showModal();
 }
+/* ลบคำขอถาวร ต้องพิมพ์ยืนยันก่อน เพราะย้อนกลับไม่ได้ */
+function dlgBidDel(q){
+  const f = document.getElementById('dlg-form');
+  f.innerHTML = `<h3>ลบคำขอของ ${esc(bidOwner(q).name)}</h3>
+    <p class="hint" style="margin:0">คำขอนี้จะถูกลบออกจากระบบถาวร รวมทั้งลายเซ็น ตราประทับ และคอมเมนต์ทั้งหมด ย้อนกลับไม่ได้</p>
+    <label class="bid-l">พิมพ์ <b>ลบ</b> เพื่อยืนยัน<input class="inp" name="ok" placeholder="ลบ" autocomplete="off"></label>
+    <label class="bid-l">เหตุผล (บันทึกไว้ในประวัติระบบ)<input class="inp" name="why" placeholder="เช่น ชมรมยื่นซ้ำ หรือรับมาผิดรายการ"></label>
+    <p class="late" id="q-err" hidden>พิมพ์คำว่า ลบ ให้ตรงก่อน</p>
+    <div class="dlg-acts"><button type="button" class="btn" id="q-cancel">ยกเลิก</button><button type="submit" class="btn danger">ลบถาวร</button></div>`;
+  document.getElementById('q-cancel').onclick = () => dlg.close();
+  f.onsubmit = async e => {
+    e.preventDefault();
+    if (f.ok.value.trim() !== 'ลบ') { document.getElementById('q-err').hidden = false; return; }
+    const why = f.why.value.trim();
+    dlg.close();
+    const owner = bidOwner(q);
+    S.bids = S.bids.filter(x => x.id !== q.id);
+    if (ONLINE && BIDS_OK) {
+      const {error} = await sb.from('bids').delete().eq('id', q.id);
+      if (error) { netErr(error); try { await pull(); } catch (e2) { netErr(e2); } renderAll(); return; }
+      delete REV[q.id]; delete SNAP[q.id];
+    }
+    sendMail({to:[owner], cc:holders('admin'), subject:'[ลบคำขอ] แบบแจ้งความประสงค์ขอเป็นผู้จัดการแข่งขัน',
+      body:`เรียน ${owner.name}\n\nคำขอเป็นผู้จัดการแข่งขันของท่านถูกลบออกจากระบบโดย ${me().name}${why ? `\nเหตุผล: ${why}` : ''}\n\nหากต้องการยื่นใหม่ เข้าที่หน้า “แจ้งความประสงค์” ได้เลย`});
+    save(); renderAll();
+  };
+  dlg.showModal();
+}
+
 document.getElementById('sig-file').addEventListener('change', e => {
   const f = e.target.files[0], b = D(), u = me();
   if (!f || !b || !needApprovers(b).includes(u.role)) return;
@@ -3944,6 +4091,48 @@ function trimSig(cv){
   out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
   out.getContext('2d').drawImage(cv, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
   return out.toDataURL('image/png');
+}
+/* คลิกบนเอกสารตอนเปิดโหมดคอมเมนต์ เพื่อปักหมุดตรงจุดที่คลิก */
+document.addEventListener('click', e => {
+  if (!CMT_ON) return;
+  const wrap = e.target.closest('.cmt-wrap.on');
+  if (!wrap || wrap.dataset.cmt !== CMT_ON) return;
+  if (e.target.closest('.cmt-pin')) return;
+  const q = S.bids.find(x => x.id === CMT_ON);
+  if (!q) return;
+  const r = wrap.getBoundingClientRect();
+  const x = ((e.clientX - r.left) / r.width) * 100, y = ((e.clientY - r.top) / r.height) * 100;
+  if (x < 0 || x > 100 || y < 0 || y > 100) return;
+  e.preventDefault();
+  dlgCmt(q, {x:+x.toFixed(2), y:+y.toFixed(2)});
+});
+/* กล่องเขียนคอมเมนต์ ใช้ทั้งตอนปักใหม่และตอนเปิดอ่านหมุดเดิม */
+function dlgCmt(q, pos, idx){
+  const cur = idx == null ? null : (q.cmts || [])[idx];
+  const f = document.getElementById('dlg-form');
+  f.innerHTML = `<h3>${cur ? 'คอมเมนต์ที่ ' + td(idx + 1) : 'เขียนคอมเมนต์ตรงจุดนี้'}</h3>
+    ${cur ? `<p class="hint" style="margin:0">${esc(cur.by)} · ${fmtTs(cur.at)}</p>` : ''}
+    <label class="bid-l">ข้อความ<textarea class="inp" name="t" rows="3" placeholder="เช่น ขนาดสนามไม่ตรงกับที่แจ้ง หรือขอเอกสารยินยอมเพิ่ม">${cur ? esc(cur.text) : ''}</textarea></label>
+    <p class="late" id="q-err" hidden>พิมพ์ข้อความก่อน</p>
+    <div class="dlg-acts">${cur ? '<button type="button" class="btn danger" id="q-del">ลบคอมเมนต์</button>' : ''}
+      <button type="button" class="btn" id="q-cancel">ยกเลิก</button><button type="submit" class="btn primary">บันทึก</button></div>`;
+  document.getElementById('q-cancel').onclick = () => dlg.close();
+  const del = document.getElementById('q-del');
+  if (del) del.onclick = () => { dlg.close(); q.cmts.splice(idx, 1); save(); renderAll(); };
+  f.onsubmit = e => {
+    e.preventDefault();
+    const t = f.t.value.trim();
+    if (!t) { document.getElementById('q-err').hidden = false; return; }
+    dlg.close();
+    if (cur) cur.text = t;
+    else {
+      q.cmts = q.cmts || [];
+      q.cmts.push({x:pos.x, y:pos.y, text:t, by:me().name, at:now(), done:false});
+      bidLog(q, 'เพิ่มคอมเมนต์ในเอกสาร');
+    }
+    save(); renderAll();
+  };
+  dlg.showModal();
 }
 /* keep every field of the form in the record as it is typed */
 document.addEventListener('input', e => {
