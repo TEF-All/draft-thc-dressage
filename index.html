@@ -632,7 +632,7 @@ td .inp{min-width:180px}
 .err{background:var(--lock-soft);color:var(--lock);border-radius:14px;padding:9px 13px;font-size:13.5px;margin-top:10px}
 .err ul{margin:4px 0 0;padding-left:18px}
 .bid-paper{background:var(--paper);color:var(--paper-ink);border-radius:10px;padding:1.6cm 2cm;margin-top:10px;font:15px/1.9 var(--font-doc);box-shadow:var(--raise-sm);max-width:21cm;margin-inline:auto;text-align:justify;text-justify:inter-word}
-.bid-paper .logo{display:block;margin:0 auto 6px;height:3.5cm;max-width:2cm;width:auto;object-fit:contain}
+.bid-paper .tef-seal{display:block!important;position:static!important;margin:0 auto 8px!important;height:3.5cm;max-width:2cm;width:auto;object-fit:contain}
 .bid-paper h2{font-size:18px;text-align:center;margin:0 0 4px;line-height:1.6;font-weight:700}
 .bid-paper h3{font-size:15.5px;margin:18px 0 6px;font-weight:700;border-bottom:1px solid var(--paper-line);padding-bottom:3px}
 .bid-paper .c{text-align:center;margin:0 0 4px}
@@ -642,9 +642,9 @@ td .inp{min-width:180px}
 /* แถวข้อมูลแบบหนังสือราชการ: หัวข้อซ้าย ค่าขวา มีจุดไข่ปลาคั่น */
 .bid-paper .fld{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 .5em;align-items:baseline;margin:3px 0}
 .bid-paper .fld>b{font-weight:400;white-space:nowrap}
-.bid-paper .fld>span{border-bottom:1px dotted var(--paper-line);min-height:1.5em;padding:0 .3em}
+.bid-paper .fld>span{border-bottom:1px dotted var(--paper-line);min-height:1.5em;padding:0 .3em;overflow-wrap:anywhere}
 .bid-paper .two{display:grid;grid-template-columns:1fr 1fr;gap:0 1.4cm}
-.bid-paper .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 1cm}
+.bid-paper .three{display:grid;grid-template-columns:1fr .8fr 1.4fr;gap:0 1cm;align-items:start}
 .bid-paper ul.pl{list-style:none;margin:4px 0;padding:0 0 0 1.2cm}
 .bid-paper ul.pl li{margin:2px 0}
 .bid-paper .ticks{display:flex;flex-wrap:wrap;gap:4px 1.2cm;padding-left:1.2cm;margin:4px 0}
@@ -3667,7 +3667,7 @@ function bidPaper(q){
   const box = (n, label) => `<li>${label} รวมทั้งหมด ${v(d[n + 'Total']) || '—'} คอก &nbsp;·&nbsp; ขนาด ${v(getP(d, n + '.0.size')) || '—'} จำนวน ${v(getP(d, n + '.0.n')) || '—'} &nbsp;·&nbsp; ขนาด ${v(getP(d, n + '.1.size')) || '—'} จำนวน ${v(getP(d, n + '.1.n')) || '—'}</li>`;
 
   return `<div class="bid-paper">
-    <img class="logo" src="${TEF_LOGO}" alt="ตราสมาคมกีฬาขี่ม้าแห่งประเทศไทย ในพระบรมราชูปถัมภ์">
+    <img class="tef-seal" src="${TEF_LOGO}" alt="ตราสมาคมกีฬาขี่ม้าแห่งประเทศไทย ในพระบรมราชูปถัมภ์">
     <h2>แบบแจ้งความประสงค์ขอเป็นผู้จัดการแข่งขันกีฬาขี่ม้า<br>ประเภทศิลปะบังคับม้า (Dressage)</h2>
     <p class="c">ภายใต้การกำกับของสมาคมกีฬาขี่ม้าแห่งประเทศไทย ในพระบรมราชูปถัมภ์</p>
 
