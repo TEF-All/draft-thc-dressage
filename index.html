@@ -606,8 +606,15 @@ td .inp{min-width:180px}
 .bid-signs{display:flex;flex-wrap:wrap;gap:18px}
 .bid-sign{flex:1 1 220px;text-align:center}
 .bid-sign-l{font-size:13px;color:var(--ink-2);margin-top:4px}
-.sigbox{height:62px;border-radius:12px;border:1px dashed var(--line-strong);background:var(--field);display:grid;place-items:center;color:var(--ink-3);font-size:12.5px;cursor:pointer}
-.sigbox.has{border-style:solid;color:var(--ok);font-family:"Sarabun",cursive;font-size:21px;font-weight:700;background:var(--surface)}
+.sigbox{height:84px;border-radius:12px;border:1px dashed var(--line-strong);background:var(--field);display:grid;place-items:center;color:var(--ink-3);font-size:12.5px;padding:4px;gap:6px}
+.sigbox.has{border-style:solid;background:var(--surface)}
+.sigbox img{max-height:72px;max-width:100%;object-fit:contain}
+.sig-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.sig-acts .add{cursor:pointer}
+.sigpad-wrap{border:1px dashed var(--line-strong);border-radius:12px;background:#fff;margin:6px 0 2px;overflow:hidden}
+#sigpad{display:block;width:100%;height:190px;touch-action:none;cursor:crosshair}
+.stamp-prev{display:inline-flex;align-items:center;gap:8px;vertical-align:middle}
+.stamp-prev img{height:54px;max-width:120px;object-fit:contain;border-radius:8px;background:var(--surface);padding:2px}
 .bid-steps{margin:0;padding-left:20px;font-size:14px;color:var(--ink-2)}
 .bid-steps li{margin:3px 0}
 .bid-files{list-style:none;margin:8px 0 0;padding:0;font-size:13.5px;display:flex;flex-direction:column;gap:4px}
@@ -629,6 +636,8 @@ td .inp{min-width:180px}
 .bid-paper-signs{display:flex;gap:24px;flex-wrap:wrap;margin-top:18px;text-align:center}
 .bid-paper-signs>div{flex:1 1 220px}
 .bid-paper-signs .ln{border-bottom:1px solid var(--paper-line);min-height:1.8em;font-family:"Sarabun",cursive;font-size:19px}
+.bid-paper-signs .ln img{max-height:46px;max-width:100%;object-fit:contain}
+.bid-paper .stampimg{max-height:80px;max-width:140px;object-fit:contain;vertical-align:middle}
 @media print{
   body.printing>*{display:none!important}
   body.printing #v-bid{display:block!important}
@@ -653,7 +662,7 @@ td .inp{min-width:180px}
 <section id="v-login" hidden><div class="login-wrap" id="login"></div></section>
 <section id="v-pending" hidden><div class="login-wrap" id="pending"></div></section>
 <section id="v-books" hidden><div class="read" id="books"></div></section>
-<section id="v-bid" hidden><div class="read" id="bid"></div><input type="file" id="bid-file" accept=".pdf,image/*" hidden>
+<section id="v-bid" hidden><div class="read" id="bid"></div><input type="file" id="bid-file" accept=".pdf,image/*,.png,.jpg,.jpeg,.gif,.webp,.bmp,.svg,.heic,.heif,.tif,.tiff,.avif" hidden>
 <input type="file" id="sig-file" accept="image/*" hidden></section>
 <section id="v-builder" hidden>
   <div class="bar">
@@ -3560,16 +3569,27 @@ function bidSignBlock(q){
   const dis = ['draft', 'returned'].includes(q.status);
   const box = (k, who) => {
     const sg = q.sign[k];
-    return `<div class="bid-sign"><div class="sigbox${sg ? ' has' : ''}"${dis ? ` data-do="bid-sign" data-arg="${k}"` : ''}>${sg ? esc(sg.name) : (dis ? 'กดเพื่อลงนาม' : 'ยังไม่ลงนาม')}</div>
-      <div class="bid-sign-l">${who}</div>${sg ? `<div class="hint">${esc(sg.name)} · ${fmtTs(sg.at)}</div>` : ''}</div>`;
+    const inner = sg
+      ? (sg.img ? `<img src="${sg.img}" alt="ลายเซ็น ${esc(sg.name)}">` : `<b style="font-size:19px">${esc(sg.name)}</b>`)
+      : '<span>ยังไม่ลงนาม</span>';
+    const acts = !dis ? '' : (sg
+      ? `<div class="sig-acts"><button type="button" class="rm" data-do="bid-sign-clear" data-arg="${k}">ลบลายเซ็น</button></div>`
+      : `<div class="sig-acts"><button type="button" class="add" data-do="bid-sign-draw" data-arg="${k}">เซ็นบนหน้าจอ</button>
+        <button type="button" class="add" data-do="bid-up" data-arg="sig:${k}">แนบไฟล์ลายเซ็น</button></div>`);
+    return `<div class="bid-sign"><div class="sigbox${sg ? ' has' : ''}">${inner}</div>
+      <div class="bid-sign-l">${who}</div>${sg ? `<div class="hint">${esc(sg.name)} · ${fmtTs(sg.at)}</div>` : ''}${acts}</div>`;
   };
+  const stamp = q.stampImg
+    ? `<span class="stamp-prev"><img src="${q.stampImg}" alt="ตราประทับ"><span class="okc">${esc(q.stamp || 'ตราประทับ')}</span>${dis ? ' <button type="button" class="rm" data-do="bid-stamp-clear">ลบ</button>' : ''}</span>`
+    : (q.stamp ? `<span class="okc">ตราประทับ: ${esc(q.stamp)}</span>${dis ? ' <button type="button" class="rm" data-do="bid-stamp-clear">ลบ</button>' : ''}` : '<span class="muted">ยังไม่แนบตราประทับ</span>');
   return `<fieldset class="bid-fs"><legend>รับรองเอกสาร</legend>
     <div class="bid-signs">${box('applicant', 'ผู้ขอเป็นผู้จัดการแข่งขัน')}${box('chair', 'ประธานชมรม/สโมสร หรือผู้จัดการ')}</div>
-    <p class="hint" style="margin:8px 0 0">ลายเซ็นอิเล็กทรอนิกส์เป็นรูปภาพ ระบบบันทึกชื่อผู้ลงนาม เวลา และบัญชีที่ใช้ไว้เป็นหลักฐาน · จุดที่สองต้องเป็นประธานชมรม/สโมสร หรือผู้จัดการเท่านั้น</p>
+    <p class="hint" style="margin:8px 0 0">เซ็นบนหน้าจอด้วยเมาส์หรือนิ้ว หรือแนบไฟล์รูปลายเซ็นก็ได้ ระบบบันทึกชื่อผู้ลงนาม เวลา และบัญชีที่ใช้ไว้เป็นหลักฐาน · จุดที่สองต้องเป็นประธานชมรม/สโมสร หรือผู้จัดการเท่านั้น</p>
     <div class="bid-ck-row" style="margin-top:10px">
-      <span>${q.stamp ? `<span class="okc">ตราประทับ: ${esc(q.stamp)}</span>` : '<span class="muted">ยังไม่แนบตราประทับ</span>'}
-        ${dis && !q.stampNone ? ' <button type="button" class="add" data-do="bid-up" data-arg="stamp">แนบรูปตราประทับ</button>' : ''}</span>
-      <label class="bid-ck"><input type="checkbox" data-do="bid-nostamp"${q.stampNone ? ' checked' : ''}${dis ? '' : ' disabled'}> ไม่มีตราประทับ</label></div>`;
+      <span>${stamp}
+        ${dis && !q.stampNone ? ` <button type="button" class="add" data-do="bid-up" data-arg="stamp">${q.stampImg || q.stamp ? 'เปลี่ยนรูปตราประทับ' : 'แนบรูปตราประทับ'}</button>` : ''}</span>
+      <label class="bid-ck"><input type="checkbox" data-do="bid-nostamp"${q.stampNone ? ' checked' : ''}${dis ? '' : ' disabled'}> ไม่มีตราประทับ</label></div>
+    <p class="hint" style="margin:6px 0 0">รูปตราประทับรับไฟล์ภาพทุกสกุล (PNG, JPG, GIF, WEBP, HEIC, SVG ฯลฯ) ถ้าชมรมไม่มีตรา ให้ติ๊ก “ไม่มีตราประทับ” แล้วส่งตรวจได้เลย</p>`;
 }
 function bidUpBlock(q){
   const dis = ['draft', 'returned'].includes(q.status);
@@ -3581,6 +3601,8 @@ function bidUpBlock(q){
       ${dis ? '<button type="button" class="btn primary" data-do="bid-up" data-arg="file">อัปโหลดไฟล์ที่เซ็นแล้ว</button>' : ''}</div>
     ${q.files.length ? `<ul class="bid-files">${q.files.map((f, i) => `<li><span class="okc">${esc(f.name)}</span> <small class="muted">${fmtTs(f.at)}</small>${dis ? ` <button type="button" class="rm" data-do="bid-rmfile" data-arg="${i}" aria-label="ลบ">×</button>` : ''}</li>`).join('')}</ul>` : '<p class="hint" style="margin:8px 0 0">ยังไม่มีไฟล์</p>'}</fieldset>`;
 }
+/* ลายเซ็นบนกระดาษพิมพ์ ใช้รูปถ้ามี ไม่มีก็พิมพ์ชื่อ */
+const sgp = sg => !sg ? '' : (sg.img ? `<img src="${sg.img}" alt="ลายเซ็น">` : esc(sg.name));
 /* กระดาษสำหรับพิมพ์ หน้าตาเหมือนไฟล์ Word ของสมาคม */
 function bidPaper(q){
   const d = q.d, v = x => esc(x || '').toString() || '<span class="bl"></span>';
@@ -3610,10 +3632,10 @@ function bidPaper(q){
     <div style="margin-top:6px"><b>รายละเอียดเพิ่มเติมอื่นๆ (ถ้ามี)</b></div><div>${v(d.more)}</div>
     <h3>รับรองเอกสาร</h3>
     <div class="bid-paper-signs">
-      <div><div class="ln">${q.sign.applicant ? esc(q.sign.applicant.name) : ''}</div>( ${q.sign.applicant ? esc(q.sign.applicant.name) : ''} )<div>ผู้ขอเป็นผู้จัดการแข่งขัน</div><div>วันที่ ${q.sign.applicant ? td(fmtD(q.sign.applicant.at)) : ''}</div></div>
-      <div><div class="ln">${q.sign.chair ? esc(q.sign.chair.name) : ''}</div>( ${q.sign.chair ? esc(q.sign.chair.name) : ''} )<div>ประธานชมรม/สโมสร</div><div>วันที่ ${q.sign.chair ? td(fmtD(q.sign.chair.at)) : ''}</div></div>
+      <div><div class="ln">${sgp(q.sign.applicant)}</div>( ${q.sign.applicant ? esc(q.sign.applicant.name) : ''} )<div>ผู้ขอเป็นผู้จัดการแข่งขัน</div><div>วันที่ ${q.sign.applicant ? td(fmtD(q.sign.applicant.at)) : ''}</div></div>
+      <div><div class="ln">${sgp(q.sign.chair)}</div>( ${q.sign.chair ? esc(q.sign.chair.name) : ''} )<div>ประธานชมรม/สโมสร</div><div>วันที่ ${q.sign.chair ? td(fmtD(q.sign.chair.at)) : ''}</div></div>
     </div>
-    <div style="margin-top:10px">ตราประทับชมรม/สโมสร ${q.stampNone ? '☑ ไม่มี' : (q.stamp ? '(แนบแล้ว)' : '☐ ไม่มี')}</div></div>`;
+    <div style="margin-top:10px">ตราประทับชมรม/สโมสร ${q.stampNone ? '☑ ไม่มี' : (q.stampImg ? `<img class="stampimg" src="${q.stampImg}" alt="ตราประทับ">` : (q.stamp ? '(แนบแล้ว)' : '☐ ไม่มี'))}</div></div>`;
 }
 /* ---- the three cards an applicant sees ---- */
 function bidStatusCard(q){
@@ -3684,11 +3706,9 @@ function bidAct(d, arg){
   if (!q) return true;
   if (d === 'bid-mode') { q.mode = q.mode === 'e' ? 'print' : 'e'; save(); renderAll(); return true; }
   if (d === 'bid-nostamp') { q.stampNone = !q.stampNone; save(); renderAll(); return true; }
-  if (d === 'bid-sign') {
-    q.sign[arg] = q.sign[arg] ? null : {name:arg === 'applicant' ? (q.d.applicant || u.name) : (q.d.chairName || 'ประธานชมรม/สโมสร'), at:now(), by:u.email};
-    if (!q.sign[arg]) delete q.sign[arg];
-    save(); renderAll(); return true;
-  }
+  if (d === 'bid-sign-draw') { dlgSignPad(q, arg); return true; }
+  if (d === 'bid-sign-clear') { delete q.sign[arg]; save(); renderAll(); return true; }
+  if (d === 'bid-stamp-clear') { q.stamp = ''; q.stampImg = ''; save(); renderAll(); return true; }
   if (d === 'bid-up') { BID_UP = arg; document.getElementById('bid-file').value = ''; document.getElementById('bid-file').click(); return true; }
   if (d === 'bid-rmfile') { q.files.splice(+arg, 1); save(); renderAll(); return true; }
   if (d === 'bid-print') { document.body.classList.add('printing'); window.print(); setTimeout(() => document.body.classList.remove('printing'), 500); return true; }
@@ -3761,11 +3781,88 @@ let BID_UP = 'file';
 document.getElementById('bid-file').addEventListener('change', e => {
   const f = e.target.files[0], q = myBid();
   if (!f || !q) return;
-  if (BID_UP === 'consent') q.d.consent = f.name;
-  else if (BID_UP === 'stamp') { q.stamp = f.name; q.stampNone = false; }
-  else q.files.push({name:f.name, at:now()});
-  save(); renderAll();
+  const needImg = BID_UP === 'stamp' || BID_UP.startsWith('sig:');
+  if (needImg && !/^image\//.test(f.type) && !/\.(png|jpe?g|gif|webp|bmp|svg|heic|heif|tiff?|avif)$/i.test(f.name)) {
+    alert('ไฟล์นี้ไม่ใช่รูปภาพ กรุณาเลือกไฟล์ภาพ เช่น PNG, JPG, GIF, WEBP, HEIC หรือ SVG');
+    return;
+  }
+  const done = img => {
+    if (BID_UP === 'consent') q.d.consent = f.name;
+    else if (BID_UP === 'stamp') { q.stamp = f.name; q.stampImg = img || ''; q.stampNone = false; }
+    else if (BID_UP.startsWith('sig:')) bidSetSign(q, BID_UP.slice(4), img, f.name);
+    else q.files.push({name:f.name, at:now()});
+    save(); renderAll();
+  };
+  if (!needImg) return done('');
+  const fr = new FileReader();
+  fr.onload = () => done(fr.result);
+  fr.onerror = () => { alert('อ่านไฟล์ไม่สำเร็จ ลองใหม่อีกครั้ง'); };
+  fr.readAsDataURL(f);
 });
+/* บันทึกลายเซ็นลงคำขอ ทั้งแบบวาดบนจอและแบบแนบไฟล์ */
+function bidSetSign(q, k, img, fileName){
+  const u = me();
+  q.sign[k] = {name:k === 'applicant' ? (q.d.applicant || u.name) : (q.d.chairName || 'ประธานชมรม/สโมสร'),
+    at:now(), by:u.email, img:img || '', src:fileName ? 'ไฟล์ ' + fileName : 'เซ็นบนหน้าจอ'};
+}
+/* กระดานเซ็นลายเซ็น วาดด้วยเมาส์ ปากกา หรือนิ้ว */
+function dlgSignPad(q, k){
+  const who = k === 'applicant' ? 'ผู้ขอเป็นผู้จัดการแข่งขัน' : 'ประธานชมรม/สโมสร หรือผู้จัดการ';
+  const f = document.getElementById('dlg-form');
+  f.innerHTML = `<h3>ลงลายมือชื่อ — ${who}</h3>
+    <p class="hint" style="margin:0">วาดลายเซ็นในกรอบด้วยเมาส์ ปากกา หรือนิ้ว</p>
+    <div class="sigpad-wrap"><canvas id="sigpad"></canvas></div>
+    <p class="late" id="q-err" hidden>ยังไม่ได้วาดลายเซ็น</p>
+    <div class="dlg-acts"><button type="button" class="btn" id="q-clear">ล้าง</button>
+      <button type="button" class="btn" id="q-cancel">ยกเลิก</button>
+      <button type="submit" class="btn primary">บันทึกลายเซ็น</button></div>`;
+  const cv = document.getElementById('sigpad'), ctx = cv.getContext('2d');
+  let drawn = false, drawing = false, last = null;
+  const fit = () => {
+    const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111827';
+  };
+  const pos = e => { const r = cv.getBoundingClientRect(); return {x:e.clientX - r.left, y:e.clientY - r.top}; };
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); drawing = true; last = pos(e); });
+  cv.addEventListener('pointermove', e => {
+    if (!drawing) return;
+    e.preventDefault();
+    const pt = pos(e);
+    ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(pt.x, pt.y); ctx.stroke();
+    last = pt; drawn = true;
+    document.getElementById('q-err').hidden = true;
+  });
+  const stop = () => { drawing = false; };
+  cv.addEventListener('pointerup', stop); cv.addEventListener('pointercancel', stop); cv.addEventListener('pointerleave', stop);
+  document.getElementById('q-clear').onclick = () => { ctx.clearRect(0, 0, cv.width, cv.height); drawn = false; };
+  document.getElementById('q-cancel').onclick = () => dlg.close();
+  f.onsubmit = e => {
+    e.preventDefault();
+    if (!drawn) { document.getElementById('q-err').hidden = false; return; }
+    bidSetSign(q, k, trimSig(cv), '');
+    dlg.close(); save(); renderAll();
+  };
+  dlg.showModal();
+  fit();
+}
+/* ตัดขอบว่างรอบลายเซ็น แล้วคืนค่าเป็น PNG พื้นหลังโปร่งใส */
+function trimSig(cv){
+  const w = cv.width, h = cv.height, px = cv.getContext('2d').getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = 0, y1 = 0, found = false;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (px[(y * w + x) * 4 + 3] > 8) { found = true; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  }
+  if (!found) return cv.toDataURL('image/png');
+  const pad = 6;
+  x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad);
+  x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+  const out = document.createElement('canvas');
+  out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
+  out.getContext('2d').drawImage(cv, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+  return out.toDataURL('image/png');
+}
 /* keep every field of the form in the record as it is typed */
 document.addEventListener('input', e => {
   const el = e.target.closest('[data-b]'); if (!el) return;
