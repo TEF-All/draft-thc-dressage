@@ -605,10 +605,12 @@ td .inp{min-width:180px}
 .bid-t .inp{padding:5px 8px;font-size:13px;min-width:80px}
 .bid-signs{display:flex;flex-wrap:wrap;gap:18px}
 .bid-sign{flex:1 1 220px;text-align:center}
-.bid-sign-l{font-size:13px;color:var(--ink-2);margin-top:4px}
+.bid-sign-l{font-size:13px;color:var(--ink-2);margin-top:4px;line-height:1.5}
+.bid-sign-nm{font-size:14px;margin-top:6px}
 .sigbox{height:84px;border-radius:12px;border:1px dashed var(--line-strong);background:var(--field);display:grid;place-items:center;color:var(--ink-3);font-size:12.5px;padding:4px;gap:6px}
 .sigbox.has{border-style:solid;background:var(--surface)}
-.sigbox img{max-height:72px;max-width:100%;object-fit:contain}
+.sigbox img{max-height:76px;max-width:100%;object-fit:contain}
+.bid-paper-signs .ln{display:flex;align-items:flex-end;justify-content:center}
 .sig-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .sig-acts{margin-top:6px}
 .add.warn{color:var(--warn)}
@@ -3529,8 +3531,8 @@ function bidProblems(q){
   if (d.owns === 'no' && !d.consent) out.push('ไม่ใช่ผู้ถือกรรมสิทธิ์ ต้องแนบหนังสือยินยอมจากเจ้าของสถานที่');
   if (!d.arenas.some(a => a && a.w && a.l)) out.push('ต้องกรอกขนาดสนามอย่างน้อย 1 สนาม');
   if (q.mode === 'e') {
-    if (!q.sign.applicant) out.push('ผู้ขอยังไม่ลงนาม');
-    if (!q.sign.chair) out.push('ประธานชมรม/สโมสร หรือผู้จัดการ ยังไม่ลงนาม');
+    if (!q.sign.applicant) out.push('ผู้ขอจัดการแข่งขัน (OC) ยังไม่ลงนาม');
+    if (!String(d.applicant || '').trim()) out.push('ยังไม่กรอกชื่อ-นามสกุลผู้ขอ ชื่อนี้จะไปอยู่ใต้ลายเซ็น');
     if (!q.stampNone && !q.stamp) out.push('ยังไม่แนบตราประทับ ถ้าไม่มีให้ติ๊ก “ไม่มีตราประทับ”');
   } else if (!q.files.length) out.push('ยังไม่อัปโหลดแบบฟอร์มที่เซ็นแล้ว');
   return out;
@@ -3589,27 +3591,36 @@ function bidForm(q){
 }
 function bidSignBlock(q){
   const dis = ['draft', 'returned'].includes(q.status);
-  const box = (k, who) => {
-    const sg = q.sign[k];
-    const inner = sg
-      ? (sg.img ? `<img src="${sg.img}" alt="ลายเซ็น ${esc(sg.name)}">` : `<b style="font-size:19px">${esc(sg.name)}</b>`)
-      : '<span>ยังไม่ลงนาม</span>';
-    const acts = !dis ? '' : (sg
-      ? `<div class="sig-acts"><button type="button" class="add warn" data-do="bid-sign-clear" data-arg="${k}">ลบลายเซ็น</button></div>`
-      : `<div class="sig-acts"><button type="button" class="add" data-do="bid-sign-draw" data-arg="${k}">เซ็นบนหน้าจอ</button>
-        <button type="button" class="add" data-do="bid-up" data-arg="sig:${k}">แนบไฟล์ลายเซ็น</button></div>`);
-    return `<div class="bid-sign"><div class="sigbox${sg ? ' has' : ''}">${inner}</div>
-      <div class="bid-sign-l">${who}</div>${sg ? `<div class="hint">${esc(sg.name)} · ${fmtTs(sg.at)}</div>` : ''}${acts}</div>`;
-  };
-  const stamp = q.stampImg
-    ? `<span class="stamp-prev"><img src="${q.stampImg}" alt="ตราประทับ"><span class="okc">${esc(q.stamp || 'ตราประทับ')}</span>${dis ? ' <button type="button" class="add warn" data-do="bid-stamp-clear">ลบรูป</button>' : ''}</span>`
-    : (q.stamp ? `<span class="okc">ตราประทับ: ${esc(q.stamp)}</span>${dis ? ' <button type="button" class="add warn" data-do="bid-stamp-clear">ลบรูป</button>' : ''}` : '<span class="muted">ยังไม่แนบตราประทับ</span>');
+  const sg = q.sign.applicant;
+  /* ชื่อใต้ลายเซ็น ดึงจากช่อง "ผู้ขอ" ที่กรอกไว้ด้านบนของแบบฟอร์ม */
+  const who = String((sg && sg.name) || q.d.applicant || '').trim();
+  const inner = sg
+    ? (sg.img ? `<img src="${sg.img}" alt="ลายเซ็น ${esc(who)}">` : `<b style="font-size:19px">${esc(who)}</b>`)
+    : '<span>ยังไม่ลงนาม</span>';
+  const acts = !dis ? '' : (sg
+    ? `<div class="sig-acts"><button type="button" class="add warn" data-do="bid-sign-clear" data-arg="applicant">ลบลายเซ็น</button></div>`
+    : `<div class="sig-acts"><button type="button" class="add" data-do="bid-sign-draw" data-arg="applicant">เซ็นบนหน้าจอ</button>
+      <button type="button" class="add" data-do="bid-up" data-arg="sig:applicant">แนบไฟล์ลายเซ็น</button></div>`);
+  const signCol = `<div class="bid-sign"><div class="sigbox${sg ? ' has' : ''}">${inner}</div>
+    <div class="bid-sign-nm">( ${who ? esc(who) : '<span class="muted">กรอกชื่อ-นามสกุลในช่อง “ผู้ขอ” ด้านบน</span>'} )</div>
+    <div class="bid-sign-l">ผู้ขอจัดการแข่งขัน (OC)<br>ประธานชมรม/สโมสร หรือผู้จัดการ</div>
+    ${sg ? `<div class="hint">ลงนาม ${fmtTs(sg.at)}</div>` : ''}${acts}</div>`;
+
+  /* ช่องขวาเป็นตราประทับของชมรม ไม่มีลายเซ็นและไม่มีปุ่มเซ็นบนหน้าจอ */
+  const stampInner = q.stampImg ? `<img src="${q.stampImg}" alt="ตราประทับชมรม/สโมสร">`
+    : (q.stamp ? `<b class="okc" style="font-size:15px">${esc(q.stamp)}</b>`
+      : `<span>${q.stampNone ? 'แจ้งว่าไม่มีตราประทับ' : 'ยังไม่แนบตราประทับ'}</span>`);
+  const stampActs = !dis ? '' : (q.stampImg || q.stamp
+    ? `<div class="sig-acts"><button type="button" class="add" data-do="bid-up" data-arg="stamp">เปลี่ยนรูป</button>
+      <button type="button" class="add warn" data-do="bid-stamp-clear">ลบรูป</button></div>`
+    : (q.stampNone ? '' : `<div class="sig-acts"><button type="button" class="add" data-do="bid-up" data-arg="stamp">แนบรูปตราประทับ</button></div>`));
+  const stampCol = `<div class="bid-sign"><div class="sigbox${q.stampImg || q.stamp ? ' has' : ''}">${stampInner}</div>
+    <div class="bid-sign-l">โปรดแนบสแตมป์สัญลักษณ์ประจำชมรม/สโมสร<br>(หากไม่มีโปรดติ๊กด้านล่าง)</div>${stampActs}</div>`;
+
   return `<fieldset class="bid-fs"><legend>รับรองเอกสาร</legend>
-    <div class="bid-signs">${box('applicant', 'ผู้ขอเป็นผู้จัดการแข่งขัน')}${box('chair', 'ประธานชมรม/สโมสร หรือผู้จัดการ')}</div>
-    <p class="hint" style="margin:8px 0 0">เซ็นบนหน้าจอด้วยเมาส์หรือนิ้ว หรือแนบไฟล์รูปลายเซ็นก็ได้ ระบบบันทึกชื่อผู้ลงนาม เวลา และบัญชีที่ใช้ไว้เป็นหลักฐาน · จุดที่สองต้องเป็นประธานชมรม/สโมสร หรือผู้จัดการเท่านั้น</p>
+    <div class="bid-signs">${signCol}${stampCol}</div>
+    <p class="hint" style="margin:8px 0 0">เซ็นบนหน้าจอด้วยเมาส์หรือนิ้ว หรือแนบไฟล์รูปลายเซ็นก็ได้ ระบบบันทึกชื่อผู้ลงนาม เวลา และบัญชีที่ใช้ไว้เป็นหลักฐาน · ผู้ลงนามต้องเป็นประธานชมรม/สโมสร หรือผู้จัดการเท่านั้น</p>
     <div class="bid-ck-row" style="margin-top:10px">
-      <span>${stamp}
-        ${dis && !q.stampNone ? ` <button type="button" class="add" data-do="bid-up" data-arg="stamp">${q.stampImg || q.stamp ? 'เปลี่ยนรูปตราประทับ' : 'แนบรูปตราประทับ'}</button>` : ''}</span>
       <label class="bid-ck"><input type="checkbox" data-do="bid-nostamp"${q.stampNone ? ' checked' : ''}${dis ? '' : ' disabled'}> ไม่มีตราประทับ</label></div>
     <p class="hint" style="margin:6px 0 0">รูปตราประทับรับไฟล์ภาพทุกสกุล (PNG, JPG, GIF, WEBP, HEIC, SVG ฯลฯ) ถ้าชมรมไม่มีตรา ให้ติ๊ก “ไม่มีตราประทับ” แล้วส่งตรวจได้เลย</p>`;
 }
@@ -3654,10 +3665,10 @@ function bidPaper(q){
     <div style="margin-top:6px"><b>รายละเอียดเพิ่มเติมอื่นๆ (ถ้ามี)</b></div><div>${v(d.more)}</div>
     <h3>รับรองเอกสาร</h3>
     <div class="bid-paper-signs">
-      <div><div class="ln">${sgp(q.sign.applicant)}</div>( ${q.sign.applicant ? esc(q.sign.applicant.name) : ''} )<div>ผู้ขอเป็นผู้จัดการแข่งขัน</div><div>วันที่ ${q.sign.applicant ? td(fmtD(q.sign.applicant.at)) : ''}</div></div>
-      <div><div class="ln">${sgp(q.sign.chair)}</div>( ${q.sign.chair ? esc(q.sign.chair.name) : ''} )<div>ประธานชมรม/สโมสร</div><div>วันที่ ${q.sign.chair ? td(fmtD(q.sign.chair.at)) : ''}</div></div>
+      <div><div class="ln">${sgp(q.sign.applicant)}</div>( ${esc((q.sign.applicant && q.sign.applicant.name) || d.applicant || '')} )<div>ผู้ขอจัดการแข่งขัน (OC)</div><div>ประธานชมรม/สโมสร หรือผู้จัดการ</div><div>วันที่ ${q.sign.applicant ? td(fmtD(q.sign.applicant.at)) : ''}</div></div>
+      <div><div class="ln">${q.stampImg ? `<img src="${q.stampImg}" alt="ตราประทับ">` : ''}</div>( ตราประทับชมรม/สโมสร )<div>${q.stampNone ? '☑ ไม่มีตราประทับ' : (q.stamp ? 'แนบแล้ว' : '☐ ไม่มีตราประทับ')}</div></div>
     </div>
-    <div style="margin-top:10px">ตราประทับชมรม/สโมสร ${q.stampNone ? '☑ ไม่มี' : (q.stampImg ? `<img class="stampimg" src="${q.stampImg}" alt="ตราประทับ">` : (q.stamp ? '(แนบแล้ว)' : '☐ ไม่มี'))}</div></div>`;
+    </div>`;
 }
 /* ---- the three cards an applicant sees ---- */
 function bidStatusCard(q){
@@ -3824,8 +3835,8 @@ document.getElementById('bid-file').addEventListener('change', e => {
 /* บันทึกลายเซ็นลงคำขอ ทั้งแบบวาดบนจอและแบบแนบไฟล์ */
 function bidSetSign(q, k, img, fileName){
   const u = me();
-  q.sign[k] = {name:k === 'applicant' ? (q.d.applicant || u.name) : (q.d.chairName || 'ประธานชมรม/สโมสร'),
-    at:now(), by:u.email, img:img || '', src:fileName ? 'ไฟล์ ' + fileName : 'เซ็นบนหน้าจอ'};
+  q.sign[k] = {name:(q.d.applicant || u.name), at:now(), by:u.email, img:img || '',
+    src:fileName ? 'ไฟล์ ' + fileName : 'เซ็นบนหน้าจอ'};
 }
 /* กระดานเซ็นลายเซ็น วาดด้วยเมาส์ ปากกา หรือนิ้ว */
 function dlgSignPad(q, k){
