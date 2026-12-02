@@ -3918,7 +3918,6 @@ function bidAct(d, arg){
       body:`${u.name} (${q.d.club || '—'}) ยื่นแบบแจ้งความประสงค์ขอเป็นผู้จัดการแข่งขัน\nสถานที่ ${q.d.venue || '—'}\nห้วงวันที่ ${q.d.from || '—'} ถึง ${q.d.to || '—'}\n\nตรวจเอกสารได้ที่หน้า “คำขอจัดการแข่งขัน”`});
     save(); renderAll(); return true;
   }
-  if (d.startsWith('sp-')) return sponsAct(d, arg);
   if (d === 'bid-del') { dlgBidDel(q); return true; }
   if (d === 'bid-pony') { q.pony = !q.pony; bidLog(q, q.pony ? 'ระบุว่ามีรุ่นโพนี' : 'ยกเลิกรุ่นโพนี'); save(); renderAll(); return true; }
   if (d === 'bid-to-review') {
@@ -4514,6 +4513,7 @@ document.addEventListener('click', e => {
     sendMail({to:[x], cc:holders('admin'), subject: d === 'allow' ? '[อนุมัติแล้ว] เข้าใช้งานในฐานะผู้จัดการแข่งขัน' : '[ไม่อนุมัติ] คำขอเข้าใช้งาน', body: d === 'allow' ? `เรียน ${x.name}\n\nTEF Admin อนุมัติให้คุณเข้าใช้งานในฐานะผู้จัดการแข่งขันแล้ว เข้าสู่ระบบด้วย Gmail เดิมเพื่อสร้างคู่มือ` : `เรียน ${x.name}\n\nคำขอเข้าใช้งานไม่ได้รับอนุมัติ กรุณาติดต่อ TEF`});
     save(); renderAll();
   }
+  else if (d.startsWith('sp-')) sponsAct(d, arg);
   else if (d.startsWith('bid-')) { if (bidAct(d, arg)) return; }
   else if (d === 'dev-login') { devLogin(); return; }
   else if (d === 'lk-save' && u.role === 'admin') { lockSave(); return; }
