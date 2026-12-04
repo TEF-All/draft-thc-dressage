@@ -3848,9 +3848,11 @@ function bidPins(q){
 }
 /* ปุ่มที่แต่ละฝ่ายกดได้ ขึ้นกับบทบาทและขั้นของคำขอ */
 function bidActs(q, u){
-  if (!bidLive(q)) return '';
   const b = (act, label, cls) => `<button type="button" class="btn${cls ? ' ' + cls : ''}" data-do="${act}" data-arg="${q.id}">${label}</button>`;
   const out = [];
+  /* คำขอที่ผ่านครบแล้วยังลบได้ เผื่อรับมาผิดรายการ แต่ไม่มีปุ่มเดินเรื่องอีก */
+  if (!bidLive(q)) return ['admin', 'reviewer'].includes(u.role)
+    ? `<div class="row-acts" style="margin-top:10px">${b('bid-del', 'ลบคำขอ', 'danger')}</div>` : '';
   if (u.role === 'admin') {
     /* Admin ดูคำขอได้ทุกใบ แต่ไม่มีหน้าที่เดินเรื่อง เหลือแค่ลบใบที่ยื่นผิดหรือซ้ำ */
     out.push(b('bid-del', 'ลบคำขอ', 'danger'));
