@@ -655,6 +655,8 @@ td .inp{min-width:180px}
 @media (max-width:560px){.sponsors img{height:25px;max-width:108px}.sponsors li.tall img{height:33px}.sponsors li{padding:5px 8px}}
 @media print{.sponsors{display:none}}
 .bid-files{list-style:none;margin:8px 0 0;padding:0;font-size:13.5px;display:flex;flex-direction:column;gap:4px}
+.ppl-n{display:inline-flex;align-items:center;gap:4px}
+.ppl-n .rm{width:22px;height:22px;line-height:1;padding:0;font-size:13px}
 .cmt-wrap{position:relative}
 .cmt-wrap.on{cursor:crosshair;outline:2px dashed var(--accent);outline-offset:4px;border-radius:12px}
 .cmt-wrap.on .bid-paper{pointer-events:none}
@@ -2224,7 +2226,7 @@ function syncOpts(){ document.getElementById('opt-marks').checked = S.marks; }
 const INFO = 'info@tefthailand.com'; /* every system mail is sent from this mailbox */
 const DAY = 864e5, HOUR = 36e5;
 const ROLES = {
-  admin:{th:'TEF Admin'}, reviewer:{th:'ผู้ตรวจทาน'}, approver:{th:'ผู้อนุมัติ'}, approver_pony:{th:'ผู้อนุมัติรุ่นโพนี'},
+  admin:{th:'TEF Admin'}, reviewer:{th:'เลขานุการฝ่าย'}, approver:{th:'ผู้อนุมัติ'}, approver_pony:{th:'ผู้อนุมัติรุ่นโพนี'},
   announcer:{th:'ประกาศทาง Facebook'}, organizer:{th:'ผู้จัดการแข่งขัน'}, pending:{th:'รอ TEF Admin อนุมัติ'}, rejected:{th:'ไม่ได้รับอนุมัติ'}, public:{th:'สาธารณะ'}
 };
 /* Fixed role holders named by TEF. Emails are set by TEF Admin on the users page. */
@@ -2243,8 +2245,8 @@ const REPORTERS = [
   {r:'vet_delegate', th:'หัวหน้าสัตวแพทย์ (Vet. Delegate)', form:'แบบฟอร์มรายงานสัตวแพทย์ (Veterinary Report)'}
 ];
 const ST = {
-  draft:'ร่าง', returned:'ส่งกลับแก้ไข', admin:'รอ TEF Admin ตรวจรับ', review:'รอคุณสุขุมาลีตรวจทาน',
-  admin2:'รอ TEF Admin ส่งผู้อนุมัติ', approval:'รอผู้อนุมัติ', approved:'อนุมัติแล้ว รอคุณหยกประกาศทาง Facebook', published:'ประกาศแล้ว'
+  draft:'ร่าง', returned:'ส่งกลับแก้ไข', review:'รอเลขานุการฝ่ายตรวจทาน', approval:'รอผู้อนุมัติ',
+  approved:'อนุมัติแล้ว รอเลขานุการฝ่ายส่งเรื่อง', ready:'รอ TEF Admin เปิดระบบรับสมัคร', published:'เปิดระบบรับสมัครแล้ว'
 };
 
 /* ---------- state ---------- */
@@ -2500,13 +2502,15 @@ const needApprovers = b => b.pony ? ['approver','approver_pony'] : ['approver'];
 function waitingFor(b){
   switch (b.status) {
     case 'draft': case 'returned': return ['owner'];
-    case 'admin': case 'admin2': return ['admin'];
     case 'review': return ['reviewer'];
     case 'approval': return needApprovers(b).filter(r => !b.approvals[r]);
-    case 'approved': return ['announcer'];
+    case 'approved': return ['reviewer'];
+    case 'ready': return ['admin'];
     default: return [];
   }
 }
+/* ใครลบคู่มือได้: TEF Admin เลขานุการฝ่าย และผู้อนุมัติ ตราบใดที่ยังไม่เปิดรับสมัคร */
+const canDelBook = b => { const u = me(); return !!(u && b && b.status !== 'published' && ['admin', 'reviewer', 'approver', 'approver_pony'].includes(u.role)); };
 const isMine = b => { const u = me(); if (!u) return false; const w = waitingFor(b); return w.includes(u.role) || (w.includes('owner') && b.owner === u.id); };
 const canSee = b => { const u = me(); return !!(u && b && b.id && (u.role !== 'organizer' || b.owner === u.id)); };
 function roleName(r, b){
@@ -2528,7 +2532,7 @@ const ownerOf = b => S.users.find(u => u.id === b.owner);
 const link = b => `เปิดคู่มือในระบบ: ${location.origin === 'null' ? '' : location.origin}/#${b.id}`;
 
 /* ---------- workflow actions ---------- */
-function act(a){
+function act(a, arg){
   const b = D(), u = me(); if (!b.id || !u) return;
   const admins = holders('admin'), ev = eventName(b);
   S.flash = null;
@@ -2547,25 +2551,36 @@ function act(a){
       if (to === 'approval') { b.approvals = {}; b.pplOk = {}; }
       b.rounds = b.rounds || []; b.rounds.push({by:b.returnedBy, at:b.returnedAt, comments:b.comments, back:now()});
       b.due = null; syncComments(b);
-      const back = to === 'admin' ? admins : to === 'review' ? holders('reviewer') : needApprovers(b).flatMap(holders);
+      const back = to === 'review' ? holders('reviewer') : to === 'approval' ? needApprovers(b).flatMap(holders) : admins;
       log(b, `ส่งฉบับแก้ไขกลับไปที่${back.map(x => x.name).join(' และ ')}`);
-      sendMail({to:back, cc:to === 'admin' ? [] : admins, subject:`[ฉบับแก้ไข] ${ev}`, body:`${u.name} ส่งฉบับแก้ไขของคู่มือ ${ev} ตามคอมเมนต์แล้ว\n\n${link(b)}`, book:b.id});
+      sendMail({to:back, cc:admins, subject:`[ฉบับแก้ไข] ${ev}`, body:`${u.name} ส่งฉบับแก้ไขของคู่มือ ${ev} ตามคอมเมนต์แล้ว\n\n${link(b)}`, book:b.id});
     } else {
-      b.status = 'admin'; b.submittedAt = now();
-      log(b, 'ส่งให้ TEF Admin');
-      sendMail({to:admins, subject:`[ส่งตรวจ] ${ev}`, body:`${u.name} ส่งคู่มือการแข่งขัน ${ev} ให้ TEF ตรวจ\nวันแข่ง: ${td(fmtRange(b.values.event_dates))}\nรุ่นโพนี: ${b.pony ? 'มี' : 'ไม่มี'}\n\n${link(b)}`, book:b.id});
+      b.status = 'review'; b.submittedAt = now();
+      log(b, 'ส่งให้เลขานุการฝ่ายตรวจทาน');
+      sendMail({to:holders('reviewer'), cc:admins, subject:`[ส่งตรวจ] ${ev}`, body:`${u.name} ส่งคู่มือการแข่งขัน ${ev} ให้ตรวจทาน\nวันแข่ง: ${td(fmtRange(b.values.event_dates))}\nรุ่นโพนี: ${b.pony ? 'มี' : 'ไม่มี'}\n\n${link(b)}`, book:b.id});
     }
-  } else if (a === 'fwd-review') {
-    b.status = 'review'; log(b, 'ส่งต่อคุณสุขุมาลีตรวจทาน');
-    sendMail({to:holders('reviewer'), cc:admins, subject:`[ตรวจทาน] ${ev}`, body:`TEF Admin ส่งคู่มือ ${ev} ให้ตรวจทาน\n\n${link(b)}`, book:b.id});
-  } else if (a === 'reviewed') {
-    b.status = 'admin2'; log(b, 'ตรวจทานแล้ว ส่งกลับ TEF Admin');
-    sendMail({to:admins, subject:`[ตรวจทานแล้ว] ${ev}`, body:`${u.name} ตรวจทานคู่มือ ${ev} แล้ว พร้อมส่งผู้อนุมัติ\n\n${link(b)}`, book:b.id});
   } else if (a === 'fwd-approve') {
     b.status = 'approval'; b.approvals = {}; b.pplOk = {};
     const ap = needApprovers(b).flatMap(holders);
-    log(b, `ส่งให้${ap.map(x => x.name).join(' และ ')}อนุมัติ`);
-    sendMail({to:ap, cc:admins, subject:`[ขออนุมัติ] ${ev}`, body:`TEF Admin ส่งคู่มือ ${ev} ให้อนุมัติ${b.pony ? '\nรายการนี้มีรุ่นโพนี ต้องผ่านพลตรี สมพงษ์และคุณวีระพงค์' : ''}\n\n${link(b)}`, book:b.id});
+    log(b, `ตรวจทานแล้ว ส่งให้${ap.map(x => x.name).join(' และ ')}อนุมัติ`);
+    sendMail({to:ap, cc:admins, subject:`[ขออนุมัติ] ${ev}`, body:`เลขานุการฝ่ายตรวจทานคู่มือ ${ev} แล้ว ขอเสนออนุมัติ${b.pony ? '\nรายการนี้มีรุ่นโพนี ต้องผ่านพลตรี สมพงษ์และคุณวีระพงค์' : ''}\n\n${link(b)}`, book:b.id});
+  } else if (a === 'to-admin') {
+    b.status = 'ready'; b.readyAt = now();
+    log(b, 'เลขานุการฝ่ายส่งเรื่องให้ TEF Admin เปิดระบบรับสมัคร');
+    sendMail({to:admins, cc:holders('announcer'), subject:`[เปิดระบบรับสมัคร] ${ev}`,
+      body:`คู่มือ ${ev} ผ่านการอนุมัติครบแล้ว เลขานุการฝ่ายส่งเรื่องให้เปิดระบบรับสมัครนักกีฬาและจองคอก\n\n${link(b)}`, book:b.id});
+  } else if (a === 'ppl-cut') {
+    if (!needApprovers(b).includes(u.role) || b.status !== 'approval') return;
+    const [r, k] = String(arg).split(':');
+    const arr = b.people[r] || [];
+    const nm = arr[+k];
+    if (!nm) return;
+    if (!confirm(`ลบ “${nm}” ออกจากรายชื่อคนทำงานในเล่มนี้`)) return;
+    arr.splice(+k, 1);
+    b.pplOk = {};
+    log(b, `${roleName(u.role, b)} ลบรายชื่อ ${nm} ออกจากเล่ม`);
+    addNote(b, 'officials', `ลบรายชื่อ ${nm} ออกจากตำแหน่ง ${r} โปรดใส่ชื่อใหม่`);
+    save(); renderAll();
   } else if (a === 'ppl-ok') {
     /* ผู้อนุมัติตรวจรายชื่อกรรมการของเล่มนี้ก่อน แล้วจึงอนุมัติเล่มได้ ไม่ผ่านให้กดส่งกลับแก้ไข */
     if (!needApprovers(b).includes(u.role)) return;
@@ -2576,9 +2591,38 @@ function act(a){
     if (!needApprovers(b).includes(u.role) || b.approvals[u.role]) return;
     b.approvals[u.role] = now(); log(b, 'อนุมัติ');
     if (needApprovers(b).every(r => b.approvals[r])) finalize(b);
+  } else if (a === 'book-del') { dlgBookDel(b); return;
   } else if (a === 'return') { openReturn(); return; }
   else if (a === 'publish') publish(b);
   save(); renderAll();
+}
+/* ลบคู่มือถาวร สำหรับเล่มร่างค้างหรือเล่มที่สร้างผิด */
+function dlgBookDel(b){
+  const f = document.getElementById('dlg-form'), ev = eventName(b), owner = ownerOf(b);
+  f.innerHTML = `<h3>ลบคู่มือ ${esc(ev)}</h3>
+    <p class="hint" style="margin:0">เล่มนี้จะถูกลบออกจากระบบถาวร รวมทั้งคอมเมนต์ ลายเซ็น และไฟล์แนบ ย้อนกลับไม่ได้</p>
+    <label class="bid-l">พิมพ์ <b>ลบ</b> เพื่อยืนยัน<input class="inp" name="ok" placeholder="ลบ" autocomplete="off"></label>
+    <label class="bid-l">เหตุผล (แจ้งผู้จัดทางอีเมล)<input class="inp" name="why" placeholder="เช่น สร้างซ้ำ หรือยกเลิกการจัดแข่งขัน"></label>
+    <p class="late" id="q-err" hidden>พิมพ์คำว่า ลบ ให้ตรงก่อน</p>
+    <div class="dlg-acts"><button type="button" class="btn" id="q-cancel">ยกเลิก</button><button type="submit" class="btn danger">ลบถาวร</button></div>`;
+  document.getElementById('q-cancel').onclick = () => dlg.close();
+  f.onsubmit = async e => {
+    e.preventDefault();
+    if (f.ok.value.trim() !== 'ลบ') { document.getElementById('q-err').hidden = false; return; }
+    const why = f.why.value.trim();
+    dlg.close();
+    S.books = S.books.filter(x => x.id !== b.id);
+    if (S.cur === b.id) { S.cur = null; S.view = 'books'; }
+    if (ONLINE) {
+      const {error} = await sb.from('handbooks').delete().eq('id', b.id);
+      if (error) { netErr(error); try { await pull(); } catch (e2) { netErr(e2); } renderAll(); return; }
+      delete REV[b.id]; delete SNAP[b.id];
+    }
+    if (owner) sendMail({to:[owner], cc:holders('admin'), subject:`[ลบคู่มือ] ${ev}`,
+      body:`เรียน ${owner.name}\n\nคู่มือ ${ev} ถูกลบออกจากระบบโดย ${me().name}${why ? `\nเหตุผล: ${why}` : ''}`});
+    save(); renderAll();
+  };
+  dlg.showModal();
 }
 /* every approver has approved: confirmation to info@ (cc everyone involved) and the announcement request to หยก */
 function finalize(b){
@@ -2587,12 +2631,12 @@ function finalize(b){
   b.lockedVer = lockVer();
   const ev = eventName(b), owner = ownerOf(b), signers = needApprovers(b).flatMap(holders);
   b.status = 'approved'; b.approvedAt = now(); if (b.ver.startsWith('0.')) b.ver = '1.0';
-  log(b, 'อนุมัติครบ info ส่งอีเมลยืนยันถึงผู้จัด (cc ทุกคน) แล้วส่งต่อคุณหยกประกาศทาง Facebook');
+  log(b, 'อนุมัติครบ ระบบแจ้งผู้จัดและส่งเรื่องกลับเลขานุการฝ่าย');
   const cc = [...holders('admin'), ...holders('reviewer'), ...signers, ...holders('announcer')];
   sendMail({to:[owner], cc, attach:[pdfName(b), b.schedFile && b.schedFile.name, xlsxName(b)].filter(Boolean), book:b.id, subject:`[ผ่านการอนุมัติ] ${ev}`,
     body:`เรียน ${owner ? owner.name : 'ผู้จัดการแข่งขัน'}\n\nคู่มือการแข่งขัน ${ev} ผ่านการอนุมัติแล้ว ฉบับ v${b.ver}\nวันแข่ง: ${td(fmtRange(b.values.event_dates))}\n\nเอกสารแนบลงนามอิเล็กทรอนิกส์โดย\n${signers.map(x => `- ${x.name} (${ROLES[x.role].th}) เมื่อ ${fmtTs(b.approvals[x.role])}`).join('\n')}\n\nตรวจทานโดย ${holders('reviewer').map(x => x.name).join(', ')}\n\nสมาคมกีฬาขี่ม้าแห่งประเทศไทย`});
-  sendMail({to:holders('announcer'), cc:holders('admin'), attach:[pdfName(b), b.schedFile && b.schedFile.name, xlsxName(b)].filter(Boolean), book:b.id, subject:`[ประกาศทาง Facebook] ${ev}`,
-    body:`info แจ้งผู้เกี่ยวข้องทางอีเมลแล้ว กรุณาประกาศคู่มือ ${ev} ทาง Facebook ของสมาคม แล้วกด “ยืนยันว่าประกาศทาง Facebook แล้ว” ในระบบ\n\n${link(b)}`});
+  sendMail({to:holders('reviewer'), cc:holders('admin'), book:b.id, subject:`[อนุมัติครบ รอส่งเรื่อง] ${ev}`,
+    body:`คู่มือ ${ev} ผ่านการอนุมัติครบแล้ว กรุณากด “ส่งเรื่องให้ TEF Admin เปิดระบบ” เพื่อเปิดรับสมัครนักกีฬาและจองคอก\n\n${link(b)}`});
 }
 /* e-signature block printed at the end of an approved handbook */
 function approvalSign(){
@@ -2603,13 +2647,13 @@ function approvalSign(){
 function publish(b){
   const ev = eventName(b), due = reportDue(b), owner = ownerOf(b);
   b.status = 'published'; b.publishedAt = now(); b.reports = {};
-  log(b, 'ประกาศทาง Facebook แล้ว ระบบส่งแบบฟอร์มรายงานให้เจ้าหน้าที่');
+  log(b, 'TEF Admin เปิดระบบรับสมัคร ระบบส่งแบบฟอร์มรายงานให้เจ้าหน้าที่');
   REPORTERS.forEach(rp => sendReport(b, rp, due));
   const scorer = regFind((b.people.scorer || [])[0]);
   b.reports.results = {sentAt:now()};
   sendMail({to:[owner], cc:[...holders('admin'), scorer ? `${scorer.name} <${scorer.email}>` : null], book:b.id,
     subject:`[ขอผลการแข่งขัน] ${ev} · ไฟล์ Excel ภายใน ${fmtD(due)}`,
-    body:`คู่มือ ${ev} ประกาศแล้ว\nกรุณาส่งผลการแข่งขันเป็นไฟล์ Excel ภายใน 72 ชั่วโมงหลังจบการแข่งขัน (ภายใน ${fmtTs(due)}) ที่ ${INFO}\n\n${link(b)}`});
+    body:`คู่มือ ${ev} เปิดระบบรับสมัครแล้ว\nกรุณาส่งผลการแข่งขันเป็นไฟล์ Excel ภายใน 72 ชั่วโมงหลังจบการแข่งขัน (ภายใน ${fmtTs(due)}) ที่ ${INFO}\n\n${link(b)}`});
 }
 function sendReport(b, rp, due){
   const ev = eventName(b), name = ((b.people[rp.r] || []).find(x => x && x.trim()) || '').trim(), hit = regFind(name);
@@ -2643,7 +2687,7 @@ function openReturn(preset){
 }
 function doReturn(list){
   const b = D(), u = me(), ev = eventName(b), label = cmtLabel;
-  b.returnTo = b.status === 'approval' ? 'approval' : b.status === 'review' ? 'review' : 'admin';
+  b.returnTo = b.status === 'approval' ? 'approval' : 'review';
   b.returnedBy = u.name; b.returnedAt = now(); b.due = now() + 3 * DAY; b.status = 'returned'; b.pplOk = {};
   list.forEach(c => addNote(b, c.key, c.text));
   const open = notesOf(b).filter(n => n.state === 'open');
@@ -2671,8 +2715,8 @@ function tick(){
 /* ---------- handbook page: status bar and workflow panel ---------- */
 function renderStatus(){
   const b = D(), st = b.status, u = me(); if (!b.id || !u) return;
-  const steps = ['ผู้จัดกรอก','TEF Admin','ตรวจทาน','TEF Admin ส่งต่อ','อนุมัติ','ประกาศ'];
-  const idx = {draft:0, returned:0, admin:1, review:2, admin2:3, approval:4, approved:5, published:6}[st];
+  const steps = ['ผู้จัดกรอก','ตรวจทาน','อนุมัติ','ส่งเรื่อง','เปิดรับสมัคร'];
+  const idx = {draft:0, returned:0, review:1, approval:2, approved:3, ready:4, published:5}[st];
   const track = steps.map((s, i) => {
     let c = i < idx ? 'done' : i === idx ? 'cur' : '', label = s;
     if (i === 0 && st === 'returned') { c = 'ret'; label = 'ส่งกลับแก้ไข'; }
@@ -2682,13 +2726,14 @@ function renderStatus(){
   const wait = rs => rs.map(r => `<span class="wait">รอ${esc(roleName(r, b))}</span>${ONLINE ? '' : `<button type="button" class="btn sim" data-as="${r}">สลับเป็น${esc(roleName(r, b))}</button>`}`).join('');
   const w = waitingFor(b), mine = isMine(b), back = btn('return', 'ส่งกลับแก้ไข', '');
   let acts = '';
-  if (st === 'draft' || st === 'returned') acts = mine ? btn('submit', st === 'returned' ? 'ส่งฉบับแก้ไข' : 'ส่งให้ TEF Admin') : wait(w);
-  else if (st === 'admin') acts = mine ? back + btn('fwd-review', 'ส่งต่อคุณสุขุมาลีตรวจทาน') : wait(w);
-  else if (st === 'review') acts = mine ? back + btn('reviewed', 'ตรวจทานแล้ว ส่งกลับ TEF Admin') : wait(w);
-  else if (st === 'admin2') acts = mine ? back + btn('fwd-approve', b.pony ? 'ส่งพลตรี สมพงษ์และคุณวีระพงค์อนุมัติ' : 'ส่งพลตรี สมพงษ์อนุมัติ') : wait(w);
+  const del = canDelBook(b) ? `<button type="button" class="btn danger" data-act="book-del">ลบคู่มือ</button>` : '';
+  if (st === 'draft' || st === 'returned') acts = mine ? btn('submit', st === 'returned' ? 'ส่งฉบับแก้ไข' : 'ส่งให้ TEF ตรวจ') : wait(w);
+  else if (st === 'review') acts = mine ? back + btn('fwd-approve', b.pony ? 'ตรวจทานแล้ว ส่งพลตรี สมพงษ์และคุณวีระพงค์' : 'ตรวจทานแล้ว ส่งพลตรี สมพงษ์อนุมัติ') : wait(w);
   else if (st === 'approval') acts = mine ? back + ((b.pplOk || {})[u.role] ? btn('approve', 'อนุมัติเล่ม') : btn('ppl-ok', 'อนุมัติรายชื่อกรรมการ')) : wait(w);
-  else if (st === 'approved') acts = mine ? btn('publish', 'ยืนยันว่าประกาศทาง Facebook แล้ว') : wait(w);
-  else acts = `<span class="wait">ประกาศแล้วเมื่อ ${fmtTs(b.publishedAt)}</span>`;
+  else if (st === 'approved') acts = mine ? back + btn('to-admin', 'ส่งเรื่องให้ TEF Admin เปิดระบบ') : wait(w);
+  else if (st === 'ready') acts = mine ? btn('publish', 'เปิดระบบรับสมัครนักกีฬา') : wait(w);
+  else acts = `<span class="wait">เปิดระบบรับสมัครแล้วเมื่อ ${fmtTs(b.publishedAt)}</span>`;
+  acts += del;
   document.getElementById('status').innerHTML = `<div class="track">${track}</div><div class="acts"><span class="ver">Dressage · v${td(b.ver)}</span>${acts}</div>`;
   markNotes();
   renderFlow();
@@ -2701,7 +2746,15 @@ function pplPanel(b, u){
   const names = r => (b.people[r] || []).filter(n => n && n.trim());
   const okd = needApprovers(b).filter(r => (b.pplOk || {})[r]);
   const isApprover = needApprovers(b).includes(u.role);
-  const list = rows.map(x => `<tr><td>${esc(x.d ? x.d.replace(/\t+/g, ' — ') : x.l)}</td><td>${names(x.r).length ? names(x.r).map(esc).join('<br>') : '<span class="late">ยังไม่กรอก</span>'}</td></tr>`).join('');
+  /* ผู้อนุมัติตัดชื่อที่ไม่เหมาะสมออกได้ระหว่างพิจารณา ชื่อที่ตัดจะหายจากเล่มด้วย */
+  const canCut = needApprovers(b).includes(u.role) && b.status === 'approval';
+  const list = rows.map(x => {
+    const nm = names(x.r);
+    const cell = nm.length
+      ? nm.map((n, k) => `<span class="ppl-n">${esc(n)}${canCut ? ` <button type="button" class="rm" data-do="ppl-cut" data-arg="${x.r}:${k}" title="ลบชื่อนี้ออกจากเล่ม" aria-label="ลบ ${esc(n)}">×</button>` : ''}</span>`).join('<br>')
+      : '<span class="late">ยังไม่กรอก</span>';
+    return `<tr><td>${esc(x.d ? x.d.replace(/\t+/g, ' — ') : x.l)}</td><td>${cell}</td></tr>`;
+  }).join('');
   const state = okd.length ? okd.map(r => `<span class="okc">✓ ${esc(roleName(r, b))} อนุมัติรายชื่อแล้ว ${fmtTs(b.pplOk[r])}</span>`).join(' · ')
     : '<span class="muted">ยังไม่มีใครอนุมัติรายชื่อ</span>';
   const acts = isApprover && b.status === 'approval' && !(b.pplOk || {})[u.role]
@@ -2823,7 +2876,7 @@ function renderDocTabs(){
 }
 function tabComments(){ return ''; } /* the thread above the tabs already shows these, filtered by the box's target */
 function renderSched(){
-  const b = D(), f = b.schedFile, ed = editable(), canRet = isMine(b) && ['admin','review','admin2','approval'].includes(b.status);
+  const b = D(), f = b.schedFile, ed = editable(), canRet = isMine(b) && ['review','approval','approved'].includes(b.status);
   let view = '';
   if (f && f.data) {
     if (f.type === 'application/pdf') view = `<iframe class="sched-view" src="${fileUrl(f)}" title="${esc(f.name)}"></iframe>`;
@@ -3443,10 +3496,10 @@ function dueCell(b){
 }
 function renderBooks(){
   const u = me(), all = S.books.filter(canSee), mine = all.filter(isMine), others = all.filter(b => !isMine(b));
-  const table = list => `<div class="tbl-wrap"><table><thead><tr><th>รายการแข่งขัน</th><th>วันแข่ง</th><th>ผู้จัดการแข่งขัน</th><th>ตารางการแข่งขัน</th><th>ใบสมัคร</th><th>สถานะ</th><th>กำหนด</th><th></th></tr></thead><tbody>${list.map(b => `<tr><td><b>${esc(eventName(b))}</b>${b.pony ? ' <span class="chip">Pony</span>' : ''}</td><td>${b.values.event_dates && b.values.event_dates.from ? td(fmtRange(b.values.event_dates)) : '—'}</td><td>${esc(roleName('owner', b))}</td><td>${b.schedFile ? `<span class="okc">v${td(b.schedFile.ver)}</span>` : '<span class="muted">ยังไม่อัปโหลด</span>'}</td><td>${(b.classes || []).length ? `${td(b.classes.length)} คลาส` : '<span class="muted">ยังไม่มี</span>'}</td><td>${pill(b)}</td><td>${dueCell(b)}</td><td><button type="button" class="btn${isMine(b) ? ' primary' : ''}" data-open="${b.id}">เปิด</button></td></tr>`).join('')}</tbody></table></div>`;
+  const table = list => `<div class="tbl-wrap"><table><thead><tr><th>รายการแข่งขัน</th><th>วันแข่ง</th><th>ผู้จัดการแข่งขัน</th><th>ตารางการแข่งขัน</th><th>ใบสมัคร</th><th>สถานะ</th><th>กำหนด</th><th></th></tr></thead><tbody>${list.map(b => `<tr><td><b>${esc(eventName(b))}</b>${b.pony ? ' <span class="chip">Pony</span>' : ''}</td><td>${b.values.event_dates && b.values.event_dates.from ? td(fmtRange(b.values.event_dates)) : '—'}</td><td>${esc(roleName('owner', b))}</td><td>${b.schedFile ? `<span class="okc">v${td(b.schedFile.ver)}</span>` : '<span class="muted">ยังไม่อัปโหลด</span>'}</td><td>${(b.classes || []).length ? `${td(b.classes.length)} คลาส` : '<span class="muted">ยังไม่มี</span>'}</td><td>${pill(b)}</td><td>${dueCell(b)}</td><td class="row-acts"><button type="button" class="btn${isMine(b) ? ' primary' : ''}" data-open="${b.id}">เปิด</button>${canDelBook(b) ? `<button type="button" class="btn danger" data-do="book-del" data-arg="${b.id}">ลบ</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
   const pend = holders('pending').length;
   let html = `<div class="head-row"><div><div class="eyebrow">${esc(ROLES[u.role].th)}</div><h1>${u.role === 'organizer' ? 'คู่มือของฉัน' : 'คู่มือการแข่งขัน Dressage'}</h1>
-    <p class="lead">${u.role === 'organizer' ? 'สร้างคู่มือ กรอกให้ครบ แล้วส่งให้ TEF อย่างน้อย 45 วันก่อนวันแข่ง ถ้าถูกส่งกลับ มีเวลาแก้ 3 วัน' : 'คู่มือผ่าน TEF Admin → คุณสุขุมาลี (ตรวจทาน) → TEF Admin → พลตรี สมพงษ์ (และคุณวีระพงค์ถ้ามีรุ่นโพนี) → info แจ้งทางอีเมล → คุณหยกประกาศทาง Facebook'}</p></div>
+    <p class="lead">${u.role === 'organizer' ? 'สร้างคู่มือ กรอกให้ครบ แล้วส่งให้ TEF อย่างน้อย 45 วันก่อนวันแข่ง ถ้าถูกส่งกลับ มีเวลาแก้ 3 วัน' : 'คู่มือผ่านเลขานุการฝ่าย (ตรวจทาน) → พลตรี สมพงษ์ (และคุณวีระพงค์ถ้ามีรุ่นโพนี) → เลขานุการฝ่ายส่งเรื่อง → TEF Admin เปิดระบบรับสมัคร'}</p></div>
     ${u.role === 'organizer' ? `<button type="button" class="btn primary" data-do="new">+ สร้างคู่มือ Dressage ใหม่</button>` : ''}</div>`;
   if (u.role === 'organizer' && !bidOk()) {
     const q = myBid();
@@ -3576,7 +3629,8 @@ function dlgOrgOut(id){
 /* ---------- แบบแจ้งความประสงค์ขอเป็นผู้จัดการแข่งขัน ----------
    ด่านก่อนสร้างคู่มือ: ชมรมยื่น → คุณสุขุมาลีตรวจเอกสาร → พลตรี สมพงษ์อนุมัติ
    (มีรุ่นโพนีต้องผ่านคุณวีระพงค์ด้วย) ยื่นได้สองแบบ ลงนามอิเล็กทรอนิกส์ หรือพิมพ์ไปเซ็นแล้วอัปโหลดกลับ */
-const BID_ST = {draft:'ร่าง', returned:'ส่งกลับแก้ไข', check:'รอคุณสุขุมาลีตรวจเอกสาร', approve:'รอผู้อนุมัติ', final:'อนุมัติแล้ว รอตรวจทานขั้นสุดท้าย', ready:'รอ TEF Admin ประกาศ', announced:'ประกาศแล้ว'};
+const BID_ST = {draft:'ร่าง', returned:'ส่งกลับแก้ไข', check:'รอเลขานุการฝ่ายตรวจเอกสาร', approve:'รอผู้อนุมัติ',
+  final:'อนุมัติแล้ว รอเลขานุการฝ่ายกด Final', announced:'ให้เป็นผู้จัดแล้ว'};
 /* คำขอผ่านครบแล้วหรือยัง ใช้เปิดประตูให้ชมรมสร้างคู่มือ */
 const BID_DONE = 'announced';
 const BID_FEE_NOTE = 'รายการนี้เป็นสนามรับรองโดยสมาคมกีฬาขี่ม้าแห่งประเทศไทย ในพระบรมราชูปถัมภ์ ดังนั้นหากทาง OC ได้รับการพิจารณาอนุมัติการจัดการแข่งขันแล้ว โปรดชำระค่าธรรมเนียมลงตารางแข่งขันภายใน 7 วัน ติดต่อคุณกัญญ์วลฎา มีไมตรีจิตต์ 02-255-9188 หลังฝ่ายส่งหนังสือแจ้งอนุมัติ ทางสมาคมฯ ประกาศถึงสมาชิก หากไม่ชำระค่าธรรมเนียมตามที่กำหนด สมาคมขอสงวนสิทธิ์ในการรับรองผลการแข่งขัน';
@@ -3591,8 +3645,8 @@ const bidOk = () => S.bids.some(q => q.owner === S.me && q.status === BID_DONE);
 const bidOwner = q => S.users.find(x => x.id === q.owner) || {name:'—', email:''};
 function bidMine(q, u){
   if (u.role === 'organizer') return q.owner === u.id && ['draft', 'returned'].includes(q.status);
-  if (u.role === 'admin') return ['draft', 'returned', 'check', 'ready'].includes(q.status);
-  if (u.role === 'reviewer') return ['check', 'final'].includes(q.status);
+  if (u.role === 'admin') return false;   /* Admin ดูได้อย่างเดียว ไม่มีคิวงานในชั้นคำขอ */
+  if (u.role === 'reviewer') return ['draft', 'returned', 'check', 'final'].includes(q.status);
   if (u.role === 'approver') return q.status === 'approve' && !q.approvals.approver;
   if (u.role === 'approver_pony') return q.status === 'approve' && q.pony && !q.approvals.approver_pony;
   return false;
@@ -3798,20 +3852,19 @@ function bidActs(q, u){
   const b = (act, label, cls) => `<button type="button" class="btn${cls ? ' ' + cls : ''}" data-do="${act}" data-arg="${q.id}">${label}</button>`;
   const out = [];
   if (u.role === 'admin') {
-    if (['draft', 'returned', 'check'].includes(q.status)) out.push(b('bid-to-review', 'ส่งให้คุณสุขุมาลีตรวจ', 'primary'));
-    if (q.status === 'ready') out.push(b('bid-announce', 'ประกาศผลการอนุมัติ', 'primary'));
-    out.push(b('bid-back', 'ส่งกลับให้ชมรมแก้'));
+    /* Admin ดูคำขอได้ทุกใบ แต่ไม่มีหน้าที่เดินเรื่อง เหลือแค่ลบใบที่ยื่นผิดหรือซ้ำ */
     out.push(b('bid-del', 'ลบคำขอ', 'danger'));
   } else if (u.role === 'reviewer') {
     if (['draft', 'returned', 'check'].includes(q.status)) out.push(b('bid-pass', 'เอกสารครบ เสนอผู้อนุมัติ', 'primary'));
-    if (q.status === 'final') out.push(b('bid-final', 'ยืนยันตรวจทานขั้นสุดท้าย', 'primary'));
+    if (q.status === 'final') out.push(b('bid-final', 'กด Final ให้เป็นผู้จัดการแข่งขัน', 'primary'));
     out.push(b('bid-back', 'ส่งกลับให้ชมรมแก้'));
     out.push(b('bid-del', 'ลบคำขอ', 'danger'));
   } else if (['approver', 'approver_pony'].includes(u.role) && q.status === 'approve') {
     if (!q.approvals[u.role]) out.push(b('bid-ok', 'อนุมัติ', 'primary'));
     out.push(b('bid-cmt-mode', 'คอมเมนต์ในเอกสาร'));
-    out.push(b('bid-to-reviewer', 'ส่งกลับให้คุณสุขุมาลี'));
+    out.push(b('bid-to-reviewer', 'ส่งกลับให้เลขานุการฝ่าย'));
     out.push(b('bid-back', 'ส่ง OC แก้ไข'));
+    out.push(b('bid-del', 'ลบคำขอ', 'danger'));
   }
   if (!out.length) return '';
   const pony = (u.role === 'reviewer' && ['draft', 'returned', 'check'].includes(q.status))
@@ -3832,11 +3885,11 @@ function bidCmtList(q, u){
 function bidStatusCard(q){
   const need = q.pony ? ['approver', 'approver_pony'] : ['approver'];
   const line = need.map(r => `${esc(roleName(r, {}))} ${q.approvals[r] ? `<span class="okc">✓ อนุมัติ ${fmtD(q.approvals[r])}</span>` : '<span class="muted">รอ</span>'}`).join(' · ');
-  const steps = [['ยื่นแบบ', q.submittedAt], ['ตรวจเอกสาร', q.checkedAt], ['อนุมัติ', q.approvedAt], ['ตรวจทานขั้นสุดท้าย', q.finalAt], ['ประกาศ', q.announcedAt]];
+  const steps = [['ยื่นแบบ', q.submittedAt], ['ตรวจเอกสาร', q.checkedAt], ['อนุมัติ', q.approvedAt], ['Final ให้เป็นผู้จัด', q.finalAt]];
   return `<div class="panel"><div class="head-row"><div><div class="eyebrow">สถานะคำขอ</div><h3 style="margin:2px 0 0">${esc(BID_ST[q.status])}</h3></div>
       <span class="pill s-${bidPill(q.status)}">${esc(BID_ST[q.status])}</span></div>
     <div class="bid-track">${steps.map(([t, at]) => `<span class="st ${at ? 'done' : ''}"><i>${at ? '✓' : '·'}</i>${t}${at ? `<small>${fmtD(at)}</small>` : ''}</span>`).join('')}</div>
-    ${['approve', 'final', 'ready', 'announced'].includes(q.status) ? `<p class="hint" style="margin:8px 0 0">ผู้อนุมัติ: ${line}</p>` : ''}
+    ${['approve', 'final', 'announced'].includes(q.status) ? `<p class="hint" style="margin:8px 0 0">ผู้อนุมัติ: ${line}</p>` : ''}
     ${q.why ? `<div class="flash" style="margin-top:8px"><b>ส่งกลับแก้ไข:</b> ${esc(q.why)}</div>` : ''}
     ${q.dueAt && q.status === 'returned' ? `<p class="bid-due"><b>กำหนดส่งกลับมาตรวจใหม่ภายใน ${fmtD(q.dueAt)}</b></p>` : ''}
     ${q.hist && q.hist.length ? `<details class="more" style="margin-top:8px"><summary>บันทึกการดำเนินการ (${td(q.hist.length)})</summary>
@@ -3848,7 +3901,7 @@ function renderBid(){
     const q = myBid();
     if (!q) {
       el.innerHTML = `<div><div class="eyebrow">ขั้นที่ 1 ก่อนสร้างคู่มือ</div><h1>แบบแจ้งความประสงค์ขอเป็นผู้จัดการแข่งขัน</h1>
-        <p class="lead">ชมรม/สโมสรต้องยื่นแบบนี้และได้รับอนุมัติก่อน จึงจะสร้างคู่มือการแข่งขันได้ ตรวจเอกสารโดยคุณสุขุมาลี แล้วเสนอพลตรี สมพงษ์อนุมัติ ถ้ารายการมีรุ่นโพนีต้องผ่านคุณวีระพงค์ด้วย</p></div>
+        <p class="lead">ชมรม/สโมสรต้องยื่นแบบนี้และได้รับอนุมัติก่อน จึงจะสร้างคู่มือการแข่งขันได้ เลขานุการฝ่ายตรวจเอกสาร แล้วเสนอพลตรี สมพงษ์อนุมัติ ถ้ารายการมีรุ่นโพนีต้องผ่านคุณวีระพงค์ด้วย</p></div>
         <div class="panel"><h3 style="margin:0 0 8px">เลือกวิธียื่น</h3>
           <div class="bid-modes">
             <button type="button" class="rcard" data-do="bid-new" data-arg="e"><b>แบบที่ 1 ลงนามอิเล็กทรอนิกส์</b><small>กรอกในเว็บแล้วลงนามในจอ แนบรูปตราประทับหรือติ๊กว่าไม่มี ส่งได้ทันที</small></button>
@@ -3861,8 +3914,8 @@ function renderBid(){
         <h1>แบบแจ้งความประสงค์ขอเป็นผู้จัดการแข่งขัน</h1></div>
       ${open ? `<button type="button" class="btn" data-do="bid-mode">สลับเป็น${q.mode === 'e' ? 'แบบพิมพ์ไปเซ็น' : 'แบบลงนามอิเล็กทรอนิกส์'}</button>` : ''}</div>
       ${bidStatusCard(q)}
-      ${q.status === BID_DONE ? '<div class="banner ok"><b>ประกาศแล้ว</b>สร้างคู่มือการแข่งขันได้ที่หน้า “คู่มือของฉัน” · อย่าลืมชำระค่าธรรมเนียมลงตารางแข่งขันภายใน 7 วัน</div>' : ''}
-      ${['final', 'ready'].includes(q.status) ? '<div class="banner"><b>ผู้อนุมัติอนุมัติแล้ว</b>รอคุณสุขุมาลีตรวจทานขั้นสุดท้ายและ TEF Admin ประกาศ</div>' : ''}
+      ${q.status === BID_DONE ? '<div class="banner ok"><b>เป็นผู้จัดการแข่งขันแล้ว</b>สร้างคู่มือได้ที่หน้า “คู่มือของฉัน” ส่งให้ครบอย่างน้อย 45 วันก่อนวันแข่ง · ชำระค่าธรรมเนียมลงตารางภายใน 7 วัน</div>' : ''}
+      ${q.status === 'final' ? '<div class="banner"><b>ผู้อนุมัติอนุมัติแล้ว</b>รอเลขานุการฝ่ายกด Final แล้วจึงสร้างคู่มือได้</div>' : ''}
       ${(q.cmts || []).length ? bidCmtList(q, me()) : ''}
       ${bidForm(q)}
       ${q.mode === 'e' ? bidSignBlock(q) : bidUpBlock(q)}
@@ -3888,7 +3941,7 @@ function renderBid(){
       ${bidActs(q, u)}</div>`;
   };
   el.innerHTML = `<div><div class="eyebrow">${esc(ROLES[u.role].th)}</div><h1>คำขอจัดการแข่งขัน</h1>
-      <p class="lead">ชมรมยื่น → TEF Admin รับเรื่อง → คุณสุขุมาลีตรวจเอกสาร → พลตรี สมพงษ์อนุมัติ (มีรุ่นโพนีต้องผ่านคุณวีระพงค์ด้วย) → คุณสุขุมาลียืนยันตรวจทานขั้นสุดท้าย → TEF Admin ประกาศ → ชมรมจึงสร้างคู่มือได้</p></div>
+      <p class="lead">ชมรมยื่นแบบฟอร์ม → เลขานุการฝ่ายตรวจเอกสาร → เสนอพลตรี สมพงษ์อนุมัติ (มีรุ่นโพนีต้องผ่านคุณวีระพงค์ด้วย) → เลขานุการฝ่ายกด Final → ชมรมสร้างคู่มือได้ ส่งอย่างน้อย 45 วันก่อนวันแข่ง</p></div>
     <div><h2>รอคุณดำเนินการ (${td(mine.length)})</h2>${mine.length ? mine.map(card).join('') : '<div class="panel empty">ไม่มีคำขอที่รอคุณ</div>'}</div>
     ${rest.length ? `<div><h2>ทั้งหมด (${td(rest.length)})</h2>${rest.map(card).join('')}</div>` : ''}`;
 }
@@ -3896,8 +3949,8 @@ function renderBid(){
 function bidAct(d, arg){
   const u = me();
   if (d === 'bid-new') { const q = bidNew(u); q.mode = arg; S.bids.push(q); bidLog(q, 'เริ่มกรอกแบบแจ้งความประสงค์'); save(); renderAll(); return true; }
-  const BYID = ['bid-pass', 'bid-ok', 'bid-back', 'bid-del', 'bid-to-review', 'bid-to-reviewer', 'bid-final',
-    'bid-announce', 'bid-pony', 'bid-cmt-mode', 'bid-cmt-done', 'bid-cmt-del'];
+  const BYID = ['bid-pass', 'bid-ok', 'bid-back', 'bid-del', 'bid-to-reviewer', 'bid-final',
+    'bid-pony', 'bid-cmt-mode', 'bid-cmt-open', 'bid-cmt-done', 'bid-cmt-del'];
   const q = BYID.includes(d) ? S.bids.find(x => x.id === (arg || '').split(':')[0]) : myBid();
   if (!q) return true;
   if (d === 'bid-mode') { q.mode = q.mode === 'e' ? 'print' : 'e'; save(); renderAll(); return true; }
@@ -3920,13 +3973,6 @@ function bidAct(d, arg){
   }
   if (d === 'bid-del') { dlgBidDel(q); return true; }
   if (d === 'bid-pony') { q.pony = !q.pony; bidLog(q, q.pony ? 'ระบุว่ามีรุ่นโพนี' : 'ยกเลิกรุ่นโพนี'); save(); renderAll(); return true; }
-  if (d === 'bid-to-review') {
-    q.status = 'check'; q.submittedAt = q.submittedAt || now(); q.why = '';
-    bidLog(q, 'TEF Admin ส่งให้คุณสุขุมาลีตรวจเอกสาร');
-    sendMail({to:holders('reviewer'), cc:holders('admin'), subject:`[ตรวจเอกสาร] ${q.d.club || bidOwner(q).name}`,
-      body:`TEF Admin ส่งคำขอของ ${bidOwner(q).name} (${q.d.club || '—'}) มาให้ตรวจเอกสาร\nสถานที่ ${q.d.venue || '—'}`});
-    save(); renderAll(); return true;
-  }
   if (d === 'bid-to-reviewer') {
     q.status = 'check'; q.approvals = {};
     bidLog(q, 'ผู้อนุมัติส่งกลับให้คุณสุขุมาลีตรวจทานอีกครั้ง');
@@ -3935,18 +3981,11 @@ function bidAct(d, arg){
     save(); renderAll(); return true;
   }
   if (d === 'bid-final') {
-    q.status = 'ready'; q.finalAt = now();
-    bidLog(q, 'คุณสุขุมาลียืนยันตรวจทานขั้นสุดท้าย');
-    sendMail({to:holders('admin'), subject:`[พร้อมประกาศ] ${q.d.club || ''}`,
-      body:`คุณสุขุมาลียืนยันตรวจทานขั้นสุดท้ายแล้ว รอ TEF Admin ประกาศผลการอนุมัติให้ ${bidOwner(q).name} (${q.d.club || '—'})`});
-    save(); renderAll(); return true;
-  }
-  if (d === 'bid-announce') {
-    q.status = 'announced'; q.announcedAt = now();
-    bidLog(q, 'TEF Admin ประกาศผลการอนุมัติ');
+    q.status = 'announced'; q.finalAt = now(); q.announcedAt = now();
+    bidLog(q, 'เลขานุการฝ่ายกด Final ให้เป็นผู้จัดการแข่งขัน');
     sendMail({to:[bidOwner(q)], cc:holders('admin').concat(holders('reviewer'), holders('announcer')),
-      subject:'[ประกาศ] อนุมัติให้เป็นผู้จัดการแข่งขัน',
-      body:`เรียน ${bidOwner(q).name}\n\nสมาคมอนุมัติและประกาศให้ ${q.d.club || 'ชมรมของท่าน'} เป็นผู้จัดการแข่งขันแล้ว สร้างคู่มือการแข่งขันได้ที่หน้า “คู่มือของฉัน”\n\nอย่าลืมชำระค่าธรรมเนียมลงตารางแข่งขันภายใน 7 วัน ติดต่อคุณกัญญ์วลฎา มีไมตรีจิตต์ 02-255-9188`});
+      subject:'[อนุมัติให้เป็นผู้จัดการแข่งขัน]',
+      body:`เรียน ${bidOwner(q).name}\n\nสมาคมอนุมัติให้ ${q.d.club || 'ชมรมของท่าน'} เป็นผู้จัดการแข่งขันแล้ว สร้างคู่มือการแข่งขันได้ที่หน้า “คู่มือของฉัน”\nส่งคู่มือให้ครบอย่างน้อย 45 วันก่อนวันแข่งขัน\n\nอย่าลืมชำระค่าธรรมเนียมลงตารางแข่งขันภายใน 7 วัน ติดต่อคุณกัญญ์วลฎา มีไมตรีจิตต์ 02-255-9188`});
     save(); renderAll(); return true;
   }
   if (d === 'bid-cmt-mode') { CMT_ON = CMT_ON === q.id ? '' : q.id; renderAll(); return true; }
@@ -4522,6 +4561,8 @@ document.addEventListener('click', e => {
     save(); renderAll(); return;
   }
   else if (d === 'sig-up') { const fi = document.getElementById('sig-file'); fi.value = ''; fi.click(); return; }
+  else if (d === 'book-del') { const bb = S.books.find(x => x.id === arg); if (bb) dlgBookDel(bb); return; }
+  else if (d === 'ppl-cut') { act('ppl-cut', arg); return; }
   else if (d === 'ppl-ok') { act('ppl-ok'); return; }
   else if (d === 'ppl-back') { act('return'); return; }
   else if (d === 'org-out' && u.role === 'admin') { dlgOrgOut(arg); }
