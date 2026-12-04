@@ -496,9 +496,10 @@ fieldset:disabled .btn.up{display:none}
 .login-wrap .login-mock{max-width:430px;width:100%}
 .pill{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap;background:var(--surface-2);color:var(--ink-2)}
 .pill.s-returned{background:var(--warn-soft);color:var(--warn)}
-.pill.s-admin,.pill.s-review,.pill.s-admin2,.pill.s-approval{background:var(--accent-soft);color:var(--accent)}
+.pill.s-review,.pill.s-approval,.pill.s-ready{background:var(--accent-soft);color:var(--accent)}
 .pill.s-approved{background:var(--ok-soft);color:var(--ok)}
-.pill.s-published{background:var(--ok);color:var(--surface)}
+.pill.s-published{background:var(--ok-soft);color:var(--ok)}
+.pill.s-announced{background:var(--ok);color:var(--surface)}
 .late{color:var(--lock);font-weight:600}
 .soon{color:var(--warn);font-weight:600}
 .okc{color:var(--ok);font-weight:600}
@@ -2246,7 +2247,8 @@ const REPORTERS = [
 ];
 const ST = {
   draft:'ร่าง', returned:'ส่งกลับแก้ไข', review:'รอเลขานุการฝ่ายตรวจทาน', approval:'รอผู้อนุมัติ',
-  approved:'อนุมัติแล้ว รอเลขานุการฝ่ายส่งเรื่อง', ready:'รอ TEF Admin เปิดระบบรับสมัคร', published:'เปิดระบบรับสมัครแล้ว'
+  approved:'อนุมัติแล้ว รอเลขานุการฝ่ายส่งเรื่อง', ready:'รอ TEF Admin เปิดระบบรับสมัคร',
+  published:'เปิดรับสมัครแล้ว รอประกาศทาง Facebook', announced:'ประกาศทาง Facebook แล้ว'
 };
 
 /* ---------- state ---------- */
@@ -2506,11 +2508,12 @@ function waitingFor(b){
     case 'approval': return needApprovers(b).filter(r => !b.approvals[r]);
     case 'approved': return ['reviewer'];
     case 'ready': return ['admin'];
+    case 'published': return ['announcer'];
     default: return [];
   }
 }
 /* ใครลบคู่มือได้: TEF Admin เลขานุการฝ่าย และผู้อนุมัติ ตราบใดที่ยังไม่เปิดรับสมัคร */
-const canDelBook = b => { const u = me(); return !!(u && b && b.status !== 'published' && ['admin', 'reviewer', 'approver', 'approver_pony'].includes(u.role)); };
+const canDelBook = b => { const u = me(); return !!(u && b && !['published', 'announced'].includes(b.status) && ['admin', 'reviewer', 'approver', 'approver_pony'].includes(u.role)); };
 const isMine = b => { const u = me(); if (!u) return false; const w = waitingFor(b); return w.includes(u.role) || (w.includes('owner') && b.owner === u.id); };
 const canSee = b => { const u = me(); return !!(u && b && b.id && (u.role !== 'organizer' || b.owner === u.id)); };
 function roleName(r, b){
@@ -2591,6 +2594,13 @@ function act(a, arg){
     if (!needApprovers(b).includes(u.role) || b.approvals[u.role]) return;
     b.approvals[u.role] = now(); log(b, 'อนุมัติ');
     if (needApprovers(b).every(r => b.approvals[r])) finalize(b);
+  } else if (a === 'fb-done') {
+    if (u.role !== 'announcer' || b.status !== 'published') return;
+    b.status = 'announced'; b.announcedAt = now();
+    log(b, 'ประกาศคู่มือทาง Facebook ของสมาคมแล้ว');
+    sendMail({to:[ownerOf(b)].filter(Boolean), cc:holders('admin').concat(holders('reviewer')), book:b.id,
+      subject:`[ประกาศแล้ว] ${ev}`,
+      body:`คู่มือ ${ev} ประกาศทาง Facebook ของสมาคมเรียบร้อยแล้ว\n\n${link(b)}`});
   } else if (a === 'book-del') { dlgBookDel(b); return;
   } else if (a === 'return') { openReturn(); return; }
   else if (a === 'publish') publish(b);
@@ -2640,15 +2650,18 @@ function finalize(b){
 }
 /* e-signature block printed at the end of an approved handbook */
 function approvalSign(){
-  const b = D(); if (!['approved','published'].includes(b.status)) return '';
+  const b = D(); if (!['approved','published','announced'].includes(b.status)) return '';
   return `<div class="signs">${needApprovers(b).map(r => { const x = holders(r)[0]; return x ? `<div class="sign"><div class="sign-mark">ลงนามอิเล็กทรอนิกส์</div><div class="sign-name">${esc(x.name)}</div><div>${r === 'approver_pony' ? 'ผู้อนุมัติ รุ่นโพนี (Pony)' : 'ผู้อนุมัติ ประเภทศิลปะบังคับม้า (Dressage)'}</div><div class="sign-at">${fmtTs(b.approvals[r])}</div></div>` : ''; }).join('')}</div>`;
 }
 /* announced: report forms to the three officials and the results (Excel) request to the organizer */
 function publish(b){
   const ev = eventName(b), due = reportDue(b), owner = ownerOf(b);
   b.status = 'published'; b.publishedAt = now(); b.reports = {};
-  log(b, 'TEF Admin เปิดระบบรับสมัคร ระบบส่งแบบฟอร์มรายงานให้เจ้าหน้าที่');
+  log(b, 'TEF Admin เปิดระบบรับสมัคร ระบบส่งแบบฟอร์มรายงานให้เจ้าหน้าที่ และแจ้งคุณหยกให้ประกาศ');
   REPORTERS.forEach(rp => sendReport(b, rp, due));
+  sendMail({to:holders('announcer'), cc:holders('admin'), attach:[pdfName(b), b.schedFile && b.schedFile.name].filter(Boolean), book:b.id,
+    subject:`[ประกาศทาง Facebook] ${ev}`,
+    body:`TEF Admin เปิดระบบรับสมัครของ ${ev} แล้ว กรุณาประกาศคู่มือทาง Facebook ของสมาคม แล้วกด “ยืนยันว่าประกาศทาง Facebook แล้ว” ในระบบ\n\n${link(b)}`});
   const scorer = regFind((b.people.scorer || [])[0]);
   b.reports.results = {sentAt:now()};
   sendMail({to:[owner], cc:[...holders('admin'), scorer ? `${scorer.name} <${scorer.email}>` : null], book:b.id,
@@ -2705,7 +2718,7 @@ function tick(){
     const by = submitBy(b);
     if (b.status === 'draft' && by !== null && daysLeft(by) <= 7 && daysLeft(by) >= 0) once('remind45', () => sendMail({to:[owner], book:b.id, subject:`[ใกล้กำหนดส่ง] ${ev}`, body:`กำหนดส่งคู่มือ ${ev} คือ ${fmtD(by)} (45 วันก่อนวันแข่ง) เหลืออีก ${td(daysLeft(by))} วัน\n\n${link(b)}`}));
     if (b.status === 'returned' && b.due && now() > b.due) once('late' + (b.round || 0), () => { log(b, 'เลยกำหนดส่งฉบับแก้ไข'); sendMail({to:[owner], cc:holders('admin'), book:b.id, subject:`[เลยกำหนด] ${ev} · ยังไม่ส่งฉบับแก้ไข`, body:`ครบกำหนดส่งฉบับแก้ไขเมื่อ ${fmtTs(b.due)} แล้ว\n\n${link(b)}`}); });
-    if (b.status === 'published' && reportDue(b) && now() > reportDue(b)) {
+    if (['published','announced'].includes(b.status) && reportDue(b) && now() > reportDue(b)) {
       REPORTERS.forEach(rp => { const r = b.reports[rp.r]; if (r && r.sentAt && !r.receivedAt) once('late-' + rp.r, () => sendMail({to:[`${r.name} <${r.email}>`], cc:holders('admin'), book:b.id, subject:`[เลยกำหนด] รายงาน${rp.th} · ${ev}`, body:`ยังไม่ได้รับ${rp.form}\nครบกำหนด 72 ชั่วโมงหลังจบการแข่งขันเมื่อ ${fmtTs(reportDue(b))}`})); });
       if (b.reports.results && !b.reports.results.receivedAt) once('late-results', () => sendMail({to:[owner], cc:holders('admin'), book:b.id, subject:`[เลยกำหนด] ผลการแข่งขัน (Excel) · ${ev}`, body:`ยังไม่ได้รับไฟล์ผลการแข่งขัน ครบกำหนดเมื่อ ${fmtTs(reportDue(b))}`}));
     }
@@ -2715,8 +2728,8 @@ function tick(){
 /* ---------- handbook page: status bar and workflow panel ---------- */
 function renderStatus(){
   const b = D(), st = b.status, u = me(); if (!b.id || !u) return;
-  const steps = ['ผู้จัดกรอก','ตรวจทาน','อนุมัติ','ส่งเรื่อง','เปิดรับสมัคร'];
-  const idx = {draft:0, returned:0, review:1, approval:2, approved:3, ready:4, published:5}[st];
+  const steps = ['ผู้จัดกรอก','ตรวจทาน','อนุมัติ','ส่งเรื่อง','เปิดรับสมัคร','ประกาศ'];
+  const idx = {draft:0, returned:0, review:1, approval:2, approved:3, ready:4, published:5, announced:6}[st];
   const track = steps.map((s, i) => {
     let c = i < idx ? 'done' : i === idx ? 'cur' : '', label = s;
     if (i === 0 && st === 'returned') { c = 'ret'; label = 'ส่งกลับแก้ไข'; }
@@ -2732,7 +2745,8 @@ function renderStatus(){
   else if (st === 'approval') acts = mine ? back + ((b.pplOk || {})[u.role] ? btn('approve', 'อนุมัติเล่ม') : btn('ppl-ok', 'อนุมัติรายชื่อกรรมการ')) : wait(w);
   else if (st === 'approved') acts = mine ? back + btn('to-admin', 'ส่งเรื่องให้ TEF Admin เปิดระบบ') : wait(w);
   else if (st === 'ready') acts = mine ? btn('publish', 'เปิดระบบรับสมัครนักกีฬา') : wait(w);
-  else acts = `<span class="wait">เปิดระบบรับสมัครแล้วเมื่อ ${fmtTs(b.publishedAt)}</span>`;
+  else if (st === 'published') acts = mine ? btn('fb-done', 'ยืนยันว่าประกาศทาง Facebook แล้ว') : wait(w);
+  else acts = `<span class="wait">ประกาศทาง Facebook แล้วเมื่อ ${fmtTs(b.announcedAt)}</span>`;
   acts += del;
   document.getElementById('status').innerHTML = `<div class="track">${track}</div><div class="acts"><span class="ver">Dressage · v${td(b.ver)}</span>${acts}</div>`;
   markNotes();
@@ -2759,7 +2773,7 @@ function pplPanel(b, u){
     : '<span class="muted">ยังไม่มีใครอนุมัติรายชื่อ</span>';
   const acts = isApprover && b.status === 'approval' && !(b.pplOk || {})[u.role]
     ? `<div class="row-acts" style="margin-top:8px"><button type="button" class="btn primary" data-do="ppl-ok">อนุมัติรายชื่อกรรมการ</button><button type="button" class="btn" data-do="ppl-back">ไม่ผ่าน ส่งกลับให้แก้รายชื่อ</button></div>` : '';
-  const sigBtn = isApprover && ['approval', 'approved', 'published'].includes(b.status)
+  const sigBtn = isApprover && ['approval', 'approved', 'published', 'announced'].includes(b.status)
     ? `<div class="row-acts" style="margin-top:8px"><button type="button" class="btn" data-do="sig-up">${(b.sigImg || {})[u.role] ? 'เปลี่ยนไฟล์ลายเซ็นของฉัน' : 'แนบไฟล์ลายเซ็นของฉัน (รูปภาพ)'}</button>${(b.sigImg || {})[u.role] ? '<span class="okc">แนบลายเซ็นแล้ว ขึ้นในช่องเซ็นหน้า GENERAL CONDITIONS</span>' : '<span class="hint">ลายเซ็นจะไปอยู่ในช่องว่างเหนือชื่อท่านในเล่ม</span>'}</div>` : '';
   return `<div class="panel"><div class="head-row"><div><div class="eyebrow">รายชื่อคนทำงานในเล่มนี้</div><h3 style="margin:2px 0 0">กรรมการและเจ้าหน้าที่</h3></div><span>${state}</span></div>
     <div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>ตำแหน่ง</th><th>ชื่อ</th></tr></thead><tbody>${list}</tbody></table></div>
@@ -2782,7 +2796,7 @@ function renderFlow(){
   /* comment thread */
   out.push(notesPanel(b));
   /* after the announcement: reports and results */
-  if (b.status === 'published') {
+  if (['published', 'announced'].includes(b.status)) {
     const due = reportDue(b), rows = REPORTERS.map(rp => {
       const r = b.reports[rp.r] || {}, got = r.receivedAt;
       const state = got ? `<span class="okc">ได้รับ ${fmtD(got)}</span>` : r.missing ? `<span class="late">${esc(r.missing)}</span>` : now() > due ? '<span class="late">เลยกำหนด</span>' : 'รอรายงาน';
