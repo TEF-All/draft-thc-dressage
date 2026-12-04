@@ -1,0 +1,59 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8">
+<title>แผนผังขั้นตอน THC Online Draft Schedule</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light}
+body{margin:0;background:#EEF2F7;color:#2A3443;font:16px/1.6 "IBM Plex Sans Thai","Sukhumvit Set",system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:26px 20px 60px}
+h1{font-size:25px;margin:0 0 4px}
+p.lead{margin:0 0 18px;color:#4A5566}
+.card{background:#fff;border-radius:18px;padding:18px;box-shadow:0 10px 30px -18px rgba(20,28,40,.5);overflow:auto}
+.mermaid{display:flex;justify-content:center}
+@media print{body{background:#fff}.card{box-shadow:none;padding:0}}
+</style></head><body><div class="wrap">
+<h1>แผนผังขั้นตอน THC Online Draft Schedule</h1>
+<p class="lead">ประเภทศิลปะบังคับม้า (Dressage) · ฉบับวันที่ 5 ธันวาคม 2569 · ตรงกับระบบจริง</p>
+<div class="card"><pre class="mermaid">%% แผนผังขั้นตอน THC Online Draft Schedule · ฉบับ 5 ธันวาคม 2569
+%% ตรงกับระบบจริงที่ https://tef-all.github.io/draft-thc-dressage/
+
+flowchart TD
+  subgraph A["ขั้นที่ 1 · ขอเป็นผู้จัดการแข่งขัน"]
+    A1["ชมรมกรอกแบบแจ้งความประสงค์ในระบบ<br/>ลงนามอิเล็กทรอนิกส์ หรือพิมพ์ไปเซ็นแล้วอัปโหลด"]
+    A2{"เลขานุการฝ่ายตรวจเอกสาร<br/>ครบไหม"}
+    A3["ชมรมแก้ตามกำหนดวันที่ระบุ<br/>แล้วยื่นใหม่"]
+    A4{"ผู้อนุมัติพิจารณา<br/>พลตรี สมพงษ์ (+ คุณวีระพงค์ ถ้ามีรุ่นโพนี)"}
+    A5["เลขานุการฝ่ายกด Final<br/>ให้เป็นผู้จัดการแข่งขัน"]
+    A1 --> A2
+    A2 -- ไม่ครบ --> A3 --> A2
+    A2 -- ครบ --> A4
+    A4 -- ส่ง OC แก้ / ส่งกลับเลขานุการฝ่าย --> A3
+    A4 -- อนุมัติครบ --> A5
+  end
+
+  A5 --> B1
+
+  subgraph B["ขั้นที่ 2 · จัดทำคู่มือการแข่งขัน"]
+    B1["ชมรมสร้างและกรอกคู่มือ<br/>ส่งอย่างน้อย 45 วันก่อนวันแข่ง"]
+    B2{"เลขานุการฝ่ายตรวจทานเนื้อหา"}
+    B3["ผู้จัดแก้ภายใน 3 วัน<br/>แล้วส่งตรวจอีกครั้ง"]
+    B4["ผู้อนุมัติ<br/>อนุมัติรายชื่อกรรมการก่อน แล้วจึงอนุมัติเล่ม<br/>ตัดรายชื่อที่ไม่เหมาะสมออกได้"]
+    B5["เลขานุการฝ่ายส่งเรื่องให้ TEF Admin"]
+    B6["TEF Admin เปิดระบบรับสมัครนักกีฬาและจองคอก"]
+    B7["ผู้ประกาศเผยแพร่ทาง Facebook<br/>แล้วยืนยันในระบบ"]
+    B1 --> B2
+    B2 -- ต้องแก้ --> B3 --> B2
+    B2 -- ผ่าน --> B4
+    B4 -- ส่งกลับแก้ไข --> B3
+    B4 -- อนุมัติครบ --> B5 --> B6 --> B7
+  end
+
+  B6 --> C1["นักกีฬาและชมรมสมัครผ่านใบสมัครออนไลน์"]
+  B7 --> C2["หลังจบการแข่งขัน<br/>ส่งผลและรายงานภายใน 72 ชั่วโมง"]
+</pre></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>
+mermaid.initialize({startOnLoad:true, theme:'base', fontFamily:'"IBM Plex Sans Thai",sans-serif',
+  themeVariables:{primaryColor:'#E8EEF7', primaryTextColor:'#2A3443', primaryBorderColor:'#9FB2CC',
+    lineColor:'#7B8CA6', secondaryColor:'#E0F2E7', tertiaryColor:'#FDEFDF', fontSize:'15px'}});
+</script></body></html>
