@@ -2392,7 +2392,7 @@ async function pull(){
   const [prof, bks, ml, rg, lk, bd, sp, tp, en, vr] = await Promise.all([
     sb.from('profiles').select('id,name,email,role,requested_at,decided_at').order('requested_at'),
     sb.from('handbooks').select('id,rev,data').order('created_at', {ascending:false}),
-    sb.from('mail_log').select('id,book,recipients,data').order('at', {ascending:false}).limit(300),
+    sb.from('mail_log').select('id,book,recipients,data,send_state,send_note').order('at', {ascending:false}).limit(300),
     sb.from('app_docs').select('data').eq('key', 'reg').maybeSingle(),
     sb.from('app_docs').select('data').eq('key', 'locked_en').maybeSingle(),
     sb.from('bids').select('id,rev,data').order('created_at', {ascending:false}),
@@ -2411,7 +2411,7 @@ async function pull(){
     at:Date.parse(x.requested_at), okAt:x.decided_at ? Date.parse(x.decided_at) : null}));
   S.users.forEach(u => { SNAP['u:' + u.id] = u.role; });
   S.books = (bks.data || []).map(r => { REV[r.id] = r.rev; SNAP[r.id] = JSON.stringify(r.data); return r.data; });
-  S.mail = (ml.data || []).map(r => Object.assign({}, r.data, {id:r.id, book:r.book, ids:r.recipients || []}));
+  S.mail = (ml.data || []).map(r => Object.assign({}, r.data, {id:r.id, book:r.book, ids:r.recipients || [], sst:r.send_state || '', snote:r.send_note || ''}));
   MAILED = new Set(S.mail.map(m => m.id));
   S.reg = (rg.data && rg.data.data) || [];
   SNAP.reg = JSON.stringify(S.reg);
@@ -2470,12 +2470,15 @@ async function pushNow(){
       SNAP[q.id] = j;
     }
     if (!reload) {
+      const fresh = [];
       for (const m of [...S.mail].reverse()) {
         if (MAILED.has(m.id)) continue;
         const {error} = await sb.from('mail_log').insert({id:m.id, sender:S.me, book:m.book || null, recipients:m.ids || [], data:m});
         if (error && error.code !== '23505') throw error;
         MAILED.add(m.id);
+        if (!error) fresh.push(m.id);
       }
+      if (fresh.length) deliverMail(fresh);
       for (const u of S.users) {
         if (SNAP['u:' + u.id] === undefined || SNAP['u:' + u.id] === u.role) { SNAP['u:' + u.id] = u.role; continue; }
         const {error} = await sb.from('profiles').update({role:u.role}).eq('id', u.id);
@@ -2623,6 +2626,23 @@ function roleName(r, b){
   if (r === 'owner') { const o = S.users.find(u => u.id === b.owner); return o ? o.name : 'ผู้จัดการแข่งขัน'; }
   const h = holders(r)[0]; return h ? h.name : ROLES[r].th;
 }
+
+/* ---------- email: บันทึกลง outbox แล้วให้ edge function send-mail ส่งจริง (ปิดอยู่จนกว่า TEF ตั้งค่า) ---------- */
+function deliverMail(ids){
+  if (!ONLINE || !sb) return;
+  sb.auth.getSession().then(({data:{session}}) => {
+    if (!session) return;
+    return fetch(SUPA.url + '/functions/v1/send-mail', {method:'POST',
+      headers:{'Content-Type':'application/json', apikey:SUPA.key, Authorization:'Bearer ' + session.access_token},
+      body:JSON.stringify({ids})}).then(r => r.json()).then(d => {
+        if (!d || d.error) return;
+        S.mail.forEach(m => { if (ids.includes(m.id) && !m.sst) m.sst = d.sent ? 'sent' : d.error ? 'error' : 'skipped'; });
+        if (S.view === 'mail') renderMail();
+      });
+  }).catch(() => {});
+}
+const MAIL_ST = {sent:['ส่งจริงแล้ว', 'ok'], skipped:['ยังไม่ส่งจริง', 'muted'], error:['ส่งไม่สำเร็จ', 'late']};
+const mailBadge = m => ONLINE && m.sst && MAIL_ST[m.sst] ? `<span class="pill ${MAIL_ST[m.sst][1] === 'late' ? 's-returned' : MAIL_ST[m.sst][1] === 'ok' ? 's-approved' : ''}" title="${esc(m.snote || '')}">${MAIL_ST[m.sst][0]}</span>` : '';
 
 /* ---------- simulated email (nothing leaves the browser) ---------- */
 function addr(x){ return typeof x === 'string' ? x : `${x.name} <${x.email || 'ยังไม่ระบุอีเมล'}>`; }
@@ -3975,8 +3995,8 @@ async function tipsSave(){
 }
 function renderMail(){
   const u = me(), all = u.role === 'admin' && !S.mineOnly ? S.mail : S.mail.filter(m => m.ids.includes(u.id));
-  const card = m => `<details class="mail"><summary><b>${esc(m.subject)}</b><small>${fmtTs(m.at)}</small><small>ถึง ${esc(m.to.join(', '))}</small></summary><div class="mail-meta"><span>ถึง</span><span>${esc(m.to.join(', '))}</span>${m.cc.length ? `<span>สำเนา</span><span>${esc(m.cc.join(', '))}</span>` : ''}<span>จาก</span><span>ระบบ TEF (${INFO})</span></div><pre class="mail-body">${esc(m.body)}</pre>${m.attach.map(a => `<span class="att">แนบ: ${esc(a)}</span>`).join('')}${m.book ? `<div style="margin-top:8px"><button type="button" class="add" data-open="${m.book}">เปิดคู่มือ →</button></div>` : ''}</details>`;
-  document.getElementById('mail').innerHTML = `<div class="head-row"><div><div class="eyebrow">ต้นแบบ · อีเมลไม่ได้ส่งจริง</div><h1>${u.role === 'admin' && !S.mineOnly ? 'อีเมลที่ระบบส่งทั้งหมด' : 'อีเมลถึงฉัน'}</h1><p class="lead">ระบบจริงส่งจากกล่อง ${INFO} ตามเหตุการณ์ด้านล่าง หน้านี้ให้เห็นว่าใครได้รับอะไร เมื่อไหร่</p></div>${u.role === 'admin' ? `<label class="sw"><input type="checkbox" data-do="mine"${S.mineOnly ? ' checked' : ''}> เฉพาะที่ถึงฉัน</label>` : ''}</div>
+  const card = m => `<details class="mail"><summary><b>${esc(m.subject)}</b><small>${fmtTs(m.at)}</small><small>ถึง ${esc(m.to.join(', '))}</small>${mailBadge(m)}</summary><div class="mail-meta"><span>ถึง</span><span>${esc(m.to.join(', '))}</span>${m.cc.length ? `<span>สำเนา</span><span>${esc(m.cc.join(', '))}</span>` : ''}<span>จาก</span><span>ระบบ TEF (${INFO})</span>${ONLINE && m.sst ? `<span>สถานะ</span><span>${esc(MAIL_ST[m.sst] ? MAIL_ST[m.sst][0] : m.sst)}${m.snote ? ' · ' + esc(m.snote) : ''}</span>` : ''}</div><pre class="mail-body">${esc(m.body)}</pre>${m.attach.map(a => `<span class="att">แนบ: ${esc(a)}</span>`).join('')}${m.book ? `<div style="margin-top:8px"><button type="button" class="add" data-open="${m.book}">เปิดคู่มือ →</button></div>` : ''}</details>`;
+  document.getElementById('mail').innerHTML = `<div class="head-row"><div><div class="eyebrow">${ONLINE ? 'บันทึกอีเมลที่ระบบส่ง · อีเมลจริงส่งเมื่อ TEF เปิดระบบส่ง' : 'ต้นแบบ · อีเมลไม่ได้ส่งจริง'}</div><h1>${u.role === 'admin' && !S.mineOnly ? 'อีเมลที่ระบบส่งทั้งหมด' : 'อีเมลถึงฉัน'}</h1><p class="lead">ระบบจริงส่งจากกล่อง ${INFO} ตามเหตุการณ์ด้านล่าง หน้านี้ให้เห็นว่าใครได้รับอะไร เมื่อไหร่</p></div>${u.role === 'admin' ? `<label class="sw"><input type="checkbox" data-do="mine"${S.mineOnly ? ' checked' : ''}> เฉพาะที่ถึงฉัน</label>` : ''}</div>
     ${all.length ? `<div class="mail-list">${all.map(card).join('')}</div>` : '<div class="panel empty">ยังไม่มีอีเมล</div>'}`;
 }
 function renderLogin(){
