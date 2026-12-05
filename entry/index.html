@@ -138,11 +138,11 @@ details.sec[open]>summary::after{transform:rotate(-135deg)}
 .mk{font:500 10.5px/1.5 var(--font-mono);padding:0 6px;border-radius:4px;white-space:nowrap}
 .tip{position:relative;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--accent-soft,#e3eef3);color:var(--accent);cursor:help;vertical-align:1px;outline:none}
 .tip>i{font:700 11px/1 Georgia,serif;font-style:italic}
-.tip-box{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%) translateY(4px);width:max-content;max-width:min(300px,78vw);
+.tip-box{position:absolute;left:-8px;bottom:calc(100% + 8px);transform:translateY(4px);width:max-content;max-width:min(300px,78vw);
   background:var(--ink,#2a3443);color:var(--surface,#fff);font:400 12.5px/1.55 var(--font-ui,system-ui);padding:8px 11px;border-radius:10px;
   box-shadow:0 8px 24px -10px rgba(0,0,0,.5);opacity:0;visibility:hidden;transition:opacity .15s,transform .15s;z-index:40;white-space:normal;text-align:left;pointer-events:none}
-.tip-box::after{content:"";position:absolute;top:100%;left:50%;margin-left:-5px;border:5px solid transparent;border-top-color:var(--ink,#2a3443)}
-.tip:hover .tip-box,.tip:focus .tip-box,.tip:focus-within .tip-box{opacity:1;visibility:visible;transform:translateX(-50%)}
+.tip-box::after{content:"";position:absolute;top:100%;left:13px;margin-left:0;border:5px solid transparent;border-top-color:var(--ink,#2a3443)}
+.tip:hover .tip-box,.tip:focus .tip-box,.tip:focus-within .tip-box{opacity:1;visibility:visible;transform:none}
 .mk-fill{background:var(--fill-soft);color:var(--fill)}
 .mk-colon{background:var(--fill-soft);color:var(--fill)}
 .mk-x{background:var(--value-soft);color:var(--value)}
@@ -2617,7 +2617,7 @@ function waitingFor(b){
   }
 }
 /* ใครลบคู่มือได้: TEF Admin เลขานุการฝ่าย และผู้อนุมัติ ตราบใดที่ยังไม่เปิดรับสมัคร */
-const canDelBook = b => { const u = me(); return !!(u && b && !['published', 'announced'].includes(b.status) && ['admin', 'reviewer', 'approver', 'approver_pony'].includes(u.role)); };
+const canDelBook = b => { const u = me(); return !!(u && b && !['published', 'announced', 'emergency', 'emer_check'].includes(b.status) && ['admin', 'reviewer', 'approver', 'approver_pony'].includes(u.role)); };
 const isMine = b => { const u = me(); if (!u) return false; const w = waitingFor(b); return w.includes(u.role) || (w.includes('owner') && b.owner === u.id); };
 const canSee = b => { const u = me(); return !!(u && b && b.id && (u.role !== 'organizer' || b.owner === u.id)); };
 function roleName(r, b){
@@ -2710,7 +2710,7 @@ function act(a, arg){
     arr.splice(+k, 1);
     b.pplOk = {};
     log(b, `${roleName(u.role, b)} ลบรายชื่อ ${nm} ออกจากเล่ม`);
-    addNote(b, 'officials', `ลบรายชื่อ ${nm} ออกจากตำแหน่ง ${r} โปรดใส่ชื่อใหม่`);
+    addNote(b, 'r:' + r, `ลบรายชื่อ ${nm} ออกจากตำแหน่งนี้ โปรดใส่ชื่อใหม่`);
     save(); renderAll();
   } else if (a === 'ppl-ok') {
     /* ผู้อนุมัติตรวจรายชื่อกรรมการของเล่มนี้ก่อน แล้วจึงอนุมัติเล่มได้ ไม่ผ่านให้กดส่งกลับแก้ไข */
