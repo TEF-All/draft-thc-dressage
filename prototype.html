@@ -160,6 +160,8 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.5}
 .derived{font-size:13.5px;background:var(--surface-2);border:1px dashed var(--line);border-radius:8px;padding:7px 10px;color:var(--ink-2)}
 .prow{display:flex;gap:6px;align-items:center}
 .prow .n{font:500 11px var(--font-mono);color:var(--ink-3);width:16px;text-align:right;flex:none}
+.prow.pe{margin:-2px 0 8px}
+.prow.pe .inp{font-size:12.5px}
 .rm{flex:none;border:1px solid var(--line);background:var(--surface);width:30px;height:32px;border-radius:7px;cursor:pointer;color:var(--ink-3)}
 .rm:hover{color:var(--lock);border-color:var(--lock)}
 .add{align-self:flex-start;border:1px dashed var(--line);background:transparent;border-radius:7px;padding:3px 10px;font-size:12.5px;cursor:pointer;color:var(--accent)}
@@ -1946,12 +1948,17 @@ const pplTip = r => {
   const t = String(PPL_TIPS[r] || '').trim();
   return `<span class="tip" tabindex="0" role="note" aria-label="คำแนะนำ"><i aria-hidden="true">i</i><span class="tip-box">${t ? esc(t) : 'ยังไม่มีคำแนะนำสำหรับตำแหน่งนี้ TEF จะเพิ่มภายหลัง'}</span></span>`;
 };
+/* อีเมลติดต่อของกรรมการ เก็บแยกใน d.emails[ตำแหน่ง][ลำดับ] ตรงกับ d.people ตามลำดับ
+   ใช้ภายในระบบเท่านั้น ไม่ถูกวาดลงเล่ม ฉบับ Clean หรือ PDF (renderDoc อ่านแต่ d.people) */
+const EMAIL_OK = v => !v || /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(String(v).trim());
 function pcontrol(b){
   const arr = D().people[b.r] || [], n = Math.max(pplLines(b), arr.length);
+  const withEm = b.s === 'officials', ems = (D().emails || {})[b.r] || [];
   let rows = '';
   for (let i = 0; i < n; i++) {
     const need = i === 0 && !arr.some(x => x && x.trim()) ? ' need' : '';
     rows += `<div class="prow"><span class="n">${i+1}</span><input class="inp${need}" list="${b.r === 'organizer' ? 'clubs' : 'registry'}" id="p-${b.r}-${i}" data-r="${b.r}" data-i="${i}" value="${esc(arr[i]||'')}" placeholder="เลือกจากทะเบียน หรือพิมพ์ชื่อ" aria-label="${esc(b.l)} คนที่ ${i+1}">${n > 1 ? `<button type="button" class="rm" data-rm="${b.r}" data-i="${i}" aria-label="ลบบรรทัด ${i+1}">×</button>` : ''}</div>`;
+    if (withEm) rows += `<div class="prow pe"><span class="n"></span><input class="inp${EMAIL_OK(ems[i]) ? '' : ' need'}" type="email" inputmode="email" autocomplete="off" id="pe-${b.r}-${i}" data-em="${b.r}" data-i="${i}" value="${esc(ems[i]||'')}" placeholder="อีเมลติดต่อ (ใช้ภายใน ไม่แสดงในคู่มือ)" aria-label="อีเมลติดต่อ ${esc(b.l)} คนที่ ${i+1}">${n > 1 ? '<span style="width:30px;flex:none"></span>' : ''}</div>`;
   }
   if (b.opt && roleOff(b.r)) return `<div class="fld" data-key="r:${b.r}"><div class="lab">${esc(b.l)} <span class="mk mk-own">ไม่มีในรายการนี้</span></div><button type="button" class="add" data-role-on="${b.r}">+ เพิ่มตำแหน่ง${esc(b.l)}</button></div>`;
   const off = b.opt ? `<button type="button" class="add" data-role-off="${b.r}">ลบตำแหน่งนี้</button>` : '';
@@ -2133,6 +2140,11 @@ rail.addEventListener('input', e => {
     arr[+t.dataset.i] = t.value;
     const none = !arr.some(x => x && x.trim());
     const first = rail.querySelector(`#p-${r}-0`); if (first) first.classList.toggle('need', none);
+  } else if (t.dataset.em) {
+    const r = t.dataset.em, i = +t.dataset.i, em = (d.emails = Object.assign({}, d.emails)), arr = (em[r] = (em[r] || []).slice());
+    while (arr.length < i) arr.push('');
+    arr[i] = t.value.trim();
+    t.classList.toggle('need', !EMAIL_OK(t.value));
   }
   soon();
 });
@@ -2156,7 +2168,11 @@ rail.addEventListener('click', e => {
     const r = t.dataset.add || t.dataset.rm, bk = B.find(x => x.t === 'ppl' && x.r === r && vis(x));
     const arr = (d.people[r] = (d.people[r] || []).slice()), n = Math.max(bk ? pplLines(bk) : 1, arr.length);
     if (t.dataset.add) { while (arr.length < n) arr.push(''); arr.push(''); d.lines = Object.assign({}, d.lines, {[r]: n + 1}); }
-    else { arr.splice(+t.dataset.i, 1); d.lines = Object.assign({}, d.lines, {[r]: Math.max(1, n - 1)}); }
+    else {
+      arr.splice(+t.dataset.i, 1); d.lines = Object.assign({}, d.lines, {[r]: Math.max(1, n - 1)});
+      /* อีเมลต้องเลื่อนตามชื่อ ไม่งั้นอีเมลของคนที่ถูกลบจะไปติดคนถัดไป */
+      if (d.emails && d.emails[r]) { d.emails = Object.assign({}, d.emails, {[r]: d.emails[r].slice()}); d.emails[r].splice(+t.dataset.i, 1); }
+    }
     save(); renderRail(); renderDoc(); renderStatus(); if (t.dataset.add) focusLast(r);
   }
   else if (t.dataset.jump) focusField(t.dataset.jump);
