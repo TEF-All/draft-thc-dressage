@@ -466,6 +466,43 @@ fieldset{gap:16px}
 .btn.up{padding:5px 11px;font-size:12.5px;white-space:nowrap}
 .logo-add{display:flex;flex-wrap:wrap;gap:6px}
 fieldset:disabled .btn.up{display:none}
+/* ---- Dressage: รูปแบบหน้ากระดาษตามไฟล์ Word ของ TEF (แก้ 5 ธ.ค. 2569) ----
+   A4 ขอบซ้าย 17.8 มม. ขอบขวา 22.1 มม. เส้นฟ้าบนหัวกระดาษ ชื่อรายการเหลืองกึ่งกลางท้ายหน้า เลขหน้าชิดขวา
+   ภาคไทย: ตัวอักษร 12 pt ":" อยู่ 5103 twips (52.9% ของความกว้าง) รายการคอกม้าและข้อมูลทางเทคนิค ":" อยู่ 6480 twips (67.2%)
+   ขนาดวัดจาก PDF ของ TEF 1 มม. = 3.78 px ที่ 96 dpi ห้ามปรับเอง ถ้า TEF จัดหน้าใหม่ให้วัดจากไฟล์ใหม่ */
+.page.dr{--drl:67.3px;--drr:83.5px;padding:64.5px var(--drr) 36px var(--drl)}
+.page.dr::before{content:"";position:absolute;top:41.2px;left:calc(var(--drl) - 2px);right:calc(var(--drr) - 1.2px);height:1px;background:#4472C4}
+.page.dr .pfoot{display:block;flex:none;border-top:0;margin-top:0;padding-top:0;color:#538135;font-size:inherit}
+.page.dr .pfoot > span:first-child{display:block;width:fit-content;margin:0 auto;text-align:center;font-weight:700;font-size:14px;line-height:22px}
+.doc .page.dr .pfoot .pn{display:block;position:static;text-align:right;font-size:13.4px;line-height:17px}
+.page.dr .pfoot .v{padding:0 .3em}
+.page.thdr{line-height:1.71}
+.page.thdr .d-hd{font-weight:700;margin:0}
+.page.thdr .d-hd.u{text-decoration:underline;text-underline-offset:3px}
+.page.thdr .d-hd.c{text-align:center}
+.page.thdr .d-hd.sp{margin-top:1.71em}
+.page.thdr .d-hd.g{margin-bottom:12px}
+.page.thdr .d-hd.g2{margin-bottom:1.71em}
+.page.thdr .kv.tech{margin-bottom:10.8px}
+.page.thdr .d-sh{margin:0}
+.page.thdr .kv{grid-template-columns:52.94% .95em minmax(0,1fr)}
+.page.thdr .kv .c{text-align:left}
+.page.thdr .kv.cont{line-height:20.8px}
+.page.thdr .kv.gapx{margin-top:11.6px}
+.page.thdr .kv.st,.page.thdr .kv.tech{grid-template-columns:67.2% .95em minmax(0,1fr)}
+.page.thdr .kv.st .k,.page.thdr .kv.tech .k{padding-left:48px;position:relative}
+.page.thdr .kv.st .k::before{content:"-";position:absolute;left:24px}
+.page.thdr .kv.st.last{margin-bottom:8px}
+.page.thdr .d-note{margin:0 0 0 24px}
+.page.thdr .d-p{margin:0;text-indent:48px}
+.page.thdr .d-p.ni{text-indent:0}
+.page.thdr .d-intl.dr{border:0;padding:0;margin:0;font-size:.84em;color:#E00000}
+.page.thdr .d-intl.dr a{color:#E00000}
+.page.dr.cover .body{justify-content:flex-start;gap:0;padding-top:38%}
+.page.dr.cover .d-title{font-size:2em;line-height:1.55;margin:0 0 .5em}
+.page.dr.cover .d-disc{margin:0;padding:0;font-size:1.5em;font-weight:700;line-height:1.55;background:none;border-radius:0}
+@media (max-width:640px){.page.dr{--drl:18px;--drr:18px;padding:30px 18px 14px}.page.dr::before{top:12px}}
+@media (min-width:641px){body.printprep #doc .page.dr,#print-host .page.dr{padding:64.5px 83.5px 36px 67.3px}}
 /* ---- FEI-format handbook ---- */
 .doc.en{--kvw:15em}
 .tabgap{display:inline-block;width:1.7em}

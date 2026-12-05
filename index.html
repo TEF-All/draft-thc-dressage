@@ -467,6 +467,43 @@ fieldset{gap:16px}
 .btn.up{padding:5px 11px;font-size:12.5px;white-space:nowrap}
 .logo-add{display:flex;flex-wrap:wrap;gap:6px}
 fieldset:disabled .btn.up{display:none}
+/* ---- Dressage: รูปแบบหน้ากระดาษตามไฟล์ Word ของ TEF (แก้ 5 ธ.ค. 2569) ----
+   A4 ขอบซ้าย 17.8 มม. ขอบขวา 22.1 มม. เส้นฟ้าบนหัวกระดาษ ชื่อรายการเหลืองกึ่งกลางท้ายหน้า เลขหน้าชิดขวา
+   ภาคไทย: ตัวอักษร 12 pt ":" อยู่ 5103 twips (52.9% ของความกว้าง) รายการคอกม้าและข้อมูลทางเทคนิค ":" อยู่ 6480 twips (67.2%)
+   ขนาดวัดจาก PDF ของ TEF 1 มม. = 3.78 px ที่ 96 dpi ห้ามปรับเอง ถ้า TEF จัดหน้าใหม่ให้วัดจากไฟล์ใหม่ */
+.page.dr{--drl:67.3px;--drr:83.5px;padding:64.5px var(--drr) 36px var(--drl)}
+.page.dr::before{content:"";position:absolute;top:41.2px;left:calc(var(--drl) - 2px);right:calc(var(--drr) - 1.2px);height:1px;background:#4472C4}
+.page.dr .pfoot{display:block;flex:none;border-top:0;margin-top:0;padding-top:0;color:#538135;font-size:inherit}
+.page.dr .pfoot > span:first-child{display:block;width:fit-content;margin:0 auto;text-align:center;font-weight:700;font-size:14px;line-height:22px}
+.doc .page.dr .pfoot .pn{display:block;position:static;text-align:right;font-size:13.4px;line-height:17px}
+.page.dr .pfoot .v{padding:0 .3em}
+.page.thdr{line-height:1.71}
+.page.thdr .d-hd{font-weight:700;margin:0}
+.page.thdr .d-hd.u{text-decoration:underline;text-underline-offset:3px}
+.page.thdr .d-hd.c{text-align:center}
+.page.thdr .d-hd.sp{margin-top:1.71em}
+.page.thdr .d-hd.g{margin-bottom:12px}
+.page.thdr .d-hd.g2{margin-bottom:1.71em}
+.page.thdr .kv.tech{margin-bottom:10.8px}
+.page.thdr .d-sh{margin:0}
+.page.thdr .kv{grid-template-columns:52.94% .95em minmax(0,1fr)}
+.page.thdr .kv .c{text-align:left}
+.page.thdr .kv.cont{line-height:20.8px}
+.page.thdr .kv.gapx{margin-top:11.6px}
+.page.thdr .kv.st,.page.thdr .kv.tech{grid-template-columns:67.2% .95em minmax(0,1fr)}
+.page.thdr .kv.st .k,.page.thdr .kv.tech .k{padding-left:48px;position:relative}
+.page.thdr .kv.st .k::before{content:"-";position:absolute;left:24px}
+.page.thdr .kv.st.last{margin-bottom:8px}
+.page.thdr .d-note{margin:0 0 0 24px}
+.page.thdr .d-p{margin:0;text-indent:48px}
+.page.thdr .d-p.ni{text-indent:0}
+.page.thdr .d-intl.dr{border:0;padding:0;margin:0;font-size:.84em;color:#E00000}
+.page.thdr .d-intl.dr a{color:#E00000}
+.page.dr.cover .body{justify-content:flex-start;gap:0;padding-top:38%}
+.page.dr.cover .d-title{font-size:2em;line-height:1.55;margin:0 0 .5em}
+.page.dr.cover .d-disc{margin:0;padding:0;font-size:1.5em;font-weight:700;line-height:1.55;background:none;border-radius:0}
+@media (max-width:640px){.page.dr{--drl:18px;--drr:18px;padding:30px 18px 14px}.page.dr::before{top:12px}}
+@media (min-width:641px){body.printprep #doc .page.dr,#print-host .page.dr{padding:64.5px 83.5px 36px 67.3px}}
 /* ---- FEI-format handbook ---- */
 .doc.en{--kvw:15em}
 .tabgap{display:inline-block;width:1.7em}
@@ -1351,6 +1388,9 @@ const F_EN = {
   account_name:{label:'Account name', type:'text', mark:'fill', req:true},
   account_no:{label:'Account number', type:'textnum', mark:'fill', req:true},
   slip_email:{label:'Email for the payment slip', type:'email', mark:'fill', req:true},
+  /* ไฟล์ Word ของ TEF (5 ธ.ค. 2569) ลงสีเหลืองทั้งย่อหน้า จึงเป็นช่องกรอก ไม่ใช่ข้อความล็อก */
+  payment_note:{label:'Confirmation of payment (sentence)', type:'textarea', mark:'fill', req:false, defk:'payment_note', hint:'The Word file marks this sentence yellow. The standard sentence is filled in; change it only if needed.'},
+  vet_doc:{label:'ข้อกำหนดทางสัตวแพทย์ที่ใช้', type:'textarea', mark:'fill', req:true, hint:'ไฟล์ Word ของ TEF ลงสีเหลืองทั้งย่อหน้า ผู้จัดกรอกเอง'},
   /* 6.2 STABLES */
   booking_deadline:{label:'Stables — closed date with payment', type:'datetime', mark:'fill', req:true},
   fee_perm:{label:'Stabling fee — permanent box', type:'money', mark:'x', unit:'THB/day', req:true},
@@ -1404,7 +1444,7 @@ const B_EN = [
   /* หน้า 3 */
   {p:3, t:'n1', n:'III.', k:'coc_head'},
   {p:3, t:'coc2'},
-  {p:3, t:'n1', n:'IV.', x:'GENERAL INFORMATION'},
+  {p:3, t:'n1', n:'IV.', x:'GENERAL INFORMATION', brk:true},
   {p:3, t:'n2', n:'1.', x:'ORGANISER'},
   {p:3, s:'organiser', t:'kvi', f:'org_name', d:'Name'},
   {p:3, s:'organiser', t:'kvi', f:'org_address', d:'Address'},
@@ -1448,7 +1488,7 @@ const B_EN = [
   {p:4, s:'entries', t:'kvi', f:'bank', d:'Bank', i4:true},
   {p:4, s:'entries', t:'kvi', f:'account_name', d:'Account Name', i4:true},
   {p:4, s:'entries', t:'kvi', f:'account_no', d:'Account Number', i4:true},
-  {p:4, t:'lock', k:'payment_note'},
+  {p:4, s:'entries', t:'blk', f:'payment_note'},
   {p:4, t:'n2', n:'2.', x:'STABLES'},
   {p:4, s:'stables', t:'kvi', f:'booking_deadline', d:'Closed Date with Payment'},
   {p:4, s:'stables', t:'kvi', f:'fee_perm', d:'Stabling Fees'},
@@ -1522,55 +1562,56 @@ function useModel(){
 const B_TH_DR = [
   {p:1, t:'cover'},
 
-  {p:2, t:'h', x:'รายละเอียดการแข่งขัน'},
+  {p:2, t:'hd', x:'รายละเอียดการแข่งขัน', u:1, g:1},
   {p:2, t:'kv', f:'event_name', l:'ชื่อการแข่งขัน'},
   {p:2, t:'kv', f:'event_dates', l:'วันที่'},
   {p:2, t:'kv', f:'venue', l:'สถานที่'},
   {p:2, t:'kv', f:'org_name', l:'ผู้จัดการแข่งขัน'},
-  {p:2, t:'h', x:'คณะกรรมการจัดการแข่งขัน'},
-  {p:2, s:'committee', t:'ppl', r:'hon_president', l:'ประธานกิตติมศักดิ์', min:1, opt:true},
-  {p:2, s:'committee', t:'ppl', r:'president', l:'ประธานจัดการแข่งขัน', min:1},
-  {p:2, s:'committee', t:'ppl', r:'advisor', l:'ที่ปรึกษาการจัดการแข่งขัน', min:2, opt:true},
-  {p:2, s:'committee', t:'ppl', r:'secretary', l:'เลขานุการ', min:1},
+  {p:2, t:'hd', x:'คณะกรรมการจัดการแข่งขัน', u:1, c:1, sp:1},
+  {p:2, s:'committee', t:'ppl', r:'hon_president', l:'ประธานกิตติมศักดิ์', min:2, opt:true},
+  {p:2, s:'committee', t:'ppl', r:'president', l:'ประธานจัดการแข่งขัน', min:2},
+  {p:2, s:'committee', t:'ppl', r:'advisor', l:'ที่ปรึกษาการจัดการแข่งขัน', min:3, opt:true},
+  {p:2, s:'committee', t:'ppl', r:'secretary', l:'เลขานุการ', min:4},
   {p:2, s:'committee', t:'ppl', r:'stable_mgr', l:'ฝ่ายคอกม้า', min:1},
   {p:2, s:'committee', t:'ppl', r:'vet_delegate', l:'สัตวแพทย์ประจำการแข่งขัน (Vet. Delegate)', min:1},
-  {p:2, s:'committee', t:'ppl', r:'treating_vet', l:'ผู้ช่วยสัตวแพทย์ (Treating Vet.)', min:1},
-  {p:2, t:'h', x:'คณะกรรมการตัดสิน'},
+  {p:2, s:'committee', t:'ppl', r:'treating_vet', l:'ผู้ช่วยสัตวแพทย์ (Treating Vet.)', min:3},
+  {p:2, t:'hd', x:'คณะกรรมการตัดสิน', u:1, c:1},
   {p:2, t:'shp', x:'ประเภทศิลปะบังคับม้า', px:'และม้าเล็ก'},
   {p:2, s:'officials', t:'ppl', r:'gj_president', l:'ประธานกรรมการตัดสิน', min:1},
-  {p:2, s:'officials', t:'ppl', r:'judge', l:'กรรมการตัดสิน', min:2},
-  {p:2, s:'officials', t:'ppl', r:'scriber', l:'ผู้ช่วยกรรมการตัดสิน (Scriber)', min:1},
+  {p:2, s:'officials', t:'ppl', r:'judge', l:'กรรมการตัดสิน', min:1},
+  {p:2, s:'officials', t:'ppl', r:'scriber', l:'ผู้ช่วยกรรมการตัดสิน (Scriber)', min:2},
   {p:2, s:'officials', t:'ppl', r:'chief_steward', l:'หัวหน้ากรรมการประจำสนาม (Chief Steward)', min:1},
   {p:2, s:'officials', t:'ppl', r:'steward', l:'กรรมการประจำสนาม Steward (ESEE)', min:1},
-  {p:2, s:'officials', t:'ppl', r:'asst_steward', l:'ผู้ช่วยกรรมการประจำสนาม (Asst. Steward)', min:2, opt:true},
+  {p:2, s:'officials', t:'ppl', r:'asst_steward', l:'ผู้ช่วยกรรมการประจำสนาม (Asst. Steward)', min:1, opt:true},
   {p:2, s:'officials', t:'ppl', r:'scorer', l:'เจ้าหน้าที่บันทึกผล', min:1, opt:true},
-  {p:2, s:'officials', t:'ppl', r:'medical', l:'หน่วยพยาบาล (Medical Service)', min:1},
-  {p:2, t:'intl', x:'สามารถดูรายชื่อกรรมการ FEI Official ได้ที่นี้ ', url:'https://inside.fei.org/fei/your-role/officials'},
+  {p:2, s:'officials', t:'ppl', r:'medical', l:'หน่วยพยาบาล (Medical Service)', min:3, cls:' gapx'},
+  {p:2, t:'intl', x:'สามารถดูรายชื่อกรรมการ ', lk:'FEI Official ได้ที่นี้', url:'https://inside.fei.org/fei/your-role/officials', y:' <<< ตรงนี้ไม่แสดงเมื่อเอกสารได้รับอนุมัติ เฉพาะผู้จัดกับแอดมินเท่านั้นที่เห็น'},
 
-  {p:3, t:'h', x:'คอกม้า (Stabling)'},
-  {p:3, t:'kv', f:'stable_open', l:'การอนุญาตนำม้าเข้า (Stable open on)'},
-  {p:3, t:'kv', f:'box_size', l:'ขนาดคอก (Size of boxes)'},
-  {p:3, t:'kv', f:'fee_perm', l:'ค่าคอกม้าถาวร (Stabling Permanent fees)'},
-  {p:3, t:'kv', f:'fee_temp', l:'ค่าคอกม้าชั่วคราว (Stabling Temporary Fees)'},
-  {p:3, t:'kv', f:'fee_tack', l:'ค่าห้องเก็บอุปกรณ์ (Tacks Box)'},
+  {p:3, t:'hd', x:'คอกม้า (Stabling)', g:1},
+  {p:3, t:'kvs', l:'การอนุญาตนำม้าเข้า (Stable open on)', parts:['เวลา ', {f:'stable_open'}, ' เท่านั้น']},
+  {p:3, t:'kvs', l:'ขนาดคอก (Size of boxes)', parts:[{f:'box_size'}, ' เมตร']},
+  {p:3, t:'kvs', l:'ค่าคอกม้าถาวร (Stabling Permanent fees)', parts:[{f:'fee_perm'}, ' บาท/วัน']},
+  {p:3, t:'kvs', l:'ค่าคอกม้าชั่วคราว (Stabling Temporary Fees)', parts:[{f:'fee_temp'}, ' บาท/วัน']},
+  {p:3, t:'kvs', l:'ค่าห้องเก็บอุปกรณ์ (Tacks Box)', parts:[{f:'fee_tack'}, ' บาท/1 ช่อง (เหมารวมตลอดงาน)'], last:1},
   {p:3, t:'note', x:['*อนุญาตให้นำม้าเข้า-ออก ได้ตามเวลาที่กำหนดเท่านั้น',
     '**ไม่อนุญาตให้เก็บอุปกรณ์สัมภาระ (tacks) ไว้หน้าคอกม้า',
     '***ไม่อนุญาตให้กรูมหรือทีมอยู่ในบริเวณคอกม้า หลังจากเวลาปิดคอก (22:00 – 05:00)']},
-  {p:3, t:'h', x:'การจองคอกม้า'},
-  {p:3, t:'para', parts:['ให้ชมรม/สโมสร ที่ม้าสังกัด เป็นผู้รวบรวมและกรอกแบบฟอร์ม ส่งมาที่ ', {f:'sec_email'}, ' ภายในวันที่ ', {f:'booking_deadline'}]},
-  {p:3, t:'h', x:'การชำระเงิน (PAYMENT)'},
+  {p:3, t:'hd', x:'การจองคอกม้า', sp:1},
+  {p:3, t:'para', parts:[{u:'ให้ชมรม/สโมสร ที่ม้าสังกัด เป็นผู้รวบรวมและกรอกแบบฟอร์ม'}, ' ส่งมาที่ ', {f:'sec_email'}]},
+  {p:3, t:'para', ni:1, parts:['ภายในวันที่ ', {f:'booking_deadline'}]},
+  {p:3, t:'hd', x:'การชำระเงิน (PAYMENT)', sp:1},
   {p:3, t:'para', parts:['ผ่านธนาคาร ', {f:'bank'}, ' ชื่อบัญชี ', {f:'account_name'}, ' เลขที่บัญชี ', {f:'account_no'}]},
-  {p:3, t:'para', parts:['และส่งหลักฐานการโอนเงินที่ ', {f:'sec_email'}, ' ภายในวันที่ ', {f:'pay_deadline'}]},
-  {p:3, t:'h', x:'การนำม้าเข้าพื้นที่'},
-  {p:3, t:'para', parts:['เป็นไปตามข้อกำหนดทางสัตวแพทย์ของสมาคมกีฬาขี่ม้าแห่งประเทศไทย (TEF Veterinary Regulation 2026) และข้อกำหนดทางสัตวแพทย์ของสหพันธ์ขี่ม้านานาชาติ (FEI Veterinary Regulations) ฉบับที่มีผลบังคับใช้ในวันแข่งขัน']},
+  {p:3, t:'para', ni:1, parts:['และส่งหลักฐานการโอนเงินที่ ', {f:'sec_email'}, ' ภายในวันที่ ', {f:'pay_deadline'}]},
+  {p:3, t:'hd', x:'การนำม้าเข้าพื้นที่', sp:1},
+  {p:3, s:'stables', t:'para', parts:['เป็นไปตาม “', {f:'vet_doc'}, '”']},
+  {p:3, t:'hd', x:'กติกาการแข่งขัน (RULES OF COMPETITION)', sp:1},
+  {p:3, t:'para', parts:['การแข่งขันจะอยู่ภายใต้กติกาของ สหพันธ์ขี่ม้านานาชาติ (FEI) สมาคมกีฬาขี่ม้าแห่งประเทศไทย (TEF) เรื่องการแข่งขันกีฬาขี่ม้า วิธีการจัดการแข่งขัน ในกรณีที่เกิดปัญหาที่ไม่ได้ระบุไว้ในข้อบังคับหรือกติกาการแข่งขันของ FEI การวินิจฉัยในกรณีนั้น ๆ ให้เป็นหน้าที่ของผู้แทนสมาคมกีฬาขี่ม้าแห่งประเทศไทย กรรมการตัดสิน']},
 
-  {p:4, t:'h', x:'กติกาการแข่งขัน (RULES OF COMPETITION)'},
-  {p:4, t:'para', parts:['การแข่งขันจะอยู่ภายใต้กติกาของ สหพันธ์ขี่ม้านานาชาติ (FEI) สมาคมกีฬาขี่ม้าแห่งประเทศไทย (TEF) เรื่องการแข่งขันกีฬาขี่ม้า วิธีการจัดการแข่งขัน ในกรณีที่เกิดปัญหาที่ไม่ได้ระบุไว้ในข้อบังคับหรือกติกาการแข่งขันของ FEI การวินิจฉัยในกรณีนั้น ๆ ให้เป็นหน้าที่ของผู้แทนสมาคมกีฬาขี่ม้าแห่งประเทศไทย กรรมการตัดสิน']},
-  {p:4, t:'h', x:'การประท้วงการตัดสิน (Appeal)'},
-  {p:4, t:'para', parts:['ต้องยื่นหนังสือประท้วงเป็นลายลักษณ์อักษรต่อกรรมการผู้ตัดสิน (Ground Jury) ตามกฎกติกาการแข่งขันของสหพันธ์ขี่ม้านานาชาติ (FEI) ตามข้อกำหนด GA Reg. 162 ภายใน 30 นาที หลังการประกาศผลการแข่งขัน โดยยึดตามเวลาที่กรรมการตัดสินเซ็นต์รับรองผลการแข่งขัน การประท้วงต้องวางเงินประกัน จำนวน 5,000 บาท และจะได้รับเงินประกันคืนต่อเมื่อการประท้วงมีผลชนะ และในกรณีที่การประท้วงมีผลแพ้ จะต้องถูกริบเงินประกัน']},
-  {p:4, t:'h', x:'ข้อมูลทางเทคนิค (TECHNICAL INFORMATION)'},
-  {p:4, t:'kv', f:'arena_main', l:'สนามแข่งขัน (Competition Arena)'},
-  {p:4, t:'kv', f:'arena_warm', l:'สนามวอร์ม (Warm up Arena)'}
+  {p:4, t:'hd', x:'การประท้วงการตัดสิน (Appeal)', g2:1},
+  {p:4, t:'para', parts:[': ต้องยื่นหนังสือประท้วงเป็นลายลักษณ์อักษรต่อกรรมการผู้ตัดสิน (Ground Jury) ตามกฎกติกาการแข่งขันของสหพันธ์ขี่ม้านานาชาติ (FEI) ตามข้อกำหนด GA Reg. 162 ภายใน 30 นาที หลังการประกาศผลการแข่งขัน โดยยึดตามเวลาที่กรรมการตัดสินเซ็นต์รับรองผลการแข่งขัน การประท้วงต้องวางเงินประกัน จำนวน 5,000 บาท และจะได้รับเงินประกันคืนต่อเมื่อการประท้วงมีผลชนะ และในกรณีที่การประท้วงมีผลแพ้ จะต้องถูกริบเงินประกัน']},
+  {p:4, t:'hd', x:'ข้อมูลทางเทคนิค (TECHNICAL INFORMATION)', u:1, sp:1},
+  {p:4, t:'kv', cls:'tech', f:'arena_main', l:'สนามแข่งขัน (Competition Arena)'},
+  {p:4, t:'kv', cls:'tech', f:'arena_warm', l:'สนามวอร์ม (Warm up Arena)'}
 ];
 /* ภาคอังกฤษเดิมทั้งเล่ม เลื่อนไปเริ่มที่หน้า 5 */
 const TH_PAGES = 4;
@@ -1606,7 +1647,7 @@ function changed(key, cur){ const b = D().base; if (!b) return false; return JSO
 function changedRole(r){ const b = D().base; if (!b) return false; const clean = a => (a||[]).filter(x => x && x.trim()); return JSON.stringify(clean(b.people[r])) !== JSON.stringify(clean(D().people[r])); }
 
 /* ---------- required items + progress ---------- */
-function fieldsOf(b){ if (b.f) return [b.f]; if (b.parts) return b.parts.filter(p => typeof p === 'object').map(p => p.f); return []; }
+function fieldsOf(b){ if (b.f) return [b.f]; if (b.parts) return b.parts.filter(p => p && typeof p === 'object' && p.f).map(p => p.f); return []; }
 function items(){
   const out = [], seen = new Set();
   B.filter(vis).forEach(b => {
@@ -1621,13 +1662,15 @@ function roleOff(r){ const o = D().off; return !!(o && o[r]); }
 function isDone(it){ const d = D(); return it.kind === 'f' ? filled(it.key, d.values[it.key]) : (d.people[it.key]||[]).some(x => x && x.trim()); }
 
 /* ---------- doc rendering ---------- */
-function vspan(f){
-  const d = D(), v = d.values[f], ok = filled(f, v), m = F[f].mark;
+/* ช่องที่มีข้อความมาตรฐานเป็นค่าเริ่มต้น (defk ชี้ไปที่ข้อความใน locked.json) ผู้จัดแก้ทับได้ */
+const valOf = f => { const v = D().values[f]; return v == null && F[f].defk ? (LOCKED_ALL.en[F[f].defk] || '') : v; };
+function vspan(f, short){
+  const d = D(), v = valOf(f), ok = filled(f, v), m = F[f].mark;
   let txt;
   if (ok) txt = display(f, v);
   else if (!M) txt = '……………………';
-  else txt = m === 'x' ? 'xxxxx' : m === 'colon' ? '……………' : `[${F[f].label}]`;
-  const cls = `v m-${m}${ok ? '' : ' empty'}${changed(f, v) ? ' chg' : ''}`;
+  else txt = m === 'x' ? 'xxxxx' : m === 'colon' ? '……………' : short ? 'xxxxxxxxx' : `[${F[f].label}]`;
+  const cls = `v m-${m}${ok ? '' : ' empty'}${changed(f, d.values[f]) ? ' chg' : ''}`;
   return `<span class="${cls}" data-f="${f}" role="button" tabindex="0" title="${esc(F[f].label)} (คลิกเพื่อแก้)">${esc(txt)}</span>`;
 }
 function pspan(r, i, name){
@@ -1644,7 +1687,7 @@ function coverLine(){
   if (own) return `<span class="v m-fill${ch}" data-cover="1" role="button" tabindex="0" title="บรรทัดบนหน้าปก แก้เอง (คลิกเพื่อแก้)">${esc(td(own))}</span>`;
   const ok = filled('venue', v.venue) && filled('event_dates', v.event_dates) && !!org;
   let txt;
-  if (!M && !ok) txt = 'ณ ที่ไหน เมื่อไหร่ โดยใคร';
+  if ((!M || B === B_DR) && !ok) txt = 'ณ ที่ไหน เมื่อไหร่ โดยใคร';
   else txt = `ณ ${filled('venue', v.venue) ? v.venue : '[สถานที่]'} วันที่ ${filled('event_dates', v.event_dates) ? td(fmtRange(v.event_dates)) : '[วันที่]'} โดย ${org || '[ผู้จัดการแข่งขัน]'}`;
   return `<span class="v m-fill${ok ? '' : ' empty'}${ch}" data-cover="1" role="button" tabindex="0" title="สร้างอัตโนมัติจาก สถานที่ วันที่ และผู้จัดการแข่งขัน (คลิกเพื่อแก้)">${esc(txt)}</span>`;
 }
@@ -1660,6 +1703,14 @@ function block(b){
   switch (b.t) {
     case 'cover': {
       const dn = DISC[S.disc];
+      if (B === B_DR) { /* ปกตามไฟล์ Word ของ TEF: ไม่มีกรอบประเภท ช่องเหลืองสองบรรทัด */
+        const nm = filled('event_name', d.values.event_name) ? vspan('event_name') : `<span class="v m-fill empty" data-f="event_name" role="button" tabindex="0" title="${esc(F.event_name.label)} (คลิกเพื่อแก้)">ชื่อรายการ</span>`;
+        return `<div class="d-title">คู่มือการแข่งขันขี่ม้า</div>
+        <div class="d-title">${nm}</div>
+        <div class="d-title">${coverLine()}</div>
+        <div class="d-title">(Technical Handbook)</div>
+        <div class="d-disc">ประเภท${dn.th} (${dn.en})</div>`;
+      }
       return `<div class="d-title">คู่มือการแข่งขันขี่ม้า</div>
         <div class="d-title">${vspan('event_name')}</div>
         <div class="d-title" style="font-size:1.55em">${coverLine()}</div>
@@ -1726,6 +1777,8 @@ function block(b){
     }
     case 'sign': return typeof approvalSign === 'function' ? approvalSign() : ''; /* approver e-signatures, Dressage app only */
     case 'h': return `<div class="d-h">${esc(b.x)}</div>`;
+    /* หัวข้อภาคไทยของ Dressage ตามไฟล์ Word: ชิดซ้าย ตัวหนา c = กึ่งกลาง u = ขีดเส้นใต้ sp = เว้นหนึ่งบรรทัดก่อนหัวข้อ g = เว้นเล็กน้อยหลังหัวข้อ */
+    case 'hd': return `<div class="d-hd${b.c ? ' c' : ''}${b.u ? ' u' : ''}${b.sp ? ' sp' : ''}${b.g ? ' g' : ''}${b.g2 ? ' g2' : ''}">${esc(b.x)}</div>`;
     case 'sh': return `<div class="d-sh${b.prop ? ' propblk' : ''}">${esc(b.x)}</div>`;
     case 'f': return '';
     /* หัวข้อหลักมีเลขโรมันห้อยซ้าย ตามไฟล์ Word */
@@ -1755,8 +1808,10 @@ function block(b){
     /* ไฮไลต์เขียวในไฟล์ Word: ส่วนต่อท้ายนี้ขึ้นเฉพาะรายการที่มีรุ่นโพนี */
     case 'shp': return `<div class="d-sh">${esc(b.x)}${d.pony ? ` <span class="ponyblk">${esc(b.px)}</span>` : ''}</div>`;
     /* เห็นเฉพาะผู้จัดกับ TEF ไม่พิมพ์ออกเมื่อเล่มเผยแพร่แล้ว */
-    case 'intl': return d.status === 'published' ? '' : `<div class="d-intl">${esc(b.x)}<a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.url)}</a><small>ไม่แสดงเมื่อเอกสารได้รับอนุมัติแล้ว เฉพาะผู้จัดกับแอดมินเท่านั้นที่เห็น</small></div>`;
-    case 'kv': return kv(esc(b.d || b.l || F[b.f].label), vspan(b.f), F[b.f].mark === 'prop' ? ' propblk' : '');
+    case 'intl': return d.status === 'published' ? '' : b.lk ? `<div class="d-intl dr">${esc(b.x)}<a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.lk)}</a>${esc(b.y)}</div>` : `<div class="d-intl">${esc(b.x)}<a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.url)}</a><small>ไม่แสดงเมื่อเอกสารได้รับอนุมัติแล้ว เฉพาะผู้จัดกับแอดมินเท่านั้นที่เห็น</small></div>`;
+    case 'kv': return kv(esc(b.d || b.l || F[b.f].label), vspan(b.f), (F[b.f].mark === 'prop' ? ' propblk' : '') + (b.cls ? ' ' + b.cls : ''));
+    /* รายการคอกม้าในภาคไทย: ขีด - นำหน้า ":" อยู่ตำแหน่งเดียวกันทุกบรรทัด */
+    case 'kvs': return `<div class="kv st${b.last ? ' last' : ''}"><div class="k">${esc(b.l)}</div><div class="c">:</div><div class="val">${b.parts.map(p => typeof p === 'string' ? esc(p) : vspan(p.f, 1)).join('')}</div></div>`;
     case 'ppl': {
       if (roleOff(b.r)) return '';
       const arr = d.people[b.r] || [], n = Math.max(pplLines(b), arr.length), any = arr.some(x => x && x.trim());
@@ -1767,13 +1822,13 @@ function block(b){
         if (!M && !name.trim() && (any || !first)) continue;
         rows += b.kvi
           ? `<div class="d-kvi${b.i4 ? ' i4' : ''}${chg}"><span class="kl">${first ? esc(b.d || b.l) + ':' : ''}</span> ${pspan(b.r, i, name)}</div>`
-          : kv(first ? esc(b.d || b.l).replace(/\t/g, '<span class="tabgap"></span>') : '', pspan(b.r, i, name), (b.prop ? ' propblk' : '') + chg);
+          : kv(first ? esc(b.d || b.l).replace(/\t/g, '<span class="tabgap"></span>') : '', pspan(b.r, i, name), (b.prop ? ' propblk' : '') + (first && b.cls ? b.cls : '') + chg + (first ? '' : ' cont'));
         first = false;
       }
       return rows;
     }
     case 'li': return kv(`${b.n}. ${esc(b.l)}`, b.parts.map(p => typeof p === 'string' ? esc(p) : vspan(p.f)).join(''), ' li');
-    case 'para': return `<p class="d-p">${b.parts.map(p => typeof p === 'string' ? esc(p) : vspan(p.f)).join('')}</p>`;
+    case 'para': return `<p class="d-p${b.ni ? ' ni' : ''}">${b.parts.map(p => typeof p === 'string' ? esc(p) : p.u ? `<b><u>${esc(p.u)}</u></b>` : vspan(p.f)).join('')}</p>`;
     case 'note': return b.x.map(t => `<div class="d-note">${esc(t)}</div>`).join('');
     case 'rules': {
       const list = RULES.filter(r => r.only.includes(S.disc));
@@ -1835,13 +1890,21 @@ function renderDoc(){
   const hardBreak = p => B !== B_DR || p <= TH_PAGES + 3;
   const groups = [];
   for (let p = 1; p <= pages; p++) {
-    const body = B.filter(b => b.p === p && vis(b)).map(block).join('');
-    if (!body.trim()) continue;
-    if (!groups.length || hardBreak(p)) groups.push({p, body});
-    else groups[groups.length - 1].body += body;
+    /* brk = ไฟล์ Word ของ TEF ขึ้นหน้าใหม่ตรงนี้จริง (ใช้เฉพาะ Dressage) */
+    const parts = [[]];
+    B.filter(b => b.p === p && vis(b)).forEach(b => { if (b.brk && B === B_DR && parts[parts.length - 1].length) parts.push([]); parts[parts.length - 1].push(b); });
+    parts.forEach((blks, k) => {
+      const body = blks.map(block).join('');
+      if (!body.trim()) return;
+      if (!groups.length || hardBreak(p) || k > 0) groups.push({p, body});
+      else groups[groups.length - 1].body += body;
+    });
   }
   groups.forEach((g, i) => {
-    html += `<section class="page${g.p === 1 ? ' cover' : ''}${g.p >= feiFrom ? ' fei' : ''}">${g.p === 1 ? stamp() + logosHtml() : ''}<div class="body">${g.body}</div><div class="pfoot"><span>${esc(name)}</span><span class="pn">pg. ${td(i + 1)}</span></div></section>`;
+    const dr = B === B_DR, nameOk = filled('event_name', D().values.event_name);
+    /* Dressage: ท้ายหน้าตามไฟล์ Word คือชื่อรายการ (ช่องเหลือง) ตรงกลาง แล้วเลขหน้าชิดขวา */
+    const foot = dr ? `<span class="v m-fill${nameOk ? '' : ' empty'}" data-f="event_name" role="button" tabindex="0" title="${esc(F.event_name.label)} (คลิกเพื่อแก้)">${esc(name)}</span>` : `<span>${esc(name)}</span>`;
+    html += `<section class="page${dr ? ' dr' : ''}${dr && g.p <= TH_PAGES ? ' thdr' : ''}${g.p === 1 ? ' cover' : ''}${g.p >= feiFrom ? ' fei' : ''}">${g.p === 1 ? stamp() + logosHtml() : ''}<div class="body">${g.body}</div><div class="pfoot">${foot}<span class="pn">pg. ${td(i + 1)}</span></div></section>`;
   });
   doc.innerHTML = html;
   paginate(doc);
@@ -1863,7 +1926,10 @@ function splitAt(box, limit, isBody){
     if (part) { out.append(part, ...kids.slice(k + 1)); return out; }
   }
   if (k === 0 && isBody) return null; /* nothing fits and nothing can split: leave it rather than loop */
-  out.append(...kids.slice(k));
+  /* Dressage: หัวข้อ (I. / 1. / หัวข้อย่อย) ไม่ค้างอยู่ท้ายหน้าตามลำพัง ให้ย้ายไปหน้าถัดไปพร้อมเนื้อหาของมัน */
+  let from = k;
+  if (isBody && box.closest('.page.dr')) { while (from > 0 && kids[from - 1].matches('.d-n1,.d-n2,.d-n3')) from--; if (from === 0) from = k; }
+  out.append(...kids.slice(from));
   return out;
 }
 function paginate(doc){
@@ -1895,7 +1961,7 @@ function cmtFor(key){
   return (d.comments || (d.comment ? [d.comment] : [])).filter(c => c.key === key).map(c => `<div class="cmt"><b>${esc(c.by || 'TEF')}:</b> ${esc(c.text)}</div>`).join('');
 }
 function control(f){
-  const d = D(), def = F[f], v = d.values[f], need = def.req && !filled(f, v) ? ' need' : '';
+  const d = D(), def = F[f], v = valOf(f), need = def.req && !filled(f, v) ? ' need' : '';
   const lab = `${esc(def.label)} ${badge(def.mark)}`;
   let inner;
   if (def.type === 'daterange') {
@@ -2139,7 +2205,7 @@ function fit(l, ratio){
 }
 function logosHtml(){
   const ed = logoEditable();
-  const items = logosOf(D()).filter(l => l.src || M).map(l => {
+  const items = logosOf(D()).filter(l => l.src || (M && B !== B_DR)).map(l => {  /* Dressage: ไม่แสดงกล่องโลโก้ว่าง ตามไฟล์ Word */
     const lab = esc(l.label || 'โลโก้');
     const inner = l.src ? `<img src="${esc(l.src)}" alt="${lab}" draggable="false">` : `<span><b>LOGO</b>${lab}</span>`;
     const ctl = ed ? `<span class="ltag">${lab} · ลากเพื่อย้าย</span><button type="button" class="lx" data-lx="${l.id}" aria-label="ลบช่อง ${lab}" tabindex="-1">×</button><span class="lr" data-lr="${l.id}" aria-hidden="true"></span>` : '';
