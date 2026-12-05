@@ -1951,9 +1951,12 @@ const pplTip = r => {
 /* อีเมลติดต่อของกรรมการ เก็บแยกใน d.emails[ตำแหน่ง][ลำดับ] ตรงกับ d.people ตามลำดับ
    ใช้ภายในระบบเท่านั้น ไม่ถูกวาดลงเล่ม ฉบับ Clean หรือ PDF (renderDoc อ่านแต่ d.people) */
 const EMAIL_OK = v => !v || /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(String(v).trim());
-function pcontrol(b){
+/* ช่องอีเมลมีในหมวดคณะกรรมการตัดสิน (officials) และคณะกรรมการจัดการแข่งขัน (committee)
+   em=false เมื่อตำแหน่งเดียวกันถูกวาดเป็นช่องที่สองในหมวดเดียวกัน (ภาคไทยกับภาคอังกฤษใช้ตำแหน่งร่วมกัน) จะได้ไม่มีช่องอีเมลซ้ำ */
+const EMAIL_SECS = ['officials', 'committee'];
+function pcontrol(b, em = true){
   const arr = D().people[b.r] || [], n = Math.max(pplLines(b), arr.length);
-  const withEm = b.s === 'officials', ems = (D().emails || {})[b.r] || [];
+  const withEm = em && EMAIL_SECS.includes(b.s), ems = (D().emails || {})[b.r] || [];
   let rows = '';
   for (let i = 0; i < n; i++) {
     const need = i === 0 && !arr.some(x => x && x.trim()) ? ' need' : '';
@@ -1981,9 +1984,9 @@ function secBody(sec){
 
   let out = '';
   if (sec.id === 'event') { const own = coverOwn(); out += `<div class="fld" data-key="cover"><label for="f-cover">บรรทัดบนหน้าปก <span class="mk ${own ? 'mk-own' : 'mk-auto'}" id="cover-mode">${own ? 'แก้เอง' : 'อัตโนมัติ'}</span></label><textarea class="inp" id="f-cover" data-cover="1" rows="2">${esc(own ? D().values.cover_line : coverLineText())}</textarea><div class="cover-row"><span class="hint" id="cover-hint">${coverHint(own)}</span><button type="button" class="add" data-cover-reset="1"${own ? '' : ' hidden'}>กลับเป็นอัตโนมัติ</button></div></div>`; }
-  const seen = new Set();
+  const seen = new Set(), emSeen = new Set();
   B.filter(b => b.s === sec.id && vis(b)).forEach(b => {
-    if (b.t === 'ppl') out += pcontrol(b);
+    if (b.t === 'ppl') { out += pcontrol(b, !emSeen.has(b.r)); emSeen.add(b.r); }
     else fieldsOf(b).forEach(f => { if (!seen.has(f)) { seen.add(f); out += control(f); } });
   });
   return out;
