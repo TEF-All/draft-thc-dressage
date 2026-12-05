@@ -4019,8 +4019,58 @@ function renderStaff(){
     <div class="panel"><div class="form-grid"><label>ชื่อ-นามสกุล<input class="inp" id="rg-name"></label><label>ตำแหน่ง<input class="inp" id="rg-pos" placeholder="เช่น ประธานกรรมการตัดสิน"></label><label>อีเมล<input class="inp" type="email" id="rg-email"></label><button type="button" class="btn primary" data-do="reg-add">เพิ่ม</button></div>
     <details class="more" style="margin-top:12px"><summary>วางรายชื่อจาก Excel</summary><p class="hint">คัดลอก 3 คอลัมน์ ชื่อ · ตำแหน่ง · อีเมล จาก Excel แล้ววางที่นี่ หนึ่งคนต่อหนึ่งบรรทัด</p><textarea class="inp" id="rg-paste" rows="4"></textarea><div class="row-acts" style="margin-top:8px"><button type="button" class="btn" data-do="reg-paste">นำเข้า</button><span class="hint" id="rg-note"></span></div></details></div>
     ${S.reg.length ? `<div class="tbl-wrap"><table><thead><tr><th>ชื่อ</th><th>ตำแหน่ง</th><th>อีเมล</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="panel empty">ยังไม่มีรายชื่อ รอไฟล์รายชื่อคนทำงานจาก TEF</div>'}
+    <div id="rdb" style="margin-top:14px"></div>
     ${tipsEditor()}`;
+  renderRegDb();
 }
+/* ฐานข้อมูลรายชื่อกรรมการ (ตาราง people_registry): ระบบเก็บชื่อ+อีเมลจากคู่มือที่ผ่านอนุมัติแล้วให้เอง (ทริกเกอร์ในฐานข้อมูล สคริปต์ 0013)
+   เห็นเฉพาะ TEF Admin (RLS) ใช้เป็นชีตค้นหา/ดาวน์โหลด .xlsx ไม่ปนกับทะเบียนด้านบนที่ทุกบทบาทอ่านได้ */
+let REGDB = null, REGDB_BUSY = false;
+async function loadRegDb(){
+  if (!ONLINE || REGDB_BUSY) return;
+  REGDB_BUSY = true;
+  const r = await sb.from('people_registry').select('id,name,email,positions,books,first_seen,last_seen').order('last_seen', {ascending:false}).limit(5000);
+  REGDB_BUSY = false;
+  if (r.error) { REGDB = {err: /does not exist|schema cache/i.test(r.error.message) ? 'ฐานข้อมูลยังไม่มีตารางนี้ (ต้องรันสคริปต์ 0013)' : r.error.message}; }
+  else REGDB = r.data || [];
+  renderRegDb();
+}
+function regDbBody(){
+  const q = ((document.getElementById('rdb-q') || {}).value || '').trim().toLowerCase();
+  const rows = REGDB.filter(x => !q || [x.name, x.email, (x.positions || []).join(' ')].join(' ').toLowerCase().includes(q));
+  if (!rows.length) return `<tr><td colspan="6" class="muted">${REGDB.length ? 'ไม่พบรายชื่อที่ค้นหา' : 'ยังไม่มีรายชื่อ ระบบจะเก็บให้เมื่อมีคู่มือที่ผ่านการอนุมัติแล้ว'}</td></tr>`;
+  return rows.map(x => `<tr><td>${esc(x.name)}</td><td>${x.email ? esc(x.email) : '<span class="muted">ยังไม่มีอีเมล</span>'}</td><td>${esc((x.positions || []).join(' · '))}</td><td>${td((x.books || []).length)}</td><td>${fmtD(Date.parse(x.last_seen))}</td><td><button type="button" class="rm" data-do="rdb-rm" data-arg="${esc(x.id)}" aria-label="ลบ ${esc(x.name)}">×</button></td></tr>`).join('');
+}
+function renderRegDb(){
+  const el = document.getElementById('rdb'); if (!el) return;
+  const head = '<div class="eyebrow">เก็บอัตโนมัติ</div><h3 style="margin:2px 0 0">ฐานข้อมูลรายชื่อกรรมการและคณะกรรมการจัดการแข่งขัน</h3>';
+  if (!ONLINE) { el.innerHTML = `<div class="panel">${head}<p class="hint" style="margin:6px 0 0">ใช้ได้เมื่อเข้าระบบจริงเท่านั้น (โหมดทดลองในเบราว์เซอร์ไม่เก็บฐานข้อมูล)</p></div>`; return; }
+  if (REGDB === null) { el.innerHTML = `<div class="panel">${head}<p class="hint" style="margin:6px 0 0">กำลังโหลด…</p></div>`; loadRegDb(); return; }
+  if (!Array.isArray(REGDB)) { el.innerHTML = `<div class="panel">${head}<p class="late" style="margin:6px 0 0">โหลดไม่สำเร็จ: ${esc(REGDB.err)}</p><div class="row-acts" style="margin-top:6px"><button type="button" class="btn" data-do="rdb-reload">ลองใหม่</button></div></div>`; return; }
+  const have = REGDB.filter(x => x.email).length;
+  el.innerHTML = `<div class="panel"><div class="head-row"><div>${head}</div><span class="muted">${td(REGDB.length)} รายชื่อ · มีอีเมล ${td(have)}</span></div>
+    <p class="hint" style="margin:6px 0 8px">ระบบเก็บชื่อและอีเมลติดต่อที่ผู้จัดกรอกในคู่มือให้เอง เมื่อคู่มือผ่านการอนุมัติแล้ว (ไม่เก็บตอนยังเป็นร่าง และไม่เก็บบัญชีทดสอบ) ชื่อเดียวกันที่ได้อีเมลภายหลังจะรวมเป็นแถวเดียว · เห็นได้เฉพาะ TEF Admin ไม่แสดงในคู่มือหรือหน้าสาธารณะ</p>
+    <div class="row-acts"><input class="inp" type="search" id="rdb-q" placeholder="ค้นหาชื่อ อีเมล หรือตำแหน่ง" aria-label="ค้นหาในฐานข้อมูลรายชื่อ" style="max-width:320px"><button type="button" class="btn" data-do="rdb-xlsx">ดาวน์โหลด Excel (.xlsx)</button><button type="button" class="btn" data-do="rdb-reload">โหลดใหม่</button></div>
+    <div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>ชื่อ-นามสกุล</th><th>อีเมลติดต่อ</th><th>ตำแหน่งที่เคยได้รับแต่งตั้ง</th><th>เล่ม</th><th>พบล่าสุด</th><th></th></tr></thead><tbody id="rdb-body">${regDbBody()}</tbody></table></div></div>`;
+}
+async function downloadRegDb(){
+  if (!Array.isArray(REGDB)) return;
+  const btn = document.querySelector('[data-do="rdb-xlsx"]'); if (btn) { btn.disabled = true; btn.textContent = 'กำลังสร้างไฟล์…'; }
+  try {
+    const EX = await loadExcel(), wb = new EX.Workbook();
+    wb.creator = 'TEF Platform'; wb.created = new Date();
+    const ws = wb.addWorksheet('รายชื่อ', {views:[{state:'frozen', ySplit:1}]});
+    ws.columns = [{header:'ชื่อ-นามสกุล', key:'n', width:34}, {header:'อีเมลติดต่อ', key:'e', width:34}, {header:'ตำแหน่งที่เคยได้รับแต่งตั้ง', key:'p', width:64},
+      {header:'จำนวนเล่ม', key:'b', width:12}, {header:'พบครั้งแรก', key:'f', width:16, style:{numFmt:'d mmm yyyy'}}, {header:'พบล่าสุด', key:'l', width:16, style:{numFmt:'d mmm yyyy'}}];
+    ws.getRow(1).font = {bold:true}; ws.getRow(1).fill = {type:'pattern', pattern:'solid', fgColor:{argb:'FFDCF0EF'}};
+    REGDB.forEach(x => ws.addRow({n:x.name, e:x.email || '', p:(x.positions || []).join(' · '), b:(x.books || []).length, f:new Date(x.first_seen), l:new Date(x.last_seen)}));
+    ws.autoFilter = {from:'A1', to:'F1'};
+    const buf = await wb.xlsx.writeBuffer(), url = URL.createObjectURL(new Blob([buf], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    const a = document.createElement('a'); a.href = url; a.download = `ฐานข้อมูลรายชื่อกรรมการ ${isoD(new Date(now()))}.xlsx`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+  } catch (err) { flash('สร้างไฟล์ Excel ไม่ได้ (ต้องต่ออินเทอร์เน็ต)'); }
+  finally { if (btn) { btn.disabled = false; btn.textContent = 'ดาวน์โหลด Excel (.xlsx)'; } }
+}
+document.addEventListener('input', e => { if (e.target.id === 'rdb-q') { const bd = document.getElementById('rdb-body'); if (bd && Array.isArray(REGDB)) bd.innerHTML = regDbBody(); } });
 /* คำแนะนำตำแหน่ง แสดงเป็นป้าย ⓘ ข้างชื่อตำแหน่งตอนผู้จัดกรอกรายชื่อ */
 function tipsEditor(){
   const seen = new Set(), roles = [];
@@ -5119,6 +5169,13 @@ document.addEventListener('click', e => {
     save(); renderAll(); const note2 = document.getElementById('rg-note'); if (note2) note2.textContent = `นำเข้า ${td(lines.length)} รายชื่อ`;
   }
   else if (d === 'reg-rm') { S.reg.splice(Number(arg), 1); save(); renderAll(); }
+  else if (d === 'rdb-reload' && u.role === 'admin') { REGDB = null; renderRegDb(); }
+  else if (d === 'rdb-xlsx' && u.role === 'admin') downloadRegDb();
+  else if (d === 'rdb-rm' && u.role === 'admin' && Array.isArray(REGDB)) {
+    const x = REGDB.find(r => r.id === arg);
+    if (!x || !confirm(`ลบ “${x.name}” ออกจากฐานข้อมูลรายชื่อ\nระบบจะเก็บชื่อนี้กลับมาใหม่ได้ เมื่อมีคู่มือที่ผ่านการอนุมัติและมีชื่อนี้อีก`)) return;
+    sb.from('people_registry').delete().eq('id', arg).then(r => { if (r.error) flash('ลบไม่สำเร็จ: ' + r.error.message); else { REGDB = REGDB.filter(y => y.id !== arg); renderRegDb(); } });
+  }
 });
 document.addEventListener('change', e => {
   const t = e.target;
