@@ -848,7 +848,6 @@ td .inp{min-width:180px}
 <datalist id="clubs"></datalist>
   <input type="file" id="logo-file" accept="image/*" hidden>
 </section>
-<section id="v-apply" hidden><div class="read" id="apply"></div><input type="file" id="slip-file" accept="image/*,.pdf" hidden></section>
 <input type="file" id="imp-file" accept=".xlsx" hidden>
 <section id="v-users" hidden><div class="read" id="users"></div></section>
 <section id="v-locked" hidden><div class="read" id="locked"></div></section>
@@ -2425,11 +2424,10 @@ const SUPA = {url:'https://uhdbfqhlzvffceulzlus.supabase.co', key:'sb_publishabl
 const sb = window.supabase ? window.supabase.createClient(SUPA.url, SUPA.key,
   {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:false}}) : null;
 const ONLINE = !!sb;
-/* เว็บรับสมัครและจองคอก (/entry/?e=<รหัสคู่มือ>) ใช้โค้ดชุดเดียวกับเว็บหลัก แต่เปิดเฉพาะหน้าสมัคร ไม่ต้องล็อกอิน
-   ข้อมูลของแต่ละรายการแยกกัน (ตาราง entries, คอลัมน์ book) และอ่านผ่าน RPC entry_info เท่านั้น */
-const ENTRY_ONLY = !!window.__ENTRY_ONLY__;
-const ENTRY_ID = ENTRY_ONLY ? (new URLSearchParams(location.search).get('e') || '').replace(/[^a-zA-Z0-9-]/g, '') : '';
-const siteBase = () => location.href.split(/[?#]/)[0].replace(/(entry\/)?(index\.html)?$/, '');
+/* เว็บรับสมัครและจองคอกเป็นเว็บแยกต่างหาก (โฟลเดอร์ entry-site/ ใน repo draft-thc-entry) ไม่ใช่ส่วนหนึ่งของระบบคู่มือนี้
+   ระบบคู่มือมีหน้าที่แค่ทำลิงก์ชี้ไปที่นั่น (?e=<รหัสคู่มือ>) และให้ผู้จัด/TEF ดูใบสมัครที่ได้รับบน tab 3
+   เว็บสมัครอ่านข้อมูลรายการผ่าน RPC entry_info (อ่านอย่างเดียว) แล้วส่งใบสมัครผ่าน entry_submit */
+const ENTRY_SITE = 'https://tef-all.github.io/draft-thc-entry/';
 const ERRS = {
   google_not_configured:'ยังไม่ได้ตั้งค่า Google Client ID กรุณาติดต่อ TEF Admin',
   invalid_google_token:'ข้อมูลจาก Google ไม่ถูกต้อง กรุณาลองใหม่',
@@ -2456,13 +2454,6 @@ if (!ONLINE && S.pplTips) PPL_TIPS = S.pplTips;
 S.disc = 'dressage';
 
 function save(){
-  if (ENTRY_ONLY) {
-    try {
-      const ap = S.ap && S.ap.book === ENTRY_ID ? Object.assign({}, S.ap, {slip: S.ap.slip ? Object.assign({}, S.ap.slip, {data:null}) : null}) : null;
-      if (ap) localStorage.setItem('tef-entry-draft-' + ENTRY_ID, JSON.stringify(ap));
-    } catch (e) { /* storage full or blocked: the form still works, the draft just is not kept */ }
-    return true;
-  }
   if (!ONLINE && LOCK_DB) S.lockDb = LOCK_DB;
   if (ONLINE) { if (S.me) { dirty = true; clearTimeout(pushTimer); pushTimer = setTimeout(pushNow, 400); } return true; }
   try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch(e) { return false; }
@@ -2674,7 +2665,7 @@ const TH_S = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','ม�
 function fmtD(ms){ const d = new Date(ms); return td(`${d.getDate()} ${TH_S[d.getMonth()]} ${d.getFullYear() + 543}`); }
 function fmtTs(ms){ const d = new Date(ms); return fmtD(ms) + td(` ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} น.`); }
 /* ลิงก์เว็บรับสมัครของรายการนี้ หนึ่งรายการหนึ่งลิงก์ ข้อมูลแยกกัน */
-const entryUrl = b => siteBase() + 'entry/?e=' + encodeURIComponent(b.id);
+const entryUrl = b => ENTRY_SITE + '?e=' + encodeURIComponent(b.id);
 /* ขอแก้ไขฉุกเฉินได้ถึง 24 ชั่วโมงก่อนเริ่มวันแข่ง */
 const emerOpen = b => { const st = startMs(b); return st === null || now() < st - DAY; };
 const bumpVer = v => { const [a, c] = String(v || '1.0').split('.').map(Number); return `${a || 1}.${(c || 0) + 1}`; };
@@ -3023,7 +3014,6 @@ function doReturn(list){
 }
 /* deadline watcher: reminder mails are sent once when a deadline passes */
 function tick(){
-  if (ENTRY_ONLY) return;
   S.books.forEach(b => {
     b.flags = b.flags || {};
     const owner = ownerOf(b), ev = eventName(b), once = (k, fn) => { if (!b.flags[k]) { b.flags[k] = now(); fn(); } };
@@ -3634,23 +3624,15 @@ function markNotes(){
   });
 }
 
-/* ---------- online entry form: public page #apply-<handbook id>, no login ---------- */
-/* Built for clubs entering 10–20 riders: one grid row = one rider + one horse (a combination, as FEI entries are),
-   classes are columns. Paste a block from Excel, tick a column header to enter everyone, "+ม้า" adds the same rider
-   with another horse. Entries land in b.entries; organizer and TEF see them on tab 3 and download one Excel file. */
-const applyBook = () => S.books.find(b => b.id === S.applyFor);
-const GCOLS = ['name', 'fid', 'yob', 'cat', 'horse', 'pass', 'hage'];
+/* ---------- ใบสมัครที่ได้รับ: ฝั่งผู้จัด/TEF (tab 3) ----------
+   ฟอร์มสมัครของชมรมไม่ได้อยู่ในระบบนี้แล้ว: เป็นเว็บแยก entry-site/ (repo draft-thc-entry) ที่อ่านข้อมูลรายการผ่าน entry_info
+   และส่งใบสมัครผ่าน entry_submit ฝั่งนี้เหลือแค่ดูรายการ ดาวน์โหลด Excel รวม ลบ และนำเข้าไฟล์ Excel ที่ชมรมกรอก
+   (ฟังก์ชันคำนวณค่าสมัคร/คอกด้านล่างใช้ร่วมกับการนำเข้า Excel จึงยังอยู่ที่นี่) */
 const newRider = base => Object.assign({id:rid('r'), name:'', fid:'', yob:'', cat:'', horse:'', pass:'', hage:'', cls:{}}, base || {});
-function apDraft(b){
-  if (!S.ap || S.ap.book !== b.id) S.ap = {book:b.id, club:'', contact:'', email:'', phone:'', riders:[1, 2, 3, 4, 5].map(() => newRider()), stable:{}, stall:{type:'ถาวร', in:'', out:''}, tack:'', slip:null};
-  if (!S.ap.stall) S.ap.stall = {type:'ถาวร', in:'', out:''};
-  return S.ap;
-}
 const rowEmpty = r => !r.name.trim() && !r.horse.trim() && !String(r.yob).trim() && !Object.values(r.cls).some(Boolean);
 const eventYear = b => { const s = startMs(b); return new Date(s === null ? now() : s).getFullYear(); };
 const yobCE = r => { const y = Number(String(r.yob).trim()); return y > 2400 ? y - 543 : y; }; /* พ.ศ. typed by mistake */
 function ageOf(b, r){ const y = yobCE(r); return y > 1900 && y <= eventYear(b) ? eventYear(b) - y : null; }
-function catOk(b, r){ const a = ageOf(b, r), c = AGES.find(x => x[0] === r.cat); return a === null || !c ? null : a >= c[1] && a <= c[2]; }
 const normCat = x => { const v = String(x || '').trim().toLowerCase(); if (!v) return ''; const hit = AGES.find(a => a[0].toLowerCase() === v) || AGES.find(a => a[0].toLowerCase().startsWith(v.slice(0, 3))); return hit ? hit[0] : ''; };
 const riderKey = r => (r.fid.trim() || r.name.trim()).toLowerCase();
 function apHorses(ap){
@@ -3673,201 +3655,9 @@ function apTotals(b, ap){
   return {perRider, entries, stable, tack, classFee, stableFee, total:classFee + stableFee + tack,
     pairs:rows.length, riders:new Set(rows.filter(r => riderKey(r)).map(riderKey)).size, horses:apHorses(ap).length};
 }
-const entryNotYet = b => { const o = entryCfg(b).opens; return !!o && now() < new Date(o + 'T00:00:00').getTime(); };
-const entryOpen = b => { const d = entryCfg(b).deadline; return !entryNotYet(b) && (!d || now() <= new Date(d + 'T23:59:59').getTime()); };
-const baht = n => td(fmtMoney(String(n))) + ' บาท';
-function applyUrl(b){ return ONLINE ? entryUrl(b) : `${location.href.split('#')[0]}#apply-${b.id}`; }
-const arrival = b => { const e = entryCfg(b); if (e.stallIn && e.stallOut) return {in:e.stallIn, out:e.stallOut}; const days = eventDays(b); return days.length ? {in:isoD(new Date(Date.parse(days[0] + 'T00:00:00') - DAY)), out:days[days.length - 1]} : {in:'', out:''}; };
 
-function gridRow(b, ap, r, i, cls, open){
-  const dis = open ? '' : ' disabled', prev = ap.riders[i - 1];
-  const same = prev && r.name.trim() && riderKey(prev) === riderKey(r);
-  const cell = (k, w, ph = '', extra = '') => `<td class="w-${k}"><input class="inp" data-rr="${i}" data-rk="${k}" value="${esc(r[k] ?? '')}" placeholder="${esc(ph)}"${extra}${dis}></td>`;
-  return `<tr data-row="${i}"${same ? ' class="same"' : ''}><td class="sk0">${td(i + 1)}</td>
-    <td class="sk1 w-name"><input class="inp" data-rr="${i}" data-rk="name" value="${esc(r.name)}" placeholder="${i === 0 ? 'วางจาก Excel ได้' : ''}"${dis}></td>
-    ${cell('fid', 0)}${cell('yob', 0, 'ค.ศ.', ' inputmode="numeric"')}<td class="num" data-age="${i}"></td>
-    <td class="w-cat"><select class="inp" data-rr="${i}" data-rk="cat"${dis}><option value=""></option>${AGES.map(a => `<option${a[0] === r.cat ? ' selected' : ''}>${a[0]}</option>`).join('')}</select><span data-ok="${i}"></span></td>
-    ${cell('horse', 0)}${cell('pass', 0)}${cell('hage', 0, '', ' inputmode="numeric"')}
-    ${cls.map(c => `<td class="cc"><input type="checkbox" data-rc="${i}" data-cid="${c.id}" aria-label="${esc(c.code)} แถว ${i + 1}"${r.cls[c.id] ? ' checked' : ''}${dis}></td>`).join('')}
-    <td class="num" data-n="${i}"></td><td class="num" data-fee="${i}"></td>
-    <td class="row-acts" style="flex-wrap:nowrap">${open ? `<button type="button" class="add" data-ap-dup="${i}" title="เพิ่มม้าอีกตัวให้นักกีฬาคนนี้">+ม้า</button><button type="button" class="rm" data-ap-rm="${i}" aria-label="ลบแถว ${i + 1}">×</button>` : ''}</td></tr>`;
-}
-function stableHtml(b, ap, t, open){
-  const v = b.values, st = ap.stall, on = t.stable.filter(x => x.s.on).length, dis = open ? '' : ' disabled';
-  if (!t.stable.length) return '<p class="hint">กรอกชื่อม้าในตารางด้านบนก่อน รายชื่อม้าจะขึ้นที่นี่ให้เลือกจองคอก</p>';
-  return `<div class="row-acts" style="margin-bottom:10px"><span class="hint">ตั้งค่าทีเดียวทุกตัว:</span>
-      <select class="inp" data-stall="type" style="width:auto"${dis}>${['ถาวร', 'ชั่วคราว'].map(o => `<option${st.type === o ? ' selected' : ''}>${o}</option>`).join('')}</select>
-      <input class="inp" type="date" data-stall="in" value="${esc(st.in || arrival(b).in)}" style="width:auto"${dis}><span>ถึง</span><input class="inp" type="date" data-stall="out" value="${esc(st.out || arrival(b).out)}" style="width:auto"${dis}>
-      <button type="button" class="btn" data-do="ap-stall-all"${dis}>จองคอกให้ม้าทุกตัว (${td(t.stable.length)})</button>${on ? `<button type="button" class="add" data-do="ap-stall-none"${dis}>ยกเลิกทั้งหมด</button>` : ''}</div>
-    <div class="tbl-wrap"><table class="cls-tbl"><thead><tr><th>จอง</th><th>ม้า</th><th>ประเภท</th><th>วันเข้า</th><th>วันออก</th><th>Microchip</th><th>วัน</th><th>ค่าคอก</th></tr></thead><tbody>${t.stable.map(x => {
-      const d2 = x.s.on && open ? '' : ' disabled', n = esc(x.h.name);
-      return `<tr><td><input type="checkbox" data-st="${n}" data-sk="on"${x.s.on ? ' checked' : ''}${dis}></td><td>${n}<br><small class="muted">${esc(x.h.pass)}</small></td>
-        <td><select class="inp" data-st="${n}" data-sk="type"${d2}>${['ถาวร', 'ชั่วคราว'].map(o => `<option${(x.s.type || 'ถาวร') === o ? ' selected' : ''}>${o}</option>`).join('')}</select></td>
-        <td><input class="inp" type="date" data-st="${n}" data-sk="in" value="${esc(x.s.in || '')}"${d2}></td><td><input class="inp" type="date" data-st="${n}" data-sk="out" value="${esc(x.s.out || '')}"${d2}></td>
-        <td><input class="inp" data-st="${n}" data-sk="chip" value="${esc(x.s.chip || '')}"${d2}></td><td class="num">${x.days ? td(x.days) : '—'}</td><td class="num">${x.cost ? td(fmtMoney(String(x.cost))) : '—'}</td></tr>`;
-    }).join('')}</tbody></table></div>
-    <p class="hint" style="margin:8px 0 0">${(() => { const w = entryCfg(b), cap = numOf(w.stalls); return `${cap ? `คอกที่รับได้ ${td(cap)} คอก (เหลือ ${td(Math.max(0, cap - (b.stallsBooked || 0)))}) · ` : ''}${w.stallIn && w.stallOut ? `เข้าได้ ${td(fmtDate(w.stallIn))} ออกได้ถึง ${td(fmtDate(w.stallOut))} · ` : ''}`; })()}ค่าคอกถาวร ${v.fee_perm ? baht(numOf(v.fee_perm)) : '—'}/วัน · ชั่วคราว ${v.fee_temp ? baht(numOf(v.fee_temp)) : '—'}/วัน${v.booking_deadline ? ` · จองภายใน ${td(fmtDT(v.booking_deadline))}` : ''}</p>`;
-}
-function barHtml(t, open){
-  return `<span><b>นักกีฬา ${td(t.riders)} คน · ม้า ${td(t.horses)} ตัว · ${td(t.pairs)} คู่ · สมัคร ${td(t.entries)} คลาส</b><br><span class="hint">ค่าสมัคร ${baht(t.classFee)} · ค่าคอก ${baht(t.stableFee)} · ห้องเก็บอุปกรณ์ ${baht(t.tack)}</span></span>
-    <span class="row-acts"><b style="font-size:18px">รวม ${baht(t.total)}</b><button type="button" class="btn primary" data-do="ap-submit"${open ? '' : ' disabled'}>ส่งใบสมัคร</button></span>`;
-}
-function renderApply(focus){
-  const el = document.getElementById('apply'), b = applyBook();
-  if (!b) { el.innerHTML = `<div class="panel empty">${ENTRY_ONLY ? (S.entryErr ? esc(S.entryErr) : 'กำลังโหลดข้อมูลรายการ…') : 'ไม่พบรายการแข่งขันนี้'}</div>`; return; }
-  const v = b.values, cls = coded(b), e = entryCfg(b), open = entryOpen(b), dates = v.event_dates && v.event_dates.from ? td(fmtRange(v.event_dates)) : '—';
-  const head = `<div><div class="eyebrow">ใบสมัครเข้าร่วมการแข่งขันออนไลน์ · Dressage</div><h1>${esc(eventName(b))}</h1>
-    <p class="lead">${dates} · ${esc(v.venue || '—')}${e.deadline ? ` · ปิดรับสมัคร ${td(fmtDate(e.deadline))}` : ''}</p></div>
-    ${!['published', 'announced', 'emergency', 'emer_check'].includes(b.status) ? '<div class="banner warn"><b>ต้นแบบ: คู่มือรายการนี้ยังไม่ประกาศ</b>ระบบจริงเปิดรับสมัครหลังคุณหยกประกาศแล้วเท่านั้น หน้านี้เปิดให้ลองกรอกได้</div>' : ''}`;
-  if (S.apDone && S.apDone.book === b.id) {
-    el.innerHTML = `${head}<div class="panel" style="text-align:center"><h2>ส่งใบสมัครแล้ว</h2><p class="lead" style="margin:0 auto">เลขที่ใบสมัคร <b>${esc(S.apDone.no)}</b> · ${td(S.apDone.pairs || 0)} คู่ · ยอดชำระ <b>${baht(S.apDone.total)}</b></p>
-      <p class="hint">${ONLINE ? 'จดเลขที่ใบสมัครไว้ใช้อ้างอิงตอนโอนเงินและติดต่อผู้จัด ผู้จัดการแข่งขันและ TEF เห็นใบสมัครนี้ในระบบแล้ว' : 'ระบบส่งอีเมลยืนยันถึงผู้ติดต่อแล้ว ผู้จัดการแข่งขันและ TEF เห็นใบสมัครนี้ในระบบ'}</p>
-      <div class="row-acts" style="justify-content:center"><button type="button" class="btn primary" data-do="ap-new">สมัครเพิ่มอีกชุด</button><button type="button" class="btn" data-do="ap-back">ออกจากหน้าใบสมัคร</button></div></div>`;
-    return;
-  }
-  if (!cls.length) { el.innerHTML = `${head}<div class="panel empty">รายการนี้ยังไม่มีคลาสให้สมัคร</div><button type="button" class="btn" data-do="ap-back">ออกจากหน้าใบสมัคร</button>`; return; }
-  const ap = apDraft(b), t = apTotals(b, ap), dis = open ? '' : ' disabled';
-  const inp = (attrs, val, type = 'text') => `<input class="inp" type="${type}" ${attrs} value="${esc(val ?? '')}"${dis}>`;
-  const days = [];
-  cls.forEach(c => { const last = days[days.length - 1]; if (last && last.d === c.date) last.n++; else days.push({d:c.date, n:1}); });
-  const short = c => { const l = lv(c.level); return l ? (l.n === 5 ? 'Adv/PSG' : l.en.slice(0, l.n === 1 ? 6 : 10)) : ''; };
-  el.innerHTML = `${head}
-    ${open ? '' : `<div class="flash">${entryNotYet(b) ? `ยังไม่เปิดรับสมัคร เปิดวันที่ ${td(fmtDate(e.opens))}` : `ปิดรับสมัครแล้วเมื่อ ${td(fmtDate(e.deadline))}`}</div>`}
-    ${S.apErr && S.apErr.length ? `<div class="flash" id="ap-err"><b>ยังส่งไม่ได้ (${td(S.apErr.length)} จุด)</b><br>${S.apErr.slice(0, 12).map(esc).join('<br>')}${S.apErr.length > 12 ? '<br>…' : ''}</div>` : ''}
-    <div class="panel"><h3>ชมรม / สโมสร และผู้ติดต่อ</h3><div class="ap-grid" style="margin-top:10px">
-      <label>ชมรม/สโมสร (Club)${inp('data-ap="club" list="clubs" placeholder="พิมพ์ชื่อสโมสร แล้วเลือกจากรายการ"', ap.club)}</label><label>ผู้ติดต่อ (Contact person)${inp('data-ap="contact"', ap.contact)}</label>
-      <label>อีเมล (Email)${inp('data-ap="email"', ap.email, 'email')}</label><label>โทรศัพท์ (Mobile)${inp('data-ap="phone" inputmode="tel"', ap.phone)}</label></div></div>
-    <div class="panel"><div class="head-row"><h3 style="margin:0">นักกีฬาและม้า</h3>${open ? `<div class="row-acts">
-        <button type="button" class="btn" data-do="ap-paste">วางรายชื่อจาก Excel</button><button type="button" class="add" data-do="ap-add" data-arg="1">+ 1 แถว</button><button type="button" class="add" data-do="ap-add" data-arg="5">+ 5 แถว</button><button type="button" class="add" data-do="ap-clean">ลบแถวว่าง</button></div>` : ''}</div>
-      <p class="hint" style="margin:6px 0 10px">1 แถว = นักกีฬา 1 คน + ม้า 1 ตัว · ขี่หลายม้ากด <b>+ม้า</b> ที่แถวนั้น · คัดลอกจาก Excel (ชื่อ · TEF/FEI ID · ปีเกิด · รุ่น · ม้า · Passport · อายุม้า) แล้วกด Ctrl+V ที่ช่องไหนก็ได้ · Enter ลงแถวถัดไป · ติ๊กหัวคอลัมน์คลาสเพื่อเลือกทุกคน</p>
-      <div class="tbl-wrap grid-wrap"><table class="egrid"><thead>
-        <tr><th rowspan="2" class="sk0">#</th><th rowspan="2" class="sk1">ชื่อ-สกุลนักกีฬา</th><th rowspan="2">TEF/FEI ID</th><th rowspan="2">ปีเกิด</th><th rowspan="2">อายุ</th><th rowspan="2">รุ่น</th><th rowspan="2">ชื่อม้า</th><th rowspan="2">Passport</th><th rowspan="2">อายุม้า</th>
-          ${days.map(d => `<th colspan="${d.n}" class="dayh">${d.d ? fmtD(Date.parse(d.d + 'T00:00:00')) : '—'}</th>`).join('')}<th rowspan="2">คลาส</th><th rowspan="2">ค่าสมัคร</th><th rowspan="2"></th></tr>
-        <tr>${cls.map(c => `<th class="ch" title="${esc(`${c.code} · ${lv(c.level) ? lv(c.level).en : ''} · ${c.test || ''} · ${fmtMoney(String(numOf(c.fee) || 0))} บาท`)}"><label><input type="checkbox" data-colall="${c.id}"${dis}>${esc(c.code)}<small>${esc(short(c))}<br>${td(fmtMoney(String(numOf(c.fee) || 0)))}</small></label></th>`).join('')}</tr>
-      </thead><tbody>${ap.riders.map((r, i) => gridRow(b, ap, r, i, cls, open)).join('')}</tbody></table></div></div>
-    <div class="panel"><h3>จองคอกม้า</h3><div id="ap-stable" style="margin-top:8px">${stableHtml(b, ap, t, open)}</div>
-      <label class="ap-lab" style="max-width:280px;margin-top:10px">ห้องเก็บอุปกรณ์ (จำนวนห้อง · ${v.fee_tack ? baht(numOf(v.fee_tack)) : '—'}/งาน)${inp('data-ap="tack" inputmode="numeric"', ap.tack)}</label></div>
-    <div class="panel"><h3>ชำระเงิน</h3><p class="hint" style="margin:6px 0">โอนเข้า ${esc(v.bank || '—')} ชื่อบัญชี ${esc(v.account_name || '—')} เลขที่ ${esc(v.account_no || '—')} แล้วแนบหลักฐานการโอน</p>
-      <div class="row-acts">${open ? `<button type="button" class="btn" data-do="ap-slip">${ap.slip ? 'เปลี่ยนไฟล์หลักฐานการโอน' : 'แนบหลักฐานการโอน (ไม่บังคับ)'}</button>` : ''}${ap.slip ? `<span class="okc">แนบแล้ว: ${esc(ap.slip.name)}</span>` : ''}<button type="button" class="add" data-do="ap-back">ออกจากหน้าใบสมัคร</button></div></div>
-    <div class="ap-bar" id="ap-bar">${barHtml(t, open)}</div>`;
-  apRefresh();
-  if (focus) { const f = el.querySelector(`[data-rr="${focus.row}"][data-rk="${focus.key}"]`); if (f) { f.focus(); if (f.select) f.select(); } }
-}
 /* recompute ages, row totals, stable and the bar without rebuilding the grid, so typing and Tab keep their place */
-function apRefresh(){
-  const b = applyBook(); if (!b) return;
-  const ap = apDraft(b), t = apTotals(b, ap), el = document.getElementById('apply'), open = entryOpen(b);
-  const set = (sel, txt) => { const x = el.querySelector(sel); if (x) x.textContent = txt; };
-  ap.riders.forEach((r, i) => {
-    const a = ageOf(b, r), ok = catOk(b, r), n = Object.values(r.cls).filter(Boolean).length, prev = ap.riders[i - 1];
-    set(`[data-age="${i}"]`, a === null ? '' : td(a));
-    const okEl = el.querySelector(`[data-ok="${i}"]`); if (okEl) { okEl.className = ok === false ? 'late' : ok ? 'okc' : ''; okEl.textContent = ok === false ? ' ไม่ตรงรุ่น' : ok ? ' ✓' : ''; }
-    set(`[data-n="${i}"]`, n ? td(n) : ''); set(`[data-fee="${i}"]`, t.perRider[i] ? td(fmtMoney(String(t.perRider[i]))) : '');
-    const tr = el.querySelector(`tr[data-row="${i}"]`); if (tr) tr.classList.toggle('same', !!(prev && r.name.trim() && riderKey(prev) === riderKey(r)));
-  });
-  const stEl = document.getElementById('ap-stable'), sig = t.stable.map(x => x.h.name + (x.s.on ? '1' : '0') + x.days).join('|');
-  if (stEl && stEl.dataset.sig !== sig && !stEl.contains(document.activeElement)) { stEl.innerHTML = stableHtml(b, ap, t, open); stEl.dataset.sig = sig; }
-  const bar = document.getElementById('ap-bar'); if (bar) bar.innerHTML = barHtml(t, open);
-}
-function apSet(t){
-  const b = applyBook(); if (!b || !entryOpen(b)) return false;
-  const ap = apDraft(b);
-  if (t.dataset.ap) ap[t.dataset.ap] = t.value;
-  else if (t.dataset.rk) { const r = ap.riders[+t.dataset.rr]; if (r) r[t.dataset.rk] = t.value; }
-  else if (t.dataset.rc) { const r = ap.riders[+t.dataset.rc]; if (r) r.cls[t.dataset.cid] = t.checked; }
-  else if (t.dataset.stall) ap.stall[t.dataset.stall] = t.value;
-  else if (t.dataset.st) {
-    const s = (ap.stable[t.dataset.st] = ap.stable[t.dataset.st] || {});
-    s[t.dataset.sk] = t.type === 'checkbox' ? t.checked : t.value;
-    if (t.dataset.sk === 'on' && t.checked) { const a = arrival(b); s.in = s.in || ap.stall.in || a.in; s.out = s.out || ap.stall.out || a.out; s.type = s.type || ap.stall.type || 'ถาวร'; }
-  } else return false;
-  return true;
-}
 /* paste a block copied from Excel: rows go down from the cell, columns follow GCOLS from the cell's column */
-function apPasteRows(b, text, row, col){
-  const ap = apDraft(b), lines = text.replace(/\r/g, '').split('\n');
-  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
-  lines.forEach((line, k) => {
-    const cells = line.split('\t'), i = row + k;
-    while (ap.riders.length <= i) ap.riders.push(newRider());
-    cells.forEach((val, j) => { const key = GCOLS[col + j]; if (key) ap.riders[i][key] = key === 'cat' ? normCat(val) : val.trim(); });
-  });
-  return lines.length;
-}
-function apPasteDialog(){
-  const b = applyBook(); if (!b) return;
-  const f = document.getElementById('dlg-form');
-  f.innerHTML = `<h3>วางรายชื่อจาก Excel</h3><p class="hint" style="margin:0">คัดลอกคอลัมน์ตามลำดับ: ชื่อ-สกุล · TEF/FEI ID · ปีเกิด · รุ่น · ชื่อม้า · Passport · อายุม้า (คอลัมน์ท้ายเว้นได้) คนที่ขี่หลายม้าให้มีหลายบรรทัด</p>
-    <textarea class="inp" name="rows" rows="9" placeholder="ด.ญ.ตัวอย่าง ใจดี&#9;TH12345&#9;2012&#9;Children&#9;Bella&#9;TH-H001&#9;12"></textarea>
-    <div class="dlg-acts"><button type="button" class="btn" id="p-cancel">ยกเลิก</button><button type="submit" class="btn primary">เพิ่มลงตาราง</button></div>`;
-  document.getElementById('p-cancel').onclick = () => dlg.close();
-  f.onsubmit = e => {
-    e.preventDefault(); const txt = f.rows.value; if (!txt.trim()) return; dlg.close();
-    const ap = apDraft(b), start = ap.riders.findIndex(rowEmpty), n = apPasteRows(b, txt, start < 0 ? ap.riders.length : start, 0);
-    save(); renderApply(); S.flash = null;
-    const bar = document.getElementById('ap-bar'); if (bar) bar.insertAdjacentHTML('afterbegin', `<span class="okc">เพิ่ม ${td(n)} แถวแล้ว</span>`);
-  };
-  dlg.showModal();
-}
-async function apSubmit(){
-  if (S.apBusy) return;
-  const b = applyBook(), ap = apDraft(b), t = apTotals(b, ap), errs = [], bad = [];
-  if (!entryOpen(b)) errs.push('ปิดรับสมัครแล้ว');
-  if (!ap.club.trim()) errs.push('กรอกชื่อชมรม/สโมสร');
-  if (!ap.contact.trim()) errs.push('กรอกชื่อผู้ติดต่อ');
-  if (!/^\S+@\S+\.\S+$/.test(ap.email.trim())) errs.push('กรอกอีเมลผู้ติดต่อให้ถูกต้อง');
-  const rows = ap.riders.map((r, i) => ({r, i})).filter(x => !rowEmpty(x.r));
-  if (!rows.length) errs.push('ยังไม่มีนักกีฬาในตาราง');
-  rows.forEach(({r, i}) => {
-    const n = `แถว ${td(i + 1)}:`, miss = (k, m) => { errs.push(`${n} ${m}`); bad.push([i, k]); };
-    if (!r.name.trim()) miss('name', 'ชื่อนักกีฬา');
-    if (ageOf(b, r) === null) miss('yob', 'ปีเกิด (ค.ศ. 4 หลัก)');
-    if (!r.cat) miss('cat', 'เลือกรุ่นอายุ'); else if (catOk(b, r) === false) miss('cat', `อายุ ${td(ageOf(b, r))} ปี ไม่ตรงรุ่น ${r.cat}`);
-    if (!r.horse.trim()) miss('horse', 'ชื่อม้า');
-    if (!Object.values(r.cls).some(Boolean)) { errs.push(`${n} เลือกคลาสอย่างน้อย 1 คลาส`); }
-  });
-  const win = entryCfg(b);
-  t.stable.forEach(x => {
-    if (x.s.on && !x.days) errs.push(`คอกม้า ${x.h.name}: ใส่วันเข้า-ออกให้ถูกต้อง`);
-    else if (x.s.on && win.stallIn && win.stallOut && (x.s.in < win.stallIn || x.s.out > win.stallOut)) errs.push(`คอกม้า ${x.h.name}: เข้าได้ตั้งแต่ ${fmtDate(win.stallIn)} ออกได้ถึง ${fmtDate(win.stallOut)} เท่านั้น`);
-  });
-  const cap = numOf(win.stalls), left = cap === null || cap <= 0 ? null : cap - (b.stallsBooked || 0);
-  const want = t.stable.filter(x => x.s.on).length;
-  if (left !== null && want > left) errs.push(`คอกม้าเหลือ ${Math.max(0, left)} คอก แต่คุณจอง ${want} คอก`);
-  S.apErr = errs;
-  if (errs.length) {
-    renderApply();
-    bad.forEach(([i, k]) => { const x = document.querySelector(`#apply [data-rr="${i}"][data-rk="${k}"]`); if (x) x.classList.add('bad'); });
-    const e = document.getElementById('ap-err'); if (e) e.scrollIntoView({block:'center', behavior:'smooth'});
-    return;
-  }
-  const cls = coded(b), pk = entryPayload(b, ap), entry = pk.entry;
-  if (ONLINE) {
-    S.apBusy = true; renderApply();
-    let res = null, err = null;
-    try { const r = await sb.rpc('entry_submit', {p_book:b.id, p_data:entry, p_source:'online'}); res = r.data; err = r.error; } catch (e2) { err = e2; }
-    S.apBusy = false;
-    if (err || !res || !res.ok) {
-      S.apErr = [(err && err.message) || 'ส่งใบสมัครไม่สำเร็จ ลองใหม่อีกครั้ง'];
-      renderApply(); const x = document.getElementById('ap-err'); if (x) x.scrollIntoView({block:'center', behavior:'smooth'});
-      return;
-    }
-    if (ENTRY_ONLY) { try { localStorage.removeItem('tef-entry-draft-' + ENTRY_ID); } catch (e3) { /* ignore */ } }
-    S.apDone = {book:b.id, no:res.no, total:t.total, pairs:t.pairs}; S.ap = null; S.apErr = null;
-    renderApply(); window.scrollTo({top:0, behavior:'smooth'});
-    return;
-  }
-  const no = 'E' + String((b.entries || []).length + 1).padStart(3, '0'), ev = eventName(b);
-  entry.id = rid('e'); entry.no = no;
-  (b.entries = b.entries || []).push(entry);
-  const lines = entry.riders.map(r => `- ${r.name} (${r.cat}) · ม้า ${r.horse}: ${r.cls.map(id => (cls.find(c => c.id === id) || {}).code).join(', ')}`).join('\n');
-  const sum = `นักกีฬา ${t.riders} คน · ม้า ${t.horses} ตัว · ${t.entries} คลาส\nค่าสมัคร ${fmtMoney(String(t.classFee))} · ค่าคอก ${fmtMoney(String(t.stableFee))} · ห้องเก็บอุปกรณ์ ${fmtMoney(String(t.tack))} · รวม ${fmtMoney(String(t.total))} บาท`;
-  sendMail({to:[ownerOf(b)], cc:holders('admin'), book:b.id, attach:ap.slip ? [ap.slip.name] : [], subject:`[ใบสมัครใหม่] ${ev} · ${entry.club} (${no})`,
-    body:`${entry.club} ส่งใบสมัคร ${no}\nผู้ติดต่อ ${entry.contact} · ${entry.email} · ${entry.phone}\n\n${lines}\n\n${sum}\nหลักฐานการโอน: ${ap.slip ? 'แนบแล้ว' : 'ยังไม่แนบ'}`});
-  log(b, `รับใบสมัครออนไลน์ ${no} จาก ${entry.club} (${t.pairs} คู่)`);
-  S.apDone = {book:b.id, no, total:t.total, pairs:t.pairs}; S.ap = null; S.apErr = null;
-  save(); renderApply(); window.scrollTo({top:0, behavior:'smooth'});
-}
 /* ข้อมูลใบสมัครหนึ่งชุด (ใช้ทั้งตอนสมัครออนไลน์และนำเข้าจาก Excel) ราคาคำนวณจากคู่มือเสมอ */
 function entryPayload(b, ap){
   const t = apTotals(b, ap), rows = ap.riders.filter(r => !rowEmpty(r));
@@ -3885,8 +3675,8 @@ function entriesPanel(b){
   const stallsOn = es.reduce((a, x) => a + (x.stable || []).length, 0), cap = numOf(entryCfg(b).stalls);
   const rows = es.map(x => `<tr><td class="code">${esc(x.no)}${x.source === 'excel' ? '<br><small class="muted">Excel</small>' : ''}</td><td>${esc(x.club)}<br><small class="muted">${esc(x.contact)} · ${esc(x.email)}</small></td><td>${td(x.riders.length)}</td><td>${td(x.fees.entries)}</td><td>${td(fmtMoney(String(x.fees.classes)))}</td><td>${td(fmtMoney(String(x.fees.stable + x.fees.tack)))}</td><td><b>${td(fmtMoney(String(x.fees.total)))}</b></td><td>${x.slip ? (x.slip.data ? `<a href="${x.slip.data}" download="${esc(x.slip.name)}">ดูสลิป</a>` : esc(x.slip.name)) : '<span class="muted">ยังไม่แนบ</span>'}</td><td>${fmtTs(x.at)}</td>${canDel ? `<td><button type="button" class="add" data-do="entry-del" data-arg="${esc(x.id)}">ลบ</button></td>` : ''}</tr>`).join('');
   return `<div class="panel"><div class="head-row"><h3 style="margin:0">ใบสมัครที่ได้รับ (${td(es.length)})${cap ? ` · คอกม้าจองแล้ว ${td(stallsOn)} / ${td(cap)}` : ''}</h3>
-      <div class="row-acts">${ONLINE ? `<a class="btn" href="${esc(entryUrl(b))}" target="_blank" rel="noopener">เปิดหน้าสมัคร ↗</a>` : '<button type="button" class="btn" data-do="ap-open">เปิดหน้าใบสมัคร</button>'}${canImp ? '<button type="button" class="btn" data-do="entries-import">นำเข้าไฟล์ Excel ที่ชมรมกรอก</button>' : ''}${es.length ? '<button type="button" class="btn primary" data-do="entries-xlsx" id="ex-btn">ดาวน์โหลดใบสมัครทั้งหมด (Excel)</button>' : ''}</div></div>
-    <p class="hint" style="margin:6px 0 10px">ข้อมูลของรายการนี้แยกจากรายการอื่น · เว็บรับสมัครและจองคอก (ไม่ต้องล็อกอิน) เปิดอัตโนมัติ${entryCfg(b).opens ? ` ตั้งแต่ ${td(fmtDate(entryCfg(b).opens))}` : ' เมื่อประกาศคู่มือ'}${entryCfg(b).deadline ? ` ถึง ${td(fmtDate(entryCfg(b).deadline))}` : ''}: <input class="inp" readonly value="${esc(applyUrl(b))}" style="margin-top:4px" onclick="this.select()"></p>
+      <div class="row-acts">${ONLINE ? `<a class="btn" href="${esc(entryUrl(b))}" target="_blank" rel="noopener">เปิดเว็บรับสมัคร ↗</a>` : ''}${canImp ? '<button type="button" class="btn" data-do="entries-import">นำเข้าไฟล์ Excel ที่ชมรมกรอก</button>' : ''}${es.length ? '<button type="button" class="btn primary" data-do="entries-xlsx" id="ex-btn">ดาวน์โหลดใบสมัครทั้งหมด (Excel)</button>' : ''}</div></div>
+    <p class="hint" style="margin:6px 0 10px">ข้อมูลของรายการนี้แยกจากรายการอื่น · เว็บรับสมัครและจองคอก (เว็บแยก ไม่ต้องล็อกอิน) เปิดอัตโนมัติ${entryCfg(b).opens ? ` ตั้งแต่ ${td(fmtDate(entryCfg(b).opens))}` : ' เมื่อประกาศคู่มือ'}${entryCfg(b).deadline ? ` ถึง ${td(fmtDate(entryCfg(b).deadline))}` : ''}: <input class="inp" readonly value="${esc(ONLINE ? entryUrl(b) : 'ลิงก์จะสร้างเมื่อต่อฐานข้อมูลจริง (โหมดเดโมไม่มีเว็บรับสมัคร)')}" style="margin-top:4px" onclick="this.select()"></p>
     ${es.length ? `<div class="tbl-wrap"><table><thead><tr><th>เลขที่</th><th>ชมรม / ผู้ติดต่อ</th><th>คู่ (คน-ม้า)</th><th>คลาส</th><th>ค่าสมัคร</th><th>ค่าคอก</th><th>รวม</th><th>สลิป</th><th>ส่งเมื่อ</th>${canDel ? '<th></th>' : ''}</tr></thead><tbody>${rows}
       <tr><td colspan="3"><b>รวม</b></td><td><b>${td(sum('entries'))}</b></td><td><b>${td(fmtMoney(String(sum('classes'))))}</b></td><td><b>${td(fmtMoney(String(sum('stable') + sum('tack'))))}</b></td><td><b>${td(fmtMoney(String(sum('total'))))}</b></td><td colspan="${canDel ? 3 : 2}"></td></tr></tbody></table></div>
       <div class="chips" style="margin-top:10px">${cls.map(c => `<span class="chip">${esc(c.code)} · ${td(count[c.id] || 0)} คู่</span>`).join('')}</div>` : '<p class="hint">ยังไม่มีใบสมัคร</p>'}</div>`;
@@ -3918,46 +3708,6 @@ async function downloadEntries(){
   finally { if (btn) { btn.disabled = false; btn.textContent = 'ดาวน์โหลดใบสมัครทั้งหมด (Excel)'; } }
 }
 document.getElementById('imp-file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importEntriesExcel(f); });
-const apEl = document.getElementById('apply');
-apEl.addEventListener('input', e => { if (apSet(e.target)) { save(); apRefresh(); } });
-apEl.addEventListener('change', e => {
-  const t = e.target, b = applyBook(); if (!b) return;
-  if (t.dataset.colall) {
-    if (!entryOpen(b)) return;
-    const ap = apDraft(b), target = ap.riders.some(r => !rowEmpty(r)) ? ap.riders.map((r, i) => [r, i]).filter(([r]) => r.name.trim() || r.horse.trim()) : ap.riders.map((r, i) => [r, i]);
-    target.forEach(([r, i]) => { r.cls[t.dataset.colall] = t.checked; const x = apEl.querySelector(`[data-rc="${i}"][data-cid="${t.dataset.colall}"]`); if (x) x.checked = t.checked; });
-    save(); apRefresh(); return;
-  }
-  if (apSet(t)) { save(); if (t.dataset.st && t.dataset.sk === 'on') { const st = document.getElementById('ap-stable'); st.dataset.sig = ''; st.innerHTML = stableHtml(b, apDraft(b), apTotals(b, apDraft(b)), entryOpen(b)); } apRefresh(); }
-});
-apEl.addEventListener('keydown', e => {
-  const t = e.target; if (e.key !== 'Enter' || !t.dataset.rk || t.tagName === 'SELECT') return;
-  e.preventDefault();
-  const b = applyBook(), ap = apDraft(b), i = +t.dataset.rr + 1;
-  if (i >= ap.riders.length) { ap.riders.push(newRider()); save(); renderApply({row:i, key:t.dataset.rk}); return; }
-  const n = apEl.querySelector(`[data-rr="${i}"][data-rk="${t.dataset.rk}"]`); if (n) { n.focus(); if (n.select) n.select(); }
-});
-apEl.addEventListener('paste', e => {
-  const t = e.target; if (!t.dataset.rk) return;
-  const text = (e.clipboardData || window.clipboardData).getData('text');
-  if (!/[\t\n]/.test(text.trim())) return;
-  e.preventDefault();
-  const b = applyBook(); if (!b || !entryOpen(b)) return;
-  const n = apPasteRows(b, text, +t.dataset.rr, Math.max(0, GCOLS.indexOf(t.dataset.rk)));
-  save(); renderApply({row:+t.dataset.rr + n - 1, key:t.dataset.rk});
-});
-apEl.addEventListener('click', e => {
-  const t = e.target.closest('[data-ap-rm],[data-ap-dup]'); if (!t) return;
-  const b = applyBook(), ap = b && apDraft(b); if (!ap || !entryOpen(b)) return;
-  if (t.dataset.apRm) { ap.riders.splice(+t.dataset.apRm, 1); if (!ap.riders.length) ap.riders.push(newRider()); save(); renderApply(); }
-  else { const i = +t.dataset.apDup, r = ap.riders[i]; ap.riders.splice(i + 1, 0, newRider({name:r.name, fid:r.fid, yob:r.yob, cat:r.cat})); save(); renderApply({row:i + 1, key:'horse'}); }
-});
-document.getElementById('slip-file').addEventListener('change', e => {
-  const f = e.target.files[0], b = applyBook(); e.target.value = ''; if (!f || !b) return;
-  const ap = apDraft(b), done = data => { ap.slip = {name:f.name, type:f.type, size:f.size, data}; if (!save()) { ap.slip.data = null; save(); } renderApply(); };
-  if (f.size > MAXFILE) { done(null); return; }
-  const fr = new FileReader(); fr.onload = () => done(fr.result); fr.readAsDataURL(f);
-});
 
 /* นำเข้าไฟล์ใบสมัครที่ชมรมกรอกแล้ว (ไฟล์ที่ดาวน์โหลดจากระบบนี้: แผ่น Entry + Stable) ราคาคำนวณใหม่จากคู่มือ
    รูปแบบตาราง Excel Master ตัวจริงจะปรับตัวอ่านภายหลัง */
@@ -4031,13 +3781,12 @@ function docsPanel(b){
       ${admin ? `<label>ข้อกำหนดทางสัตวแพทย์ ${td(VET_REQ.year || 2027)} (ลิงก์ไฟล์ ใช้กับทุกรายการ)<input class="inp" data-vet="url" placeholder="https://drive.google.com/file/d/…" value="${esc(VET_REQ.url || '')}"></label>` : ''}
     </div></div>`;
 }
-function applyRoute(){
-  if (ENTRY_ONLY) { S.applyFor = ENTRY_ID || null; return; }
-  const h = location.hash.replace('#', ''); S.applyFor = h.startsWith('apply-') ? h.slice(6) : null; if (!S.applyFor) S.apDone = null;
-  /* ลิงก์ใบสมัครแบบเก่า (#apply-…) ส่งต่อไปเว็บรับสมัครที่แยกออกมา */
-  if (ONLINE && S.applyFor) location.replace(siteBase() + 'entry/?e=' + encodeURIComponent(S.applyFor));
+function legacyApplyLink(){
+  /* ลิงก์ใบสมัครแบบเก่า (#apply-<รหัส>) ที่เคยส่งไปแล้ว ส่งต่อไปเว็บรับสมัครที่แยกออกมา (เฉพาะเมื่อต่อฐานข้อมูลจริง) */
+  const h = location.hash.replace('#', '');
+  if (ONLINE && h.startsWith('apply-')) location.replace(ENTRY_SITE + '?e=' + encodeURIComponent(h.slice(6)));
 }
-window.addEventListener('hashchange', () => { applyRoute(); renderAll(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { legacyApplyLink(); renderAll(); window.scrollTo(0, 0); });
 
 /* ---------- other pages ---------- */
 function pill(b){ return `<span class="pill s-${b.status}">${ST[b.status]}</span>`; }
@@ -5058,12 +4807,11 @@ function sponsShrink(file){
     fr.readAsDataURL(file);
   });
 }
-const VIEWS = {apply:'v-apply', login:'v-login', pending:'v-pending', books:'v-books', bid:'v-bid', edit:'v-builder', users:'v-users', staff:'v-staff', locked:'v-locked', spons:'v-spons', mail:'v-mail'};
+const VIEWS = {login:'v-login', pending:'v-pending', books:'v-books', bid:'v-bid', edit:'v-builder', users:'v-users', staff:'v-staff', locked:'v-locked', spons:'v-spons', mail:'v-mail'};
 function hdrHeight(){ const h = document.querySelector('.top'); if (h) document.documentElement.style.setProperty('--hdr', (h.offsetHeight + 8) + 'px'); }
 window.addEventListener('resize', hdrHeight);
 function renderHeader(v){
   const u = me(), nav = document.getElementById('nav'), who = document.getElementById('who');
-  if (ENTRY_ONLY) { nav.innerHTML = ''; who.innerHTML = `<a class="btn" href="${esc(siteBase())}">เว็บคู่มือ THC</a>`; return; }
   if (!u || ['pending','rejected'].includes(u.role)) { nav.innerHTML = ''; who.innerHTML = u ? `<button type="button" class="btn" data-do="logout">ออกจากระบบ</button>` : ''; return; }
   const tabs = [['books', u.role === 'organizer' ? 'คู่มือของฉัน' : 'คู่มือ']];
   const bidWait = S.bids.filter(q => bidMine(q, u)).length;
@@ -5104,7 +4852,7 @@ function renderStrip(){
 function renderAll(){
   syncRole(); S.books.forEach(b => { notesOf(b); syncComments(b); }); tick();
   const u = me();
-  let v = ENTRY_ONLY ? 'apply' : S.applyFor && (u || !ONLINE) ? 'apply' : !u ? 'login' : ['pending','rejected'].includes(u.role) ? 'pending' : S.view;
+  let v = !u ? 'login' : ['pending','rejected'].includes(u.role) ? 'pending' : S.view;
   if (v === 'edit' && !canSee(D())) v = 'books';
   if (['users', 'staff', 'locked', 'spons'].includes(v) && (!u || u.role !== 'admin')) v = 'books';
   if (!VIEWS[v]) v = 'books';
@@ -5113,8 +4861,7 @@ function renderAll(){
   document.getElementById('registry').innerHTML = S.reg.map(r => `<option value="${esc(r.name)}" label="${esc(r.pos)}"></option>`).join('');
   document.getElementById('clubs').innerHTML = clubList();
   if (v === 'spons') renderSponsAdm();
-  if (v === 'apply') renderApply();
-  else if (v === 'login') renderLogin();
+  if (v === 'login') renderLogin();
   else if (v === 'pending') renderPending();
   else if (v === 'books') renderBooks();
   else if (v === 'bid') renderBid();
@@ -5141,16 +4888,6 @@ document.addEventListener('click', e => {
   if (t.dataset.open) { openBook(t.dataset.open); return; }
   const d = t.dataset.do, arg = t.dataset.arg, b = D(), u = me();
   if (d === 'google') googleDialog();
-  else if (d === 'ap-open') { location.hash = 'apply-' + b.id; }
-  else if (d === 'ap-back' && ENTRY_ONLY) { location.href = siteBase(); }
-  else if (d === 'ap-back') { S.apDone = null; history.pushState(null, '', location.pathname + location.search); applyRoute(); renderAll(); window.scrollTo(0, 0); }
-  else if (d === 'ap-new') { S.apDone = null; renderAll(); window.scrollTo(0, 0); }
-  else if (d === 'ap-add') { const ab = applyBook(); if (ab && entryOpen(ab)) { const ap = apDraft(ab), at = ap.riders.length; for (let k = 0; k < (Number(arg) || 1); k++) ap.riders.push(newRider()); save(); renderApply({row:at, key:'name'}); } }
-  else if (d === 'ap-paste') apPasteDialog();
-  else if (d === 'ap-clean') { const ab = applyBook(); if (ab) { const ap = apDraft(ab); ap.riders = ap.riders.filter(r => !rowEmpty(r)); if (!ap.riders.length) ap.riders.push(newRider()); save(); renderApply(); } }
-  else if (d === 'ap-stall-all' || d === 'ap-stall-none') { const ab = applyBook(); if (ab && entryOpen(ab)) { const ap = apDraft(ab), a = arrival(ab); apHorses(ap).forEach(h => { const s0 = (ap.stable[h.name] = ap.stable[h.name] || {}); if (d === 'ap-stall-none') s0.on = false; else Object.assign(s0, {on:true, type:ap.stall.type || 'ถาวร', in:ap.stall.in || a.in, out:ap.stall.out || a.out}); }); save(); const st = document.getElementById('ap-stable'); st.dataset.sig = ''; st.innerHTML = stableHtml(ab, ap, apTotals(ab, ap), true); apRefresh(); } }
-  else if (d === 'ap-slip') document.getElementById('slip-file').click();
-  else if (d === 'ap-submit') apSubmit();
   else if (d === 'entries-xlsx') downloadEntries();
   else if (d === 'entries-import') document.getElementById('imp-file').click();
   else if (d === 'entry-del') delEntry(arg);
@@ -5260,31 +4997,12 @@ document.getElementById('doc').addEventListener('click', e => {
   setTimeout(() => { const t = document.getElementById('note-text'); if (t) t.focus({preventScroll:true}); }, 300);
 }, true);
 /* links in emails use #<handbook id> */
-applyRoute();
+legacyApplyLink();
 function openFromHash(){
   const h = location.hash.replace('#', '');
   if (h && S.books.some(b => b.id === h)) { S.cur = h; S.view = 'edit'; }
 }
-const bookFromInfo = i => ({id:i.id, owner:'', created:0, status:i.status, ver:i.ver || '1.0', values:i.values || {}, classes:i.classes || [], entry:i.entry || {}, docs:i.docs || {},
-  pony:!!i.pony, stallsBooked:i.stalls_booked || 0, people:{}, comments:[], hist:[], approvals:{}, reports:{}, round:0, entries:[]});
-if (ENTRY_ONLY) {
-  BOOTED = true;
-  document.body.classList.add('entry-site');
-  try { const d = JSON.parse(localStorage.getItem('tef-entry-draft-' + ENTRY_ID)); if (d && d.book === ENTRY_ID) S.ap = d; } catch (e) { /* no saved draft */ }
-  renderAll();
-  (async () => {
-    if (!ENTRY_ID) S.entryErr = 'ลิงก์ไม่ครบ ต้องมีรหัสรายการต่อท้าย เช่น …/entry/?e=b-xxxxxx';
-    else if (!ONLINE) S.entryErr = 'ต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วโหลดหน้านี้ใหม่';
-    else {
-      const {data, error} = await sb.rpc('entry_info', {p_book:ENTRY_ID});
-      if (error) S.entryErr = 'โหลดข้อมูลรายการไม่สำเร็จ: ' + error.message;
-      else if (!data) S.entryErr = 'ไม่พบรายการนี้ หรือยังไม่ได้ประกาศคู่มือ จึงยังไม่เปิดรับสมัคร';
-      else { S.books = [bookFromInfo(data)]; document.title = `สมัครแข่งขันและจองคอก · ${eventName(S.books[0])}`; }
-    }
-    renderAll();
-  })();
-}
-else if (!ONLINE) { BOOTED = true; openFromHash(); renderAll(); }
+if (!ONLINE) { BOOTED = true; openFromHash(); renderAll(); }
 else {
   renderAll();
   (async () => {
