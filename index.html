@@ -135,6 +135,13 @@ details.sec[open]>summary::after{transform:rotate(-135deg)}
 .fld{display:flex;flex-direction:column;gap:5px;min-width:0}
 .fld>label,.fld .lab{font-size:13px;font-weight:500;color:var(--ink-2);display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .mk{font:500 10.5px/1.5 var(--font-mono);padding:0 6px;border-radius:4px;white-space:nowrap}
+.tip{position:relative;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--accent-soft,#e3eef3);color:var(--accent);cursor:help;vertical-align:1px;outline:none}
+.tip>i{font:700 11px/1 Georgia,serif;font-style:italic}
+.tip-box{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%) translateY(4px);width:max-content;max-width:min(300px,78vw);
+  background:var(--ink,#2a3443);color:var(--surface,#fff);font:400 12.5px/1.55 var(--font-ui,system-ui);padding:8px 11px;border-radius:10px;
+  box-shadow:0 8px 24px -10px rgba(0,0,0,.5);opacity:0;visibility:hidden;transition:opacity .15s,transform .15s;z-index:40;white-space:normal;text-align:left;pointer-events:none}
+.tip-box::after{content:"";position:absolute;top:100%;left:50%;margin-left:-5px;border:5px solid transparent;border-top-color:var(--ink,#2a3443)}
+.tip:hover .tip-box,.tip:focus .tip-box,.tip:focus-within .tip-box{opacity:1;visibility:visible;transform:translateX(-50%)}
 .mk-fill{background:var(--fill-soft);color:var(--fill)}
 .mk-colon{background:var(--fill-soft);color:var(--fill)}
 .mk-x{background:var(--value-soft);color:var(--value)}
@@ -228,6 +235,26 @@ fieldset:disabled .inp{background:var(--surface-2);color:var(--ink-2)}
 .doc:not(.marks) .v{cursor:pointer}
 .stamp{position:absolute;top:44px;right:46px;transform:rotate(-8deg);border:2.5px solid var(--paper-ok);color:var(--paper-ok);font:700 13px/1.25 var(--font-ui);padding:6px 12px;border-radius:6px;text-align:center;letter-spacing:.02em;background:var(--paper)}
 .stamp small{display:block;font-weight:500;font-size:11px}
+/* ฉบับ Clean: ไม่มีไฮไลต์ ตัวแดง เส้นประ ตราประทับ หรือเครื่องหมายแก้ไข ใช้ดูก่อนพิมพ์และบันทึก PDF
+   ข้อความทุกตัวเหมือนเดิม เปลี่ยนแค่สีให้เป็นหมึกดำ */
+.doc.clean .d-note{color:inherit}
+.doc.clean .v{cursor:default}
+.doc.clean .stamp{display:none}
+body.clean-view .rail,body.clean-view .legend,body.clean-view #flow,body.clean-view #status{display:none!important}
+body.clean-view .work{grid-template-columns:minmax(0,1fr)!important}
+.clean-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;margin:0 auto 14px;max-width:794px;font-size:14px;color:var(--ink-2)}
+/* พิมพ์: หน้ากระดาษกว้าง 794 px สูง 1123 px เท่ากับ A4 (210 × 297 มม.) ทุกหน้า ทุกอุปกรณ์ */
+#print-host{display:none}
+body.printprep #doc .page,#print-host .page{width:794px;max-width:none;aspect-ratio:210/297;padding:44px 58px 22px;font-size:16px;min-height:0}
+@page handbook{size:A4;margin:0}
+#print-host{page:handbook}
+@media print{
+  body.print-host>*:not(#print-host){display:none!important}
+  body.print-host{background:#fff!important;padding:0!important;margin:0!important}
+  body.print-host #print-host{display:block}
+  #print-host .page{width:210mm;height:296.8mm;aspect-ratio:auto;margin:0;box-shadow:none!important;border-radius:0!important;overflow:hidden;break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #print-host .page:last-child{break-after:auto;page-break-after:auto}
+}
 @media (max-width:640px){
   .page{padding:22px 18px 14px;font-size:13px;aspect-ratio:auto;min-height:0}
   .kv{grid-template-columns:minmax(0,1fr) .9em minmax(0,1.15fr)}
@@ -635,6 +662,8 @@ td .inp{min-width:180px}
 .sponsors li{background:#fff;border-radius:10px;padding:7px 12px;display:grid;place-items:center;box-shadow:var(--raise-sm)}
 .sponsors img{height:32px;width:auto;max-width:150px;object-fit:contain;display:block}
 .sponsors li.tall img{height:42px}
+.tips-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 14px;margin-top:12px}
+.tips-grid label{display:flex;flex-direction:column;gap:4px;font-size:13.5px}
 .sp-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
 .sp-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--surface-2);border-radius:14px;padding:10px 12px}
 .sp-prev{flex:none;background:#fff;border-radius:10px;padding:6px 10px;display:grid;place-items:center;min-width:92px}
@@ -656,7 +685,12 @@ td .inp{min-width:180px}
 @media (max-width:560px){.sponsors img{height:25px;max-width:108px}.sponsors li.tall img{height:33px}.sponsors li{padding:5px 8px}}
 @media print{.sponsors{display:none}}
 .bid-files{list-style:none;margin:8px 0 0;padding:0;font-size:13.5px;display:flex;flex-direction:column;gap:4px}
-.ppl-n{display:inline-flex;align-items:center;gap:4px}
+.ppl-n{display:inline-flex;align-items:center;gap:4px;margin-right:4px}
+.ppl-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:3px 0}
+.pb{width:26px;height:26px;border-radius:8px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:700;line-height:1;padding:0}
+.pb.ok{color:var(--ok)} .pb.no{color:#B42318}
+.pb.ok.on{background:var(--ok);color:#fff;border-color:var(--ok)} .pb.no.on{background:#B42318;color:#fff;border-color:#B42318}
+.pr{font-size:12px;border-radius:999px;padding:1px 8px} .pr.ok{background:var(--ok-soft);color:var(--ok)} .pr.no{background:#FCE9E7;color:#B42318}
 .ppl-n .rm{width:22px;height:22px;line-height:1;padding:0;font-size:13px}
 .cmt-wrap{position:relative}
 .cmt-wrap.on{cursor:crosshair;outline:2px dashed var(--accent);outline-offset:4px;border-radius:12px}
@@ -743,7 +777,10 @@ td .inp{min-width:180px}
   <div class="bar">
     <button type="button" class="btn" data-go="books">← รายการคู่มือ</button>
     <div class="opts">
-      <label class="sw"><input type="checkbox" id="opt-marks" checked> แสดงสีแม่แบบ</label>
+      <label class="sw" id="sw-marks"><input type="checkbox" id="opt-marks" checked> แสดงสีแม่แบบ</label>
+      <button type="button" class="btn" data-do="clean-view" id="btn-clean">ฉบับ Clean</button>
+      <button type="button" class="btn" data-do="book-print">พิมพ์</button>
+      <button type="button" class="btn primary" data-do="book-pdf">บันทึก PDF</button>
     </div>
   </div>
   <div class="seg doc-tabs" id="doc-tabs" aria-label="เอกสารของรายการนี้"></div>
@@ -772,6 +809,7 @@ td .inp{min-width:180px}
   <input type="file" id="logo-file" accept="image/*" hidden>
 </section>
 <section id="v-apply" hidden><div class="read" id="apply"></div><input type="file" id="slip-file" accept="image/*,.pdf" hidden></section>
+<input type="file" id="imp-file" accept=".xlsx" hidden>
 <section id="v-users" hidden><div class="read" id="users"></div></section>
 <section id="v-locked" hidden><div class="read" id="locked"></div></section>
 <section id="v-spons" hidden><div class="read" id="sponsadm"></div></section>
@@ -1752,11 +1790,35 @@ function block(b){
   }
   return '';
 }
+/* ฉบับ Clean และการพิมพ์ ใช้ร่วมกันทั้งต้นแบบและแอป */
+let CLEAN = false;
+function printPrep(){
+  const old = document.getElementById('print-host'); if (old) old.remove();
+  const was = CLEAN;
+  CLEAN = true; document.body.classList.add('printprep');
+  renderDoc();                                   /* แบ่งหน้าใหม่ที่ความกว้าง A4 พอดี */
+  const doc = document.getElementById('doc'), host = document.createElement('div');
+  host.id = 'print-host'; host.className = doc.className + ' clean';
+  host.innerHTML = doc.innerHTML;
+  document.body.append(host); document.body.classList.add('print-host');
+  document.body.classList.remove('printprep');
+  CLEAN = was; renderDoc();
+  return host;
+}
+function printBook(title){
+  printPrep();
+  const t0 = document.title;
+  if (title) document.title = title;
+  const done = () => { document.title = t0; const h = document.getElementById('print-host'); if (h) h.remove(); document.body.classList.remove('print-host'); };
+  window.addEventListener('afterprint', done, {once:true});
+  window.print();
+}
 function renderDoc(){
   useModel();
   const doc = document.getElementById('doc');
-  M = S.marks && S.role !== 'public';
+  M = S.marks && S.role !== 'public' && !CLEAN;
   doc.classList.toggle('marks', M);
+  doc.classList.toggle('clean', CLEAN);
   doc.classList.toggle('en', EN_DISC.includes(S.disc));
   if (S.role === 'public' && D().status !== 'published') {
     doc.innerHTML = `<section class="page"><div class="body" style="display:grid;place-items:center;text-align:center"><div><div class="d-title" style="font-size:1.5em">ยังไม่เผยแพร่</div><p>คู่มือ ${DISC[S.disc].en} ฉบับนี้อยู่ระหว่างจัดทำ สาธารณะจะเห็นเมื่อผู้อนุมัติกดเผยแพร่</p></div></div></section>`;
@@ -1845,6 +1907,13 @@ function control(f){
   if (def.unit) inner = `<div class="unit">${inner}<span>${esc(def.unit)}</span></div>`;
   return `<div class="fld" data-key="${f}"><label for="f-${f}">${lab}</label>${inner}${def.hint ? `<span class="hint">${esc(def.hint)}</span>` : ''}${cmtFor(f)}</div>`;
 }
+/* คำแนะนำของแต่ละตำแหน่งในรายชื่อคนทำงาน แสดงเมื่อเอาเมาส์ชี้หรือแตะที่ ⓘ
+   ข้อความจริงให้ TEF Admin ใส่ภายหลัง (เก็บในฐานข้อมูล ระบบจัดการแข่งขันจะเติมให้ตอนโหลด) */
+let PPL_TIPS = {};
+const pplTip = r => {
+  const t = String(PPL_TIPS[r] || '').trim();
+  return `<span class="tip" tabindex="0" role="note" aria-label="คำแนะนำ"><i aria-hidden="true">i</i><span class="tip-box">${t ? esc(t) : 'ยังไม่มีคำแนะนำสำหรับตำแหน่งนี้ TEF จะเพิ่มภายหลัง'}</span></span>`;
+};
 function pcontrol(b){
   const arr = D().people[b.r] || [], n = Math.max(pplLines(b), arr.length);
   let rows = '';
@@ -1854,7 +1923,7 @@ function pcontrol(b){
   }
   if (b.opt && roleOff(b.r)) return `<div class="fld" data-key="r:${b.r}"><div class="lab">${esc(b.l)} <span class="mk mk-own">ไม่มีในรายการนี้</span></div><button type="button" class="add" data-role-on="${b.r}">+ เพิ่มตำแหน่ง${esc(b.l)}</button></div>`;
   const off = b.opt ? `<button type="button" class="add" data-role-off="${b.r}">ลบตำแหน่งนี้</button>` : '';
-  return `<div class="fld" data-key="r:${b.r}"><div class="lab">${esc(b.l)} ${badge(b.prop ? 'prop' : 'colon')}${b.opt ? ' <span class="hint">ไม่บังคับ</span>' : ''}</div>${rows}<div class="cover-row"><button type="button" class="add" data-add="${b.r}">+ เพิ่มรายชื่อ</button>${off}</div>${cmtFor('r:'+b.r)}</div>`;
+  return `<div class="fld" data-key="r:${b.r}"><div class="lab">${esc(b.l)} ${pplTip(b.r)} ${badge(b.prop ? 'prop' : 'colon')}${b.opt ? ' <span class="hint">ไม่บังคับ</span>' : ''}</div>${rows}<div class="cover-row"><button type="button" class="add" data-add="${b.r}">+ เพิ่มรายชื่อ</button>${off}</div>${cmtFor('r:'+b.r)}</div>`;
 }
 function secBody(sec){
   if (sec.id === 'logos') return logoSecHtml();
@@ -2247,8 +2316,9 @@ const REPORTERS = [
 ];
 const ST = {
   draft:'ร่าง', returned:'ส่งกลับแก้ไข', review:'รอเลขานุการฝ่ายตรวจทาน', approval:'รอผู้อนุมัติ',
-  approved:'อนุมัติแล้ว รอเลขานุการฝ่ายส่งเรื่อง', ready:'รอ TEF Admin เปิดระบบรับสมัคร',
-  published:'เปิดรับสมัครแล้ว รอประกาศทาง Facebook', announced:'ประกาศทาง Facebook แล้ว'
+  approved:'อนุมัติแล้ว รอเลขานุการฝ่ายส่งเรื่องประกาศ', ready:'รอประกาศถึงสมาชิกและเปิดรับสมัคร',
+  published:'ประกาศและเปิดรับสมัครแล้ว', announced:'ประกาศและเปิดรับสมัครแล้ว',
+  emergency:'แก้ไขฉุกเฉิน ผู้จัดกำลังแก้', emer_check:'รอเลขานุการฝ่าย Final ฉบับแก้ไขฉุกเฉิน'
 };
 
 /* ---------- state ---------- */
@@ -2269,6 +2339,11 @@ const SUPA = {url:'https://uhdbfqhlzvffceulzlus.supabase.co', key:'sb_publishabl
 const sb = window.supabase ? window.supabase.createClient(SUPA.url, SUPA.key,
   {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:false}}) : null;
 const ONLINE = !!sb;
+/* เว็บรับสมัครและจองคอก (/entry/?e=<รหัสคู่มือ>) ใช้โค้ดชุดเดียวกับเว็บหลัก แต่เปิดเฉพาะหน้าสมัคร ไม่ต้องล็อกอิน
+   ข้อมูลของแต่ละรายการแยกกัน (ตาราง entries, คอลัมน์ book) และอ่านผ่าน RPC entry_info เท่านั้น */
+const ENTRY_ONLY = !!window.__ENTRY_ONLY__;
+const ENTRY_ID = ENTRY_ONLY ? (new URLSearchParams(location.search).get('e') || '').replace(/[^a-zA-Z0-9-]/g, '') : '';
+const siteBase = () => location.href.split(/[?#]/)[0].replace(/(entry\/)?(index\.html)?$/, '');
 const ERRS = {
   google_not_configured:'ยังไม่ได้ตั้งค่า Google Client ID กรุณาติดต่อ TEF Admin',
   invalid_google_token:'ข้อมูลจาก Google ไม่ถูกต้อง กรุณาลองใหม่',
@@ -2277,7 +2352,12 @@ const ERRS = {
   bad_key:'รหัสติดตั้งไม่ถูกต้อง',
   not_a_google_client_id:'รูปแบบ Client ID ไม่ถูกต้อง ต้องลงท้ายด้วย .apps.googleusercontent.com'
 };
-let CLIENT_ID = '', BOOTED = false, NETMSG = '', BIDS_OK = true, CMT_ON = '';
+let SRV_ENTRIES = {}, VET_REQ = {year:2027, note:'', url:''};
+const normEntry = r => Object.assign({}, r.data, {id:r.id, no:r.no, club:r.club, source:r.source, at:(r.data && r.data.at) || Date.parse(r.created_at)});
+function setSrvEntries(rows){ SRV_ENTRIES = {}; (rows || []).forEach(r => (SRV_ENTRIES[r.book] = SRV_ENTRIES[r.book] || []).push(normEntry(r))); }
+async function reloadEntries(){ if (!ONLINE || !S.me) return; const {data, error} = await sb.from('entries').select('id,book,no,club,source,data,created_at').order('created_at', {ascending:true}).limit(3000); if (!error) setSrvEntries(data); }
+const entriesOf = b => ONLINE ? (SRV_ENTRIES[b.id] || []) : (b.entries || []);
+let CLIENT_ID = '', BOOTED = false, NETMSG = '', BIDS_OK = true, CMT_ON = '', TIPS_OK = true;
 let REV = {}, SNAP = {}, MAILED = new Set(), pushing = false, dirty = false, pushTimer = 0;
 
 let S;
@@ -2286,9 +2366,17 @@ if (!ONLINE) {
 }
 if (!S || S.v !== 2 || !Array.isArray(S.books)) S = fresh();
 if (!Array.isArray(S.bids)) S.bids = [];   /* added with the organiser application, Nov 2026 */
+if (!ONLINE && S.pplTips) PPL_TIPS = S.pplTips;
 S.disc = 'dressage';
 
 function save(){
+  if (ENTRY_ONLY) {
+    try {
+      const ap = S.ap && S.ap.book === ENTRY_ID ? Object.assign({}, S.ap, {slip: S.ap.slip ? Object.assign({}, S.ap.slip, {data:null}) : null}) : null;
+      if (ap) localStorage.setItem('tef-entry-draft-' + ENTRY_ID, JSON.stringify(ap));
+    } catch (e) { /* storage full or blocked: the form still works, the draft just is not kept */ }
+    return true;
+  }
   if (!ONLINE && LOCK_DB) S.lockDb = LOCK_DB;
   if (ONLINE) { if (S.me) { dirty = true; clearTimeout(pushTimer); pushTimer = setTimeout(pushNow, 400); } return true; }
   try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch(e) { return false; }
@@ -2301,14 +2389,17 @@ function netErr(e){
   console.error(e);
 }
 async function pull(){
-  const [prof, bks, ml, rg, lk, bd, sp] = await Promise.all([
+  const [prof, bks, ml, rg, lk, bd, sp, tp, en, vr] = await Promise.all([
     sb.from('profiles').select('id,name,email,role,requested_at,decided_at').order('requested_at'),
     sb.from('handbooks').select('id,rev,data').order('created_at', {ascending:false}),
     sb.from('mail_log').select('id,book,recipients,data').order('at', {ascending:false}).limit(300),
     sb.from('app_docs').select('data').eq('key', 'reg').maybeSingle(),
     sb.from('app_docs').select('data').eq('key', 'locked_en').maybeSingle(),
     sb.from('bids').select('id,rev,data').order('created_at', {ascending:false}),
-    sb.from('app_docs').select('data').eq('key', 'sponsors').maybeSingle()
+    sb.from('app_docs').select('data').eq('key', 'sponsors').maybeSingle(),
+    sb.from('app_docs').select('data').eq('key', 'ppl_tips').maybeSingle(),
+    sb.from('entries').select('id,book,no,club,source,data,created_at').order('created_at', {ascending:true}).limit(3000),
+    sb.from('app_docs').select('data').eq('key', 'vet_req').maybeSingle()
   ]);
   for (const r of [prof, bks, ml, rg]) if (r.error) throw r.error;
   /* ข้อความล็อกชุดที่ TEF Admin แก้ไว้ ถ้ายังไม่ได้รันสคริปต์ 0002 ตารางจะไม่มีคีย์นี้ ใช้ชุดที่มากับหน้าเว็บแทน */
@@ -2330,6 +2421,12 @@ async function pull(){
   SPONS_DB = (SPONS_OK && sp.data && sp.data.data && Array.isArray(sp.data.data.list) && sp.data.data.list.length)
     ? sp.data.data : null;
   SNAP.spons = SPONS_DB ? JSON.stringify(SPONS_DB.list) : '';
+  /* คำแนะนำตำแหน่งที่ขึ้นเมื่อเอาเมาส์ชี้ ถ้ายังไม่ได้รันสคริปต์ 0008 ก็แค่ว่าง */
+  TIPS_OK = !(tp && tp.error);
+  PPL_TIPS = (TIPS_OK && tp.data && tp.data.data && tp.data.data.tips) || {};
+  SNAP.tips = JSON.stringify(PPL_TIPS);
+  setSrvEntries(en && !en.error ? en.data : []);
+  VET_REQ = Object.assign({year:2027, note:'', url:''}, (vr && !vr.error && vr.data && vr.data.data) || {});
   BIDS_OK = !(bd && bd.error);
   if (BIDS_OK) S.bids = (bd.data || []).map(r => { REV[r.id] = r.rev; SNAP[r.id] = JSON.stringify(r.data); return r.data; });
   else if (bd && bd.error) console.warn('ตาราง bids ยังไม่มีในฐานข้อมูล คำขอจะไม่ถูกบันทึกขึ้นเซิร์ฟเวอร์', bd.error.message);
@@ -2477,7 +2574,7 @@ const vis = b => !b.only || b.only.includes('dressage');
 const me = () => S.users.find(u => u.id === S.me) || null;
 const holders = role => S.users.filter(u => u.role === role);
 const canEdit = () => S.role === 'organizer' && D().owner === S.me;
-const editable = () => ['draft','returned'].includes(D().status) && canEdit();
+const editable = () => ['draft','returned','emergency'].includes(D().status) && canEdit();
 let M = true;
 const now = () => Date.now() + S.clock * DAY;
 const rid = p => p + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -2487,6 +2584,11 @@ function syncRole(){ const u = me(); S.role = !u ? 'public' : u.role; }
 const TH_S = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 function fmtD(ms){ const d = new Date(ms); return td(`${d.getDate()} ${TH_S[d.getMonth()]} ${d.getFullYear() + 543}`); }
 function fmtTs(ms){ const d = new Date(ms); return fmtD(ms) + td(` ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} น.`); }
+/* ลิงก์เว็บรับสมัครของรายการนี้ หนึ่งรายการหนึ่งลิงก์ ข้อมูลแยกกัน */
+const entryUrl = b => siteBase() + 'entry/?e=' + encodeURIComponent(b.id);
+/* ขอแก้ไขฉุกเฉินได้ถึง 24 ชั่วโมงก่อนเริ่มวันแข่ง */
+const emerOpen = b => { const st = startMs(b); return st === null || now() < st - DAY; };
+const bumpVer = v => { const [a, c] = String(v || '1.0').split('.').map(Number); return `${a || 1}.${(c || 0) + 1}`; };
 const startMs = b => { const r = b.values.event_dates; return r && r.from ? new Date(r.from + 'T00:00:00').getTime() : null; };
 const endMs = b => { const r = b.values.event_dates; return r && r.from ? new Date((r.to || r.from) + 'T23:59:59').getTime() : null; };
 const submitBy = b => { const s = startMs(b); return s === null ? null : s - 45 * DAY; };
@@ -2507,8 +2609,9 @@ function waitingFor(b){
     case 'review': return ['reviewer'];
     case 'approval': return needApprovers(b).filter(r => !b.approvals[r]);
     case 'approved': return ['reviewer'];
-    case 'ready': return ['admin'];
-    case 'published': return ['announcer'];
+    case 'ready': return ['admin', 'announcer'];
+    case 'emergency': return ['owner'];
+    case 'emer_check': return ['reviewer'];
     default: return [];
   }
 }
@@ -2569,9 +2672,33 @@ function act(a, arg){
     sendMail({to:ap, cc:admins, subject:`[ขออนุมัติ] ${ev}`, body:`เลขานุการฝ่ายตรวจทานคู่มือ ${ev} แล้ว ขอเสนออนุมัติ${b.pony ? '\nรายการนี้มีรุ่นโพนี ต้องผ่านพลตรี สมพงษ์และคุณวีระพงค์' : ''}\n\n${link(b)}`, book:b.id});
   } else if (a === 'to-admin') {
     b.status = 'ready'; b.readyAt = now();
-    log(b, 'เลขานุการฝ่ายส่งเรื่องให้ TEF Admin เปิดระบบรับสมัคร');
-    sendMail({to:admins, cc:holders('announcer'), subject:`[เปิดระบบรับสมัคร] ${ev}`,
-      body:`คู่มือ ${ev} ผ่านการอนุมัติครบแล้ว เลขานุการฝ่ายส่งเรื่องให้เปิดระบบรับสมัครนักกีฬาและจองคอก\n\n${link(b)}`, book:b.id});
+    log(b, 'เลขานุการฝ่ายส่งเรื่องประกาศ');
+    sendMail({to:holders('announcer').concat(admins), subject:`[ส่งเรื่องประกาศ] ${ev}`, attach:[pdfName(b), b.schedFile && b.schedFile.name].filter(Boolean),
+      body:`คู่มือ ${ev} ผ่านการอนุมัติครบแล้ว เลขานุการฝ่ายส่งเรื่องให้ประกาศถึงสมาชิก พร้อมเปิดรับสมัครนักกีฬาและจองคอก\nกด “ประกาศถึงสมาชิกและเปิดรับสมัคร” ในระบบเมื่อประกาศแล้ว\n\n${link(b)}`, book:b.id});
+  } else if (a === 'ppl-mark') {
+    if (!needApprovers(b).includes(u.role) || b.status !== 'approval') return;
+    const [r, k, st] = String(arg).split('|');
+    const nm = (b.people[r] || [])[+k];
+    if (!nm) return;
+    let note = '';
+    if (st === 'no') {
+      note = (prompt(`เหตุผลที่ “${nm}” ไม่ผ่าน (ผู้จัดจะเห็นเป็นคอมเมนต์ให้แก้)`) || '').trim();
+      if (!note) return;
+    }
+    b.pplRev = b.pplRev || {};
+    const key = `${r}|${nm}|${u.role}`;
+    if (b.pplRev[key] && b.pplRev[key].st === st) delete b.pplRev[key];
+    else b.pplRev[key] = {st, note, role:u.role, by:u.name, at:now()};
+    if (st === 'no' && b.pplRev[key]) {
+      addNote(b, 'r:' + r, `${nm} ไม่ผ่านการพิจารณา: ${note}`);
+      if (b.pplOk) delete b.pplOk[u.role];
+    }
+    log(b, `${roleName(u.role, b)} ${b.pplRev[key] ? (st === 'ok' ? 'ให้ผ่าน' : 'ไม่ให้ผ่าน') : 'ยกเลิกผลตรวจ'} ${nm}`);
+    save(); renderAll(); return;
+  } else if (a === 'ppl-emer') {
+    if (u.role !== 'admin') return;
+    const [r, k] = String(arg).split('|');
+    dlgPplEmer(b, r, +k); return;
   } else if (a === 'ppl-cut') {
     if (!needApprovers(b).includes(u.role) || b.status !== 'approval') return;
     const [r, k] = String(arg).split(':');
@@ -2594,17 +2721,87 @@ function act(a, arg){
     if (!needApprovers(b).includes(u.role) || b.approvals[u.role]) return;
     b.approvals[u.role] = now(); log(b, 'อนุมัติ');
     if (needApprovers(b).every(r => b.approvals[r])) finalize(b);
-  } else if (a === 'fb-done') {
-    if (u.role !== 'announcer' || b.status !== 'published') return;
-    b.status = 'announced'; b.announcedAt = now();
-    log(b, 'ประกาศคู่มือทาง Facebook ของสมาคมแล้ว');
-    sendMail({to:[ownerOf(b)].filter(Boolean), cc:holders('admin').concat(holders('reviewer')), book:b.id,
-      subject:`[ประกาศแล้ว] ${ev}`,
-      body:`คู่มือ ${ev} ประกาศทาง Facebook ของสมาคมเรียบร้อยแล้ว\n\n${link(b)}`});
+  } else if (a === 'emer-req') {
+    if (!(u.role === 'organizer' && b.owner === u.id) || !emerOpen(b)) return;
+    dlgEmerReq(b); return;
+  } else if (a === 'emer-ok') {
+    if (!['reviewer', 'admin'].includes(u.role) || !b.emer || b.emer.state !== 'req') return;
+    Object.assign(b.emer, {state:'open', from:b.status, okBy:u.name, okAt:now()});
+    b.status = 'emergency';
+    log(b, `${u.name} อนุมัติคำร้องแก้ไขฉุกเฉิน`);
+    sendMail({to:[ownerOf(b)].filter(Boolean), cc:holders('reviewer').concat(admins), book:b.id, subject:`[อนุมัติคำร้องแก้ไขฉุกเฉิน] ${ev}`,
+      body:`คำร้องแก้ไขคู่มือ ${ev} ได้รับอนุมัติแล้ว แก้ไขในระบบได้ทันที แก้เสร็จกด “ส่งฉบับแก้ไขฉุกเฉินให้ตรวจ”\n\n${link(b)}`});
+  } else if (a === 'emer-no') {
+    if (!['reviewer', 'admin'].includes(u.role) || !b.emer || b.emer.state !== 'req') return;
+    const why = (prompt('เหตุผลที่ไม่อนุมัติคำร้อง (แจ้งผู้จัด)') || '').trim();
+    if (!why) return;
+    (b.emerHist = b.emerHist || []).push(Object.assign({}, b.emer, {state:'rejected', noBy:u.name, noWhy:why, noAt:now()}));
+    b.emer = null;
+    log(b, `${u.name} ไม่อนุมัติคำร้องแก้ไขฉุกเฉิน: ${why}`);
+    sendMail({to:[ownerOf(b)].filter(Boolean), cc:admins, book:b.id, subject:`[ไม่อนุมัติคำร้องแก้ไขฉุกเฉิน] ${ev}`,
+      body:`คำร้องแก้ไขคู่มือ ${ev} ไม่ได้รับอนุมัติ\nเหตุผล: ${why}\n\n${link(b)}`});
+  } else if (a === 'emer-submit') {
+    if (b.status !== 'emergency' || !(u.role === 'organizer' && b.owner === u.id)) return;
+    const miss = items().filter(i => i.req && !isDone(i));
+    if (miss.length) { S.showMiss = true; renderRail(); document.getElementById('rail').scrollTo({top:0, behavior:'smooth'}); return; }
+    b.status = 'emer_check'; b.emer.sentAt = now();
+    log(b, 'ผู้จัดส่งฉบับแก้ไขฉุกเฉินให้ตรวจ');
+    sendMail({to:holders('reviewer'), cc:admins, book:b.id, subject:`[Final ฉบับแก้ไขฉุกเฉิน] ${ev}`,
+      body:`${u.name} แก้ไขคู่มือ ${ev} ตามคำร้องฉุกเฉินแล้ว รอเลขานุการฝ่าย Final approve\nเหตุผลที่แก้: ${b.emer.reason}\n\n${link(b)}`});
+  } else if (a === 'emer-back') {
+    if (u.role !== 'reviewer' || b.status !== 'emer_check') return;
+    const why = (prompt('ต้องแก้อะไรเพิ่ม (แจ้งผู้จัด)') || '').trim();
+    if (!why) return;
+    b.status = 'emergency';
+    log(b, `เลขานุการฝ่ายส่งฉบับแก้ไขฉุกเฉินกลับให้แก้: ${why}`);
+    sendMail({to:[ownerOf(b)].filter(Boolean), cc:admins, book:b.id, subject:`[แก้ไขฉุกเฉินเพิ่มเติม] ${ev}`,
+      body:`เลขานุการฝ่ายขอให้แก้คู่มือ ${ev} เพิ่มเติม\n${why}\n\n${link(b)}`});
+  } else if (a === 'emer-final') {
+    if (u.role !== 'reviewer' || b.status !== 'emer_check') return;
+    const from = (b.emer && b.emer.from) || 'announced';
+    b.ver = bumpVer(b.ver);
+    b.status = from;
+    Object.assign(b.emer, {state:'done', finalBy:u.name, finalAt:now(), needsLink:true, ver:b.ver});
+    (b.emerHist = b.emerHist || []).push(Object.assign({}, b.emer));
+    log(b, `เลขานุการฝ่าย Final ฉบับแก้ไขฉุกเฉิน v${b.ver} รอ TEF Admin อัปเดตไฟล์ในลิงก์`);
+    sendMail({to:admins, cc:[ownerOf(b)].filter(Boolean).concat(holders('announcer')), book:b.id, attach:[pdfName(b)],
+      subject:`[อัปเดตไฟล์ในลิงก์] ${ev} ฉบับแก้ไข v${b.ver}`,
+      body:`คู่มือ ${ev} แก้ไขฉุกเฉินเสร็จและผ่าน Final แล้ว เป็นฉบับ v${b.ver}\nเหตุผลที่แก้: ${b.emer.reason}\n\nTEF Admin กรุณาบันทึก PDF ฉบับใหม่ แทนไฟล์เดิมในโฟลเดอร์เอกสารประกอบ แล้วกด “อัปเดตไฟล์ในลิงก์แล้ว”\n\n${link(b)}`});
+  } else if (a === 'emer-linked') {
+    if (u.role !== 'admin' || !b.emer || !b.emer.needsLink) return;
+    b.emer.needsLink = false; b.emer.linkedAt = now(); b.emer.linkedBy = u.name;
+    log(b, `TEF Admin อัปเดตไฟล์ฉบับ v${b.ver} ในลิงก์แล้ว`);
   } else if (a === 'book-del') { dlgBookDel(b); return;
   } else if (a === 'return') { openReturn(); return; }
-  else if (a === 'publish') publish(b);
+  else if (a === 'publish') { if (!['admin', 'announcer'].includes(u.role) || b.status !== 'ready') return; publish(b); }
   save(); renderAll();
+}
+/* TEF Admin เปลี่ยนตัวกรรมการกรณีฉุกเฉิน ทำได้ทุกเวลาทุกรายการ ระบบแจ้งทุกฝ่ายและเก็บประวัติ */
+function dlgPplEmer(b, r, k){
+  const old = (b.people[r] || [])[k] || '', pos = (B.find(x => x.r === r) || {}).l || r;
+  const f = document.getElementById('dlg-form');
+  f.innerHTML = `<h3>เปลี่ยนตัวฉุกเฉิน · ${esc(pos)}</h3>
+    <p class="hint" style="margin:0">เปลี่ยน <b>${esc(old)}</b> เป็นคนใหม่ ระบบจะแก้ในคู่มือทันที แจ้งผู้จัด เลขานุการฝ่าย และผู้อนุมัติ และเก็บประวัติไว้</p>
+    <label class="bid-l">ชื่อคนใหม่<input class="inp" name="to" list="registry" placeholder="เลือกจากทะเบียน หรือพิมพ์ชื่อ"></label>
+    <label class="bid-l">เหตุผล<input class="inp" name="why" placeholder="เช่น กรรมการติดภารกิจ มาไม่ได้"></label>
+    <p class="late" id="q-err" hidden>ใส่ชื่อคนใหม่และเหตุผล</p>
+    <div class="dlg-acts"><button type="button" class="btn" id="q-cancel">ยกเลิก</button><button type="submit" class="btn primary">เปลี่ยนตัว</button></div>`;
+  document.getElementById('q-cancel').onclick = () => dlg.close();
+  f.onsubmit = e => {
+    e.preventDefault();
+    const to = f.to.value.trim(), why = f.why.value.trim();
+    if (!to || !why) { document.getElementById('q-err').hidden = false; return; }
+    dlg.close();
+    b.people[r][k] = to;
+    (b.pplEmer = b.pplEmer || []).push({r, pos, from:old, to, why, by:me().name, at:now()});
+    log(b, `TEF Admin เปลี่ยนตัวฉุกเฉิน ${pos}: ${old} → ${to} (${why})`);
+    const ev = eventName(b);
+    sendMail({to:[ownerOf(b)].filter(Boolean), cc:holders('reviewer').concat(needApprovers(b).flatMap(holders), holders('admin')), book:b.id,
+      subject:`[เปลี่ยนตัวกรรมการ] ${ev}`,
+      body:`TEF Admin เปลี่ยนตัว${pos}ของ ${ev}\nจาก ${old} เป็น ${to}\nเหตุผล: ${why}\n\n${link(b)}`});
+    save(); renderAll();
+  };
+  dlg.showModal();
 }
 /* ลบคู่มือถาวร สำหรับเล่มร่างค้างหรือเล่มที่สร้างผิด */
 function dlgBookDel(b){
@@ -2656,12 +2853,13 @@ function approvalSign(){
 /* announced: report forms to the three officials and the results (Excel) request to the organizer */
 function publish(b){
   const ev = eventName(b), due = reportDue(b), owner = ownerOf(b);
-  b.status = 'published'; b.publishedAt = now(); b.reports = {};
-  log(b, 'TEF Admin เปิดระบบรับสมัคร ระบบส่งแบบฟอร์มรายงานให้เจ้าหน้าที่ และแจ้งคุณหยกให้ประกาศ');
+  b.status = 'announced'; b.publishedAt = b.announcedAt = now(); b.reports = {};
+  log(b, `${me().name} ประกาศถึงสมาชิกและเปิดรับสมัคร ระบบส่งแบบฟอร์มรายงานให้เจ้าหน้าที่`);
   REPORTERS.forEach(rp => sendReport(b, rp, due));
-  sendMail({to:holders('announcer'), cc:holders('admin'), attach:[pdfName(b), b.schedFile && b.schedFile.name].filter(Boolean), book:b.id,
-    subject:`[ประกาศทาง Facebook] ${ev}`,
-    body:`TEF Admin เปิดระบบรับสมัครของ ${ev} แล้ว กรุณาประกาศคู่มือทาง Facebook ของสมาคม แล้วกด “ยืนยันว่าประกาศทาง Facebook แล้ว” ในระบบ\n\n${link(b)}`});
+  sendMail({to:[owner].filter(Boolean), cc:holders('admin').concat(holders('reviewer'), holders('announcer')), book:b.id,
+    attach:[pdfName(b), b.schedFile && b.schedFile.name].filter(Boolean),
+    subject:`[ประกาศแล้ว · เปิดรับสมัคร] ${ev}`,
+    body:`คู่มือ ${ev} ประกาศถึงสมาชิกแล้ว และเปิดรับสมัครนักกีฬาและจองคอก\nลิงก์สมัคร: ${entryUrl(b)}\n\n${link(b)}`});
   const scorer = regFind((b.people.scorer || [])[0]);
   b.reports.results = {sentAt:now()};
   sendMail({to:[owner], cc:[...holders('admin'), scorer ? `${scorer.name} <${scorer.email}>` : null], book:b.id,
@@ -2712,6 +2910,7 @@ function doReturn(list){
 }
 /* deadline watcher: reminder mails are sent once when a deadline passes */
 function tick(){
+  if (ENTRY_ONLY) return;
   S.books.forEach(b => {
     b.flags = b.flags || {};
     const owner = ownerOf(b), ev = eventName(b), once = (k, fn) => { if (!b.flags[k]) { b.flags[k] = now(); fn(); } };
@@ -2728,8 +2927,8 @@ function tick(){
 /* ---------- handbook page: status bar and workflow panel ---------- */
 function renderStatus(){
   const b = D(), st = b.status, u = me(); if (!b.id || !u) return;
-  const steps = ['ผู้จัดกรอก','ตรวจทาน','อนุมัติ','ส่งเรื่อง','เปิดรับสมัคร','ประกาศ'];
-  const idx = {draft:0, returned:0, review:1, approval:2, approved:3, ready:4, published:5, announced:6}[st];
+  const steps = ['ผู้จัดกรอก','ตรวจทาน','อนุมัติ','ส่งเรื่องประกาศ','ประกาศถึงสมาชิกพร้อมเปิดรับสมัคร'];
+  const idx = {draft:0, returned:0, review:1, approval:2, approved:3, ready:4, published:5, announced:5, emergency:5, emer_check:5}[st];
   const track = steps.map((s, i) => {
     let c = i < idx ? 'done' : i === idx ? 'cur' : '', label = s;
     if (i === 0 && st === 'returned') { c = 'ret'; label = 'ส่งกลับแก้ไข'; }
@@ -2743,14 +2942,65 @@ function renderStatus(){
   if (st === 'draft' || st === 'returned') acts = mine ? btn('submit', st === 'returned' ? 'ส่งฉบับแก้ไข' : 'ส่งให้ TEF ตรวจ') : wait(w);
   else if (st === 'review') acts = mine ? back + btn('fwd-approve', b.pony ? 'ตรวจทานแล้ว ส่งพลตรี สมพงษ์และคุณวีระพงค์' : 'ตรวจทานแล้ว ส่งพลตรี สมพงษ์อนุมัติ') : wait(w);
   else if (st === 'approval') acts = mine ? back + ((b.pplOk || {})[u.role] ? btn('approve', 'อนุมัติเล่ม') : btn('ppl-ok', 'อนุมัติรายชื่อกรรมการ')) : wait(w);
-  else if (st === 'approved') acts = mine ? back + btn('to-admin', 'ส่งเรื่องให้ TEF Admin เปิดระบบ') : wait(w);
-  else if (st === 'ready') acts = mine ? btn('publish', 'เปิดระบบรับสมัครนักกีฬา') : wait(w);
-  else if (st === 'published') acts = mine ? btn('fb-done', 'ยืนยันว่าประกาศทาง Facebook แล้ว') : wait(w);
-  else acts = `<span class="wait">ประกาศทาง Facebook แล้วเมื่อ ${fmtTs(b.announcedAt)}</span>`;
+  else if (st === 'approved') acts = mine ? back + btn('to-admin', 'ส่งเรื่องประกาศ') : wait(w);
+  else if (st === 'ready') acts = mine ? btn('publish', 'ประกาศถึงสมาชิกและเปิดรับสมัคร') : wait(w);
+  else acts = emerActs(b, u, mine, w) || `<span class="wait">ประกาศและเปิดรับสมัครแล้วเมื่อ ${fmtTs(b.announcedAt || b.publishedAt)}</span>`;
   acts += del;
-  document.getElementById('status').innerHTML = `<div class="track">${track}</div><div class="acts"><span class="ver">Dressage · v${td(b.ver)}</span>${acts}</div>`;
+  document.getElementById('status').innerHTML = `<div class="track">${track}</div><div class="acts"><span class="ver">Dressage · v${td(b.ver)}</span>${acts}</div>${emerBanner(b)}`;
   markNotes();
   renderFlow();
+}
+/* แก้ไขฉุกเฉินหลังประกาศ: ผู้จัดยื่นคำร้อง → เลขานุการฝ่ายหรือ TEF Admin อนุมัติคำร้อง → ผู้จัดแก้
+   → เลขานุการฝ่าย Final → TEF Admin อัปเดตไฟล์ในลิงก์ */
+function emerActs(b, u, mine, w){
+  const btn = (a, t, k = 'primary') => `<button type="button" class="btn ${k}" data-act="${a}">${t}</button>`;
+  const wait = t => `<span class="wait">${t}</span>`;
+  const e = b.emer || {}, st = b.status, isOwner = u.role === 'organizer' && b.owner === u.id;
+  if (st === 'emergency') return isOwner ? btn('emer-submit', 'ส่งฉบับแก้ไขฉุกเฉินให้ตรวจ') : wait('ผู้จัดกำลังแก้ไขฉุกเฉิน');
+  if (st === 'emer_check') return u.role === 'reviewer'
+    ? btn('emer-back', 'ส่งกลับให้แก้อีกครั้ง', '') + btn('emer-final', 'Final approve ฉบับแก้ไข')
+    : wait('รอเลขานุการฝ่าย Final ฉบับแก้ไขฉุกเฉิน');
+  if (!['published', 'announced'].includes(st)) return '';
+  const out = [];
+  if (e.state === 'req') {
+    if (['reviewer', 'admin'].includes(u.role)) out.push(btn('emer-no', 'ไม่อนุมัติคำร้อง', ''), btn('emer-ok', 'อนุมัติคำร้องแก้ไขฉุกเฉิน'));
+    else out.push(wait('คำร้องแก้ไขฉุกเฉินรอเลขานุการฝ่ายหรือ TEF Admin อนุมัติ'));
+  } else if (isOwner && emerOpen(b)) out.push(btn('emer-req', 'ขอแก้ไขข้อมูลฉุกเฉิน', 'warn'));
+  if (e.needsLink && u.role === 'admin') out.push(btn('emer-linked', 'อัปเดตไฟล์ในลิงก์แล้ว'));
+  else if (e.needsLink) out.push(wait('รอ TEF Admin อัปเดตไฟล์ในลิงก์'));
+  if (!out.length) return '';
+  return wait(`ประกาศแล้วเมื่อ ${fmtTs(b.announcedAt || b.publishedAt)} · v${td(b.ver)}`) + out.join('');
+}
+function emerBanner(b){
+  const e = b.emer || {};
+  if (b.status === 'emergency') return `<div class="banner warn"><b>อยู่ระหว่างแก้ไขฉุกเฉิน</b>เหตุผล: ${esc(e.reason || '')} · อนุมัติคำร้องโดย ${esc(e.okBy || '')} · แก้แล้วกด “ส่งฉบับแก้ไขฉุกเฉินให้ตรวจ”</div>`;
+  if (b.status === 'emer_check') return `<div class="banner warn"><b>ฉบับแก้ไขฉุกเฉินรอ Final</b>เหตุผล: ${esc(e.reason || '')}</div>`;
+  if (e.state === 'req') return `<div class="banner warn"><b>มีคำร้องขอแก้ไขฉุกเฉิน</b>${esc(e.reason || '')} · โดย ${esc(e.by || '')} ${fmtTs(e.at)}</div>`;
+  if (e.needsLink) return `<div class="banner ok"><b>แก้ไขฉุกเฉินเสร็จแล้ว v${td(b.ver)}</b>รอ TEF Admin อัปเดตไฟล์คู่มือในลิงก์เอกสารประกอบ</div>`;
+  return '';
+}
+function dlgEmerReq(b){
+  const f = document.getElementById('dlg-form'), st = startMs(b);
+  f.innerHTML = `<h3>ขอแก้ไขข้อมูลฉุกเฉิน</h3>
+    <p class="hint" style="margin:0">คู่มือนี้ประกาศแล้ว การแก้ต้องผ่านเลขานุการฝ่ายหรือ TEF Admin อนุมัติคำร้องก่อน แก้เสร็จแล้วเลขานุการฝ่าย Final อีกครั้ง
+      ${st ? `ยื่นได้ถึง ${fmtTs(st - DAY)} (24 ชั่วโมงก่อนวันแข่ง)` : ''}</p>
+    <label class="bid-l">ต้องแก้อะไร เพราะอะไร<textarea class="inp" name="why" rows="3" placeholder="เช่น เปลี่ยนเวลาเริ่มแข่งวันที่สอง เพราะสนามมีเหตุขัดข้อง"></textarea></label>
+    <p class="late" id="q-err" hidden>ใส่รายละเอียดก่อน</p>
+    <div class="dlg-acts"><button type="button" class="btn" id="q-cancel">ยกเลิก</button><button type="submit" class="btn primary">ยื่นคำร้อง</button></div>`;
+  document.getElementById('q-cancel').onclick = () => dlg.close();
+  f.onsubmit = e => {
+    e.preventDefault();
+    const why = f.why.value.trim();
+    if (!why) { document.getElementById('q-err').hidden = false; return; }
+    dlg.close();
+    const u = me(), ev = eventName(b);
+    b.emer = {state:'req', reason:why, by:u.name, at:now()};
+    log(b, 'ผู้จัดยื่นคำร้องแก้ไขฉุกเฉิน: ' + why);
+    sendMail({to:holders('reviewer').concat(holders('admin')), book:b.id, subject:`[คำร้องแก้ไขฉุกเฉิน] ${ev}`,
+      body:`${u.name} ขอแก้ไขคู่มือ ${ev} ที่ประกาศแล้ว\nเหตุผล: ${why}\n\nเลขานุการฝ่ายหรือ TEF Admin อนุมัติคำร้องได้ที่หน้าคู่มือ\n\n${link(b)}`});
+    save(); renderAll();
+  };
+  dlg.showModal();
 }
 function pplPanel(b, u){
   /* ผู้จัดเห็นรายชื่อในฟอร์มอยู่แล้ว การ์ดนี้จึงขึ้นเมื่อเล่มเข้าสู่การตรวจแล้วเท่านั้น */
@@ -2760,24 +3010,44 @@ function pplPanel(b, u){
   const names = r => (b.people[r] || []).filter(n => n && n.trim());
   const okd = needApprovers(b).filter(r => (b.pplOk || {})[r]);
   const isApprover = needApprovers(b).includes(u.role);
-  /* ผู้อนุมัติตัดชื่อที่ไม่เหมาะสมออกได้ระหว่างพิจารณา ชื่อที่ตัดจะหายจากเล่มด้วย */
-  const canCut = needApprovers(b).includes(u.role) && b.status === 'approval';
+  /* ผู้อนุมัติตรวจทีละชื่อ: ผ่าน / ไม่ผ่านพร้อมเหตุผล (กลายเป็นคอมเมนต์ถึงผู้จัด) / ตัดออก
+     TEF Admin เปลี่ยนตัวฉุกเฉินได้ทุกเวลาทุกรายการ เช่น ประกาศแล้วแต่กรรมการมาไม่ได้ */
+  const canRev = isApprover && b.status === 'approval';
+  const canEmer = u.role === 'admin' && !['draft', 'returned'].includes(b.status);
+  const rev = b.pplRev || {};
+  const mark = (r, n) => Object.entries(rev).filter(([k]) => k.startsWith(r + '|' + n + '|')).map(([k, v]) => v);
   const list = rows.map(x => {
     const nm = names(x.r);
     const cell = nm.length
-      ? nm.map((n, k) => `<span class="ppl-n">${esc(n)}${canCut ? ` <button type="button" class="rm" data-do="ppl-cut" data-arg="${x.r}:${k}" title="ลบชื่อนี้ออกจากเล่ม" aria-label="ลบ ${esc(n)}">×</button>` : ''}</span>`).join('<br>')
+      ? nm.map((n, k) => {
+          const ms = mark(x.r, n), mine = ms.find(m => m.role === u.role);
+          const tags = ms.map(m => m.st === 'ok'
+            ? `<span class="pr ok" title="${esc(roleName(m.role, b))} ${fmtTs(m.at)}">✓ ${esc(roleName(m.role, b))}</span>`
+            : `<span class="pr no" title="${esc(m.note || '')}">✗ ${esc(roleName(m.role, b))}: ${esc(m.note || '')}</span>`).join('');
+          const btns = canRev
+            ? `<button type="button" class="pb ok${mine && mine.st === 'ok' ? ' on' : ''}" data-do="ppl-mark" data-arg="${x.r}|${k}|ok" title="ผ่าน">✓</button>`
+              + `<button type="button" class="pb no${mine && mine.st === 'no' ? ' on' : ''}" data-do="ppl-mark" data-arg="${x.r}|${k}|no" title="ไม่ผ่าน ส่งคอมเมนต์ให้ผู้จัดแก้">✗</button>`
+              + `<button type="button" class="rm" data-do="ppl-cut" data-arg="${x.r}:${k}" title="ลบชื่อนี้ออกจากเล่ม" aria-label="ลบ ${esc(n)}">×</button>`
+            : '';
+          const emer = canEmer ? `<button type="button" class="add warn" data-do="ppl-emer" data-arg="${x.r}|${k}">เปลี่ยนตัวฉุกเฉิน</button>` : '';
+          return `<div class="ppl-row"><span class="ppl-n">${esc(n)}</span>${btns}${emer}${tags}</div>`;
+        }).join('')
       : '<span class="late">ยังไม่กรอก</span>';
     return `<tr><td>${esc(x.d ? x.d.replace(/\t+/g, ' — ') : x.l)}</td><td>${cell}</td></tr>`;
   }).join('');
+  const noMine = isApprover && Object.values(rev).some(m => m.role === u.role && m.st === 'no');
   const state = okd.length ? okd.map(r => `<span class="okc">✓ ${esc(roleName(r, b))} อนุมัติรายชื่อแล้ว ${fmtTs(b.pplOk[r])}</span>`).join(' · ')
     : '<span class="muted">ยังไม่มีใครอนุมัติรายชื่อ</span>';
   const acts = isApprover && b.status === 'approval' && !(b.pplOk || {})[u.role]
-    ? `<div class="row-acts" style="margin-top:8px"><button type="button" class="btn primary" data-do="ppl-ok">อนุมัติรายชื่อกรรมการ</button><button type="button" class="btn" data-do="ppl-back">ไม่ผ่าน ส่งกลับให้แก้รายชื่อ</button></div>` : '';
+    ? `<div class="row-acts" style="margin-top:8px">${noMine
+        ? '<span class="late">มีชื่อที่ท่านกดไม่ผ่าน อนุมัติรายชื่อไม่ได้ ให้กดส่งกลับให้ผู้จัดแก้</span>'
+        : '<button type="button" class="btn primary" data-do="ppl-ok">อนุมัติรายชื่อกรรมการ</button>'}<button type="button" class="btn" data-do="ppl-back">ไม่ผ่าน ส่งกลับให้แก้รายชื่อ</button></div>` : '';
+  const emerLog = (b.pplEmer || []).length ? `<details class="more" style="margin-top:8px"><summary>ประวัติเปลี่ยนตัวฉุกเฉิน (${td(b.pplEmer.length)})</summary><ul class="hist">${b.pplEmer.slice().reverse().map(e => `<li>${esc(e.from)} → <b>${esc(e.to)}</b> · ${esc(e.why)} <time>${esc(e.by)} · ${fmtTs(e.at)}</time></li>`).join('')}</ul></details>` : '';
   const sigBtn = isApprover && ['approval', 'approved', 'published', 'announced'].includes(b.status)
     ? `<div class="row-acts" style="margin-top:8px"><button type="button" class="btn" data-do="sig-up">${(b.sigImg || {})[u.role] ? 'เปลี่ยนไฟล์ลายเซ็นของฉัน' : 'แนบไฟล์ลายเซ็นของฉัน (รูปภาพ)'}</button>${(b.sigImg || {})[u.role] ? '<span class="okc">แนบลายเซ็นแล้ว ขึ้นในช่องเซ็นหน้า GENERAL CONDITIONS</span>' : '<span class="hint">ลายเซ็นจะไปอยู่ในช่องว่างเหนือชื่อท่านในเล่ม</span>'}</div>` : '';
   return `<div class="panel"><div class="head-row"><div><div class="eyebrow">รายชื่อคนทำงานในเล่มนี้</div><h3 style="margin:2px 0 0">กรรมการและเจ้าหน้าที่</h3></div><span>${state}</span></div>
     <div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>ตำแหน่ง</th><th>ชื่อ</th></tr></thead><tbody>${list}</tbody></table></div>
-    <p class="hint" style="margin:8px 0 0">ผู้อนุมัติตรวจรายชื่อชุดนี้ก่อน ถ้าไม่ผ่านให้กดส่งกลับพร้อมคอมเมนต์ว่าต้องแก้ใคร</p>${acts}${sigBtn}</div>`;
+    <p class="hint" style="margin:8px 0 0">ผู้อนุมัติกด ✓ ผ่าน หรือ ✗ ไม่ผ่านทีละชื่อ ชื่อที่ไม่ผ่านจะเป็นคอมเมนต์ถึงผู้จัดให้แก้ · TEF Admin เปลี่ยนตัวฉุกเฉินได้ทุกเวลา</p>${acts}${emerLog}${sigBtn}</div>`;
 }
 function renderFlow(){
   const b = D(), u = me(), out = [];
@@ -2857,6 +3127,9 @@ function packageIssues(b){
   if (!b.schedFile) out.push('ยังไม่ได้อัปโหลดไฟล์ตารางการแข่งขัน');
   if (!cl.length) out.push('ยังไม่มีรายการคลาสในใบสมัคร');
   cl.forEach((c, i) => { if (!c.date || !c.level || !String(c.test || '').trim() || numOf(c.fee) === null) out.push(`คลาสแถวที่ ${td(i + 1)} กรอกไม่ครบ`); });
+  if (e.opens && e.deadline && e.opens > e.deadline) out.push('วันเปิดรับสมัครต้องไม่หลังวันปิดรับสมัคร');
+  if (numOf(e.stalls) !== null && numOf(e.stalls) > 0 && (!e.stallIn || !e.stallOut)) out.push('ระบุวันเข้า-ออกของคอกม้า');
+  if (e.stallIn && e.stallOut && e.stallIn > e.stallOut) out.push('วันเข้าคอกต้องไม่หลังวันออกคอก');
   if (!e.deadline) out.push('ยังไม่กำหนดวันปิดรับสมัคร');
   else if (s !== null && new Date(e.deadline + 'T23:59:59').getTime() >= s) out.push('วันปิดรับสมัครต้องก่อนวันแข่ง');
   return out;
@@ -2937,7 +3210,16 @@ function renderEntry(){
     ${ed && iss.length ? `<div class="flash">${iss.map(esc).join(' · ')}</div>` : ''}
     <div class="panel"><div class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
       <label>วันปิดรับสมัคร<input class="inp" type="date" data-ent="deadline" value="${esc(e.deadline)}"${dis}></label>
-      <label>ค่าสมัครเริ่มต้นต่อคลาส (บาท) ใช้กับคลาสที่เพิ่มใหม่<input class="inp" inputmode="numeric" data-ent="fee" value="${esc(e.fee)}"${dis}></label></div></div>
+      <label>ค่าสมัครเริ่มต้นต่อคลาส (บาท) ใช้กับคลาสที่เพิ่มใหม่<input class="inp" inputmode="numeric" data-ent="fee" value="${esc(e.fee)}"${dis}></label>
+      <label>วันเปิดรับสมัคร (ว่าง = เปิดทันทีที่ประกาศคู่มือ)<input class="inp" type="date" data-ent="opens" value="${esc(e.opens || '')}"${dis}></label><span></span></div></div>
+    <div class="panel"><h3 style="margin:0 0 4px">คอกม้า</h3>
+      <p class="hint" style="margin:0 0 10px">กำหนดจำนวนคอกที่รับได้ และช่วงวันที่เข้า-ออกคอก เว็บรับสมัครจะไม่ให้จองเกินจำนวนหรือนอกช่วงวัน ราคาคอกดึงจากคู่มือ</p>
+      <div class="form-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <label>จำนวนคอกที่รับได้ (คอก)<input class="inp" inputmode="numeric" data-ent="stalls" value="${esc(e.stalls || '')}"${dis}></label>
+        <label>เข้าคอกได้ตั้งแต่<input class="inp" type="date" data-ent="stallIn" value="${esc(e.stallIn || '')}"${dis}></label>
+        <label>ออกคอกได้ถึง<input class="inp" type="date" data-ent="stallOut" value="${esc(e.stallOut || '')}"${dis}></label></div>
+      <p class="hint" style="margin:8px 0 0">${e.stallIn && e.stallOut && e.stallIn <= e.stallOut ? `ม้าอยู่คอกได้สูงสุด ${td(Math.round((Date.parse(e.stallOut) - Date.parse(e.stallIn)) / DAY) + 1)} วัน (${td(fmtDate(e.stallIn))} – ${td(fmtDate(e.stallOut))})` : 'ยังไม่ได้กำหนดช่วงวันเข้า-ออก (ถ้าไม่กำหนด ระบบใช้ 1 วันก่อนแข่งถึงวันสุดท้ายของการแข่งขัน)'}</p></div>
+    ${docsPanel(b)}
     <div class="panel"><div class="head-row"><h3 style="margin:0">รายการคลาส (${td(cc.length)}) · รวมค่าสมัครทุกคลาส ${td(fmtMoney(sumFee))} บาท/คน</h3>
       ${ed ? `<div class="row-acts">${cc.length ? '' : `<button type="button" class="btn" data-cl="tpl"${days.length ? '' : ' disabled title="กรอกวันแข่งในคู่มือก่อน"'}>เริ่มจากแม่แบบ (5 ระดับ × วันแข่ง)</button>`}<button type="button" class="add" data-cl="add">+ เพิ่มคลาส</button></div>` : ''}</div>
       <p class="hint" style="margin:6px 0 10px">รหัสคลาสระบบใส่ให้ตามลำดับวันของแต่ละระดับ ให้ตรงกับรหัสในไฟล์ตารางการแข่งขัน · Test เลือกจากคลัง Test Dressage หรือพิมพ์เอง</p>
@@ -3125,6 +3407,20 @@ function uploadSched(file){
 const tabEl = id => document.getElementById(id);
 tabEl('tab-entry').addEventListener('change', e => {
   const t = e.target, b = D(); if (!editable()) return;
+  if (t.dataset.docs) {
+    const u0 = me(), val = t.value.trim();
+    if (!u0 || u0.role !== 'admin') return;
+    if (val && !driveOk(val)) { flash('ใส่ลิงก์ Google Drive (https://drive.google.com/…)'); t.value = (b.docs && b.docs.folder) || ''; return; }
+    (b.docs = b.docs || {}).folder = val; log(b, val ? 'TEF Admin ใส่ลิงก์โฟลเดอร์เอกสารประกอบ' : 'TEF Admin ลบลิงก์โฟลเดอร์เอกสารประกอบ'); save(); renderAll(); return;
+  }
+  if (t.dataset.vet) {
+    const u0 = me(), val = t.value.trim();
+    if (!u0 || u0.role !== 'admin' || !ONLINE) return;
+    if (val && !driveOk(val) && !/^https:\/\//.test(val)) { flash('ใส่ลิงก์ที่ขึ้นต้นด้วย https://'); return; }
+    VET_REQ = Object.assign({}, VET_REQ, {url:val});
+    sb.from('app_docs').update({data:VET_REQ}).eq('key', 'vet_req').then(r => { if (r.error) flash('บันทึกไม่สำเร็จ: ' + r.error.message); else { flash('บันทึกลิงก์ข้อกำหนดสัตวแพทย์แล้ว'); renderAll(); } });
+    return;
+  }
   if (t.dataset.ent) entryCfg(b)[t.dataset.ent] = t.value.trim();
   else if (t.dataset.ci) {
     const c = classList(b)[Number(t.dataset.ci)]; if (!c) return;
@@ -3243,10 +3539,11 @@ function apTotals(b, ap){
   return {perRider, entries, stable, tack, classFee, stableFee, total:classFee + stableFee + tack,
     pairs:rows.length, riders:new Set(rows.filter(r => riderKey(r)).map(riderKey)).size, horses:apHorses(ap).length};
 }
-const entryOpen = b => { const d = entryCfg(b).deadline; return !d || now() <= new Date(d + 'T23:59:59').getTime(); };
+const entryNotYet = b => { const o = entryCfg(b).opens; return !!o && now() < new Date(o + 'T00:00:00').getTime(); };
+const entryOpen = b => { const d = entryCfg(b).deadline; return !entryNotYet(b) && (!d || now() <= new Date(d + 'T23:59:59').getTime()); };
 const baht = n => td(fmtMoney(String(n))) + ' บาท';
-function applyUrl(b){ return `${location.href.split('#')[0]}#apply-${b.id}`; }
-const arrival = b => { const days = eventDays(b); return days.length ? {in:isoD(new Date(Date.parse(days[0] + 'T00:00:00') - DAY)), out:days[days.length - 1]} : {in:'', out:''}; };
+function applyUrl(b){ return ONLINE ? entryUrl(b) : `${location.href.split('#')[0]}#apply-${b.id}`; }
+const arrival = b => { const e = entryCfg(b); if (e.stallIn && e.stallOut) return {in:e.stallIn, out:e.stallOut}; const days = eventDays(b); return days.length ? {in:isoD(new Date(Date.parse(days[0] + 'T00:00:00') - DAY)), out:days[days.length - 1]} : {in:'', out:''}; };
 
 function gridRow(b, ap, r, i, cls, open){
   const dis = open ? '' : ' disabled', prev = ap.riders[i - 1];
@@ -3275,7 +3572,7 @@ function stableHtml(b, ap, t, open){
         <td><input class="inp" type="date" data-st="${n}" data-sk="in" value="${esc(x.s.in || '')}"${d2}></td><td><input class="inp" type="date" data-st="${n}" data-sk="out" value="${esc(x.s.out || '')}"${d2}></td>
         <td><input class="inp" data-st="${n}" data-sk="chip" value="${esc(x.s.chip || '')}"${d2}></td><td class="num">${x.days ? td(x.days) : '—'}</td><td class="num">${x.cost ? td(fmtMoney(String(x.cost))) : '—'}</td></tr>`;
     }).join('')}</tbody></table></div>
-    <p class="hint" style="margin:8px 0 0">ค่าคอกถาวร ${v.fee_perm ? baht(numOf(v.fee_perm)) : '—'}/วัน · ชั่วคราว ${v.fee_temp ? baht(numOf(v.fee_temp)) : '—'}/วัน${v.booking_deadline ? ` · จองภายใน ${td(fmtDT(v.booking_deadline))}` : ''}</p>`;
+    <p class="hint" style="margin:8px 0 0">${(() => { const w = entryCfg(b), cap = numOf(w.stalls); return `${cap ? `คอกที่รับได้ ${td(cap)} คอก (เหลือ ${td(Math.max(0, cap - (b.stallsBooked || 0)))}) · ` : ''}${w.stallIn && w.stallOut ? `เข้าได้ ${td(fmtDate(w.stallIn))} ออกได้ถึง ${td(fmtDate(w.stallOut))} · ` : ''}`; })()}ค่าคอกถาวร ${v.fee_perm ? baht(numOf(v.fee_perm)) : '—'}/วัน · ชั่วคราว ${v.fee_temp ? baht(numOf(v.fee_temp)) : '—'}/วัน${v.booking_deadline ? ` · จองภายใน ${td(fmtDT(v.booking_deadline))}` : ''}</p>`;
 }
 function barHtml(t, open){
   return `<span><b>นักกีฬา ${td(t.riders)} คน · ม้า ${td(t.horses)} ตัว · ${td(t.pairs)} คู่ · สมัคร ${td(t.entries)} คลาส</b><br><span class="hint">ค่าสมัคร ${baht(t.classFee)} · ค่าคอก ${baht(t.stableFee)} · ห้องเก็บอุปกรณ์ ${baht(t.tack)}</span></span>
@@ -3283,14 +3580,14 @@ function barHtml(t, open){
 }
 function renderApply(focus){
   const el = document.getElementById('apply'), b = applyBook();
-  if (!b) { el.innerHTML = '<div class="panel empty">ไม่พบรายการแข่งขันนี้</div>'; return; }
+  if (!b) { el.innerHTML = `<div class="panel empty">${ENTRY_ONLY ? (S.entryErr ? esc(S.entryErr) : 'กำลังโหลดข้อมูลรายการ…') : 'ไม่พบรายการแข่งขันนี้'}</div>`; return; }
   const v = b.values, cls = coded(b), e = entryCfg(b), open = entryOpen(b), dates = v.event_dates && v.event_dates.from ? td(fmtRange(v.event_dates)) : '—';
   const head = `<div><div class="eyebrow">ใบสมัครเข้าร่วมการแข่งขันออนไลน์ · Dressage</div><h1>${esc(eventName(b))}</h1>
     <p class="lead">${dates} · ${esc(v.venue || '—')}${e.deadline ? ` · ปิดรับสมัคร ${td(fmtDate(e.deadline))}` : ''}</p></div>
-    ${b.status !== 'published' ? '<div class="banner warn"><b>ต้นแบบ: คู่มือรายการนี้ยังไม่ประกาศ</b>ระบบจริงเปิดรับสมัครหลังคุณหยกประกาศแล้วเท่านั้น หน้านี้เปิดให้ลองกรอกได้</div>' : ''}`;
+    ${!['published', 'announced', 'emergency', 'emer_check'].includes(b.status) ? '<div class="banner warn"><b>ต้นแบบ: คู่มือรายการนี้ยังไม่ประกาศ</b>ระบบจริงเปิดรับสมัครหลังคุณหยกประกาศแล้วเท่านั้น หน้านี้เปิดให้ลองกรอกได้</div>' : ''}`;
   if (S.apDone && S.apDone.book === b.id) {
     el.innerHTML = `${head}<div class="panel" style="text-align:center"><h2>ส่งใบสมัครแล้ว</h2><p class="lead" style="margin:0 auto">เลขที่ใบสมัคร <b>${esc(S.apDone.no)}</b> · ${td(S.apDone.pairs || 0)} คู่ · ยอดชำระ <b>${baht(S.apDone.total)}</b></p>
-      <p class="hint">ระบบส่งอีเมลยืนยันถึงผู้ติดต่อแล้ว ผู้จัดการแข่งขันและ TEF เห็นใบสมัครนี้ในระบบ</p>
+      <p class="hint">${ONLINE ? 'จดเลขที่ใบสมัครไว้ใช้อ้างอิงตอนโอนเงินและติดต่อผู้จัด ผู้จัดการแข่งขันและ TEF เห็นใบสมัครนี้ในระบบแล้ว' : 'ระบบส่งอีเมลยืนยันถึงผู้ติดต่อแล้ว ผู้จัดการแข่งขันและ TEF เห็นใบสมัครนี้ในระบบ'}</p>
       <div class="row-acts" style="justify-content:center"><button type="button" class="btn primary" data-do="ap-new">สมัครเพิ่มอีกชุด</button><button type="button" class="btn" data-do="ap-back">ออกจากหน้าใบสมัคร</button></div></div>`;
     return;
   }
@@ -3301,7 +3598,7 @@ function renderApply(focus){
   cls.forEach(c => { const last = days[days.length - 1]; if (last && last.d === c.date) last.n++; else days.push({d:c.date, n:1}); });
   const short = c => { const l = lv(c.level); return l ? (l.n === 5 ? 'Adv/PSG' : l.en.slice(0, l.n === 1 ? 6 : 10)) : ''; };
   el.innerHTML = `${head}
-    ${open ? '' : `<div class="flash">ปิดรับสมัครแล้วเมื่อ ${td(fmtDate(e.deadline))}</div>`}
+    ${open ? '' : `<div class="flash">${entryNotYet(b) ? `ยังไม่เปิดรับสมัคร เปิดวันที่ ${td(fmtDate(e.opens))}` : `ปิดรับสมัครแล้วเมื่อ ${td(fmtDate(e.deadline))}`}</div>`}
     ${S.apErr && S.apErr.length ? `<div class="flash" id="ap-err"><b>ยังส่งไม่ได้ (${td(S.apErr.length)} จุด)</b><br>${S.apErr.slice(0, 12).map(esc).join('<br>')}${S.apErr.length > 12 ? '<br>…' : ''}</div>` : ''}
     <div class="panel"><h3>ชมรม / สโมสร และผู้ติดต่อ</h3><div class="ap-grid" style="margin-top:10px">
       <label>ชมรม/สโมสร (Club)${inp('data-ap="club" list="clubs" placeholder="พิมพ์ชื่อสโมสร แล้วเลือกจากรายการ"', ap.club)}</label><label>ผู้ติดต่อ (Contact person)${inp('data-ap="contact"', ap.contact)}</label>
@@ -3378,7 +3675,8 @@ function apPasteDialog(){
   };
   dlg.showModal();
 }
-function apSubmit(){
+async function apSubmit(){
+  if (S.apBusy) return;
   const b = applyBook(), ap = apDraft(b), t = apTotals(b, ap), errs = [], bad = [];
   if (!entryOpen(b)) errs.push('ปิดรับสมัครแล้ว');
   if (!ap.club.trim()) errs.push('กรอกชื่อชมรม/สโมสร');
@@ -3394,7 +3692,14 @@ function apSubmit(){
     if (!r.horse.trim()) miss('horse', 'ชื่อม้า');
     if (!Object.values(r.cls).some(Boolean)) { errs.push(`${n} เลือกคลาสอย่างน้อย 1 คลาส`); }
   });
-  t.stable.forEach(x => { if (x.s.on && !x.days) errs.push(`คอกม้า ${x.h.name}: ใส่วันเข้า-ออกให้ถูกต้อง`); });
+  const win = entryCfg(b);
+  t.stable.forEach(x => {
+    if (x.s.on && !x.days) errs.push(`คอกม้า ${x.h.name}: ใส่วันเข้า-ออกให้ถูกต้อง`);
+    else if (x.s.on && win.stallIn && win.stallOut && (x.s.in < win.stallIn || x.s.out > win.stallOut)) errs.push(`คอกม้า ${x.h.name}: เข้าได้ตั้งแต่ ${fmtDate(win.stallIn)} ออกได้ถึง ${fmtDate(win.stallOut)} เท่านั้น`);
+  });
+  const cap = numOf(win.stalls), left = cap === null || cap <= 0 ? null : cap - (b.stallsBooked || 0);
+  const want = t.stable.filter(x => x.s.on).length;
+  if (left !== null && want > left) errs.push(`คอกม้าเหลือ ${Math.max(0, left)} คอก แต่คุณจอง ${want} คอก`);
   S.apErr = errs;
   if (errs.length) {
     renderApply();
@@ -3402,37 +3707,58 @@ function apSubmit(){
     const e = document.getElementById('ap-err'); if (e) e.scrollIntoView({block:'center', behavior:'smooth'});
     return;
   }
-  const no = 'E' + String((b.entries || []).length + 1).padStart(3, '0'), ev = eventName(b), cls = coded(b);
-  const entry = {id:rid('e'), no, at:now(), club:ap.club.trim(), contact:ap.contact.trim(), email:ap.email.trim(), phone:ap.phone.trim(),
-    riders:rows.map(({r}) => Object.assign({}, r, {yob:yobCE(r), age:ageOf(b, r), cls:Object.keys(r.cls).filter(k => r.cls[k])})),
-    stable:t.stable.filter(x => x.s.on).map(x => ({name:x.h.name, pass:x.h.pass, chip:x.s.chip || '', type:x.s.type || 'ถาวร', in:x.s.in, out:x.s.out, days:x.days, cost:x.cost})),
-    tack:numOf(ap.tack) || 0, fees:{classes:t.classFee, stable:t.stableFee, tack:t.tack, total:t.total, entries:t.entries}, slip:ap.slip};
+  const cls = coded(b), pk = entryPayload(b, ap), entry = pk.entry;
+  if (ONLINE) {
+    S.apBusy = true; renderApply();
+    let res = null, err = null;
+    try { const r = await sb.rpc('entry_submit', {p_book:b.id, p_data:entry, p_source:'online'}); res = r.data; err = r.error; } catch (e2) { err = e2; }
+    S.apBusy = false;
+    if (err || !res || !res.ok) {
+      S.apErr = [(err && err.message) || 'ส่งใบสมัครไม่สำเร็จ ลองใหม่อีกครั้ง'];
+      renderApply(); const x = document.getElementById('ap-err'); if (x) x.scrollIntoView({block:'center', behavior:'smooth'});
+      return;
+    }
+    if (ENTRY_ONLY) { try { localStorage.removeItem('tef-entry-draft-' + ENTRY_ID); } catch (e3) { /* ignore */ } }
+    S.apDone = {book:b.id, no:res.no, total:t.total, pairs:t.pairs}; S.ap = null; S.apErr = null;
+    renderApply(); window.scrollTo({top:0, behavior:'smooth'});
+    return;
+  }
+  const no = 'E' + String((b.entries || []).length + 1).padStart(3, '0'), ev = eventName(b);
+  entry.id = rid('e'); entry.no = no;
   (b.entries = b.entries || []).push(entry);
   const lines = entry.riders.map(r => `- ${r.name} (${r.cat}) · ม้า ${r.horse}: ${r.cls.map(id => (cls.find(c => c.id === id) || {}).code).join(', ')}`).join('\n');
   const sum = `นักกีฬา ${t.riders} คน · ม้า ${t.horses} ตัว · ${t.entries} คลาส\nค่าสมัคร ${fmtMoney(String(t.classFee))} · ค่าคอก ${fmtMoney(String(t.stableFee))} · ห้องเก็บอุปกรณ์ ${fmtMoney(String(t.tack))} · รวม ${fmtMoney(String(t.total))} บาท`;
   sendMail({to:[ownerOf(b)], cc:holders('admin'), book:b.id, attach:ap.slip ? [ap.slip.name] : [], subject:`[ใบสมัครใหม่] ${ev} · ${entry.club} (${no})`,
     body:`${entry.club} ส่งใบสมัคร ${no}\nผู้ติดต่อ ${entry.contact} · ${entry.email} · ${entry.phone}\n\n${lines}\n\n${sum}\nหลักฐานการโอน: ${ap.slip ? 'แนบแล้ว' : 'ยังไม่แนบ'}`});
-  sendMail({to:[`${entry.contact} <${entry.email}>`], book:b.id, subject:`[ได้รับใบสมัคร] ${ev} · เลขที่ ${no}`,
-    body:`เรียน ${entry.contact}\n\nได้รับใบสมัครของ ${entry.club} แล้ว เลขที่ ${no}\n\n${lines}\n\n${sum}\nโอนเข้า ${b.values.bank || ''} ชื่อบัญชี ${b.values.account_name || ''} เลขที่ ${b.values.account_no || ''}\n\n${ev}`});
   log(b, `รับใบสมัครออนไลน์ ${no} จาก ${entry.club} (${t.pairs} คู่)`);
   S.apDone = {book:b.id, no, total:t.total, pairs:t.pairs}; S.ap = null; S.apErr = null;
   save(); renderApply(); window.scrollTo({top:0, behavior:'smooth'});
 }
+/* ข้อมูลใบสมัครหนึ่งชุด (ใช้ทั้งตอนสมัครออนไลน์และนำเข้าจาก Excel) ราคาคำนวณจากคู่มือเสมอ */
+function entryPayload(b, ap){
+  const t = apTotals(b, ap), rows = ap.riders.filter(r => !rowEmpty(r));
+  return {t, entry:{at:now(), club:ap.club.trim(), contact:(ap.contact || '').trim(), email:(ap.email || '').trim(), phone:(ap.phone || '').trim(),
+    riders:rows.map(r => Object.assign({}, r, {yob:yobCE(r), age:ageOf(b, r), cls:Object.keys(r.cls).filter(k => r.cls[k])})),
+    stable:t.stable.filter(x => x.s.on).map(x => ({name:x.h.name, pass:x.h.pass, chip:x.s.chip || '', type:x.s.type || 'ถาวร', in:x.s.in, out:x.s.out, days:x.days, cost:x.cost})),
+    tack:numOf(ap.tack) || 0, fees:{classes:t.classFee, stable:t.stableFee, tack:t.tack, total:t.total, entries:t.entries}, slip:ap.slip || null}};
+}
 /* organizer / TEF side, on tab 3 */
 function entriesPanel(b){
-  const es = b.entries || [], cls = coded(b), count = {};
+  const es = entriesOf(b), cls = coded(b), count = {}, u = me(), canDel = u && (u.role === 'admin' || (u.role === 'organizer' && b.owner === u.id));
+  const live = ['published', 'announced', 'emergency', 'emer_check'].includes(b.status), canImp = live && ONLINE && u && (['admin', 'reviewer'].includes(u.role) || (u.role === 'organizer' && b.owner === u.id));
   es.forEach(x => x.riders.forEach(r => r.cls.forEach(id => { count[id] = (count[id] || 0) + 1; })));
-  const sum = k => es.reduce((a, x) => a + (x.fees[k] || 0), 0);
-  const rows = es.map(x => `<tr><td class="code">${esc(x.no)}</td><td>${esc(x.club)}<br><small class="muted">${esc(x.contact)} · ${esc(x.email)}</small></td><td>${td(x.riders.length)}</td><td>${td(x.fees.entries)}</td><td>${td(fmtMoney(String(x.fees.classes)))}</td><td>${td(fmtMoney(String(x.fees.stable + x.fees.tack)))}</td><td><b>${td(fmtMoney(String(x.fees.total)))}</b></td><td>${x.slip ? (x.slip.data ? `<a href="${x.slip.data}" download="${esc(x.slip.name)}">ดูสลิป</a>` : esc(x.slip.name)) : '<span class="muted">ยังไม่แนบ</span>'}</td><td>${fmtTs(x.at)}</td></tr>`).join('');
-  return `<div class="panel"><div class="head-row"><h3 style="margin:0">ใบสมัครออนไลน์ (${td(es.length)})</h3>
-      <div class="row-acts"><button type="button" class="btn" data-do="ap-open">เปิดหน้าใบสมัคร</button>${es.length ? '<button type="button" class="btn primary" data-do="entries-xlsx" id="ex-btn">ดาวน์โหลดใบสมัครทั้งหมด (Excel)</button>' : ''}</div></div>
-    <p class="hint" style="margin:6px 0 10px">ลิงก์สำหรับสโมสร (ไม่ต้องล็อกอิน) ส่งให้หลังประกาศคู่มือ: <input class="inp" readonly value="${esc(applyUrl(b))}" style="margin-top:4px" onclick="this.select()"></p>
-    ${es.length ? `<div class="tbl-wrap"><table><thead><tr><th>เลขที่</th><th>ชมรม / ผู้ติดต่อ</th><th>คู่ (คน-ม้า)</th><th>คลาส</th><th>ค่าสมัคร</th><th>ค่าคอก</th><th>รวม</th><th>สลิป</th><th>ส่งเมื่อ</th></tr></thead><tbody>${rows}
-      <tr><td colspan="3"><b>รวม</b></td><td><b>${td(sum('entries'))}</b></td><td><b>${td(fmtMoney(String(sum('classes'))))}</b></td><td><b>${td(fmtMoney(String(sum('stable') + sum('tack'))))}</b></td><td><b>${td(fmtMoney(String(sum('total'))))}</b></td><td colspan="2"></td></tr></tbody></table></div>
+  const sum = k => es.reduce((a, x) => a + ((x.fees || {})[k] || 0), 0);
+  const stallsOn = es.reduce((a, x) => a + (x.stable || []).length, 0), cap = numOf(entryCfg(b).stalls);
+  const rows = es.map(x => `<tr><td class="code">${esc(x.no)}${x.source === 'excel' ? '<br><small class="muted">Excel</small>' : ''}</td><td>${esc(x.club)}<br><small class="muted">${esc(x.contact)} · ${esc(x.email)}</small></td><td>${td(x.riders.length)}</td><td>${td(x.fees.entries)}</td><td>${td(fmtMoney(String(x.fees.classes)))}</td><td>${td(fmtMoney(String(x.fees.stable + x.fees.tack)))}</td><td><b>${td(fmtMoney(String(x.fees.total)))}</b></td><td>${x.slip ? (x.slip.data ? `<a href="${x.slip.data}" download="${esc(x.slip.name)}">ดูสลิป</a>` : esc(x.slip.name)) : '<span class="muted">ยังไม่แนบ</span>'}</td><td>${fmtTs(x.at)}</td>${canDel ? `<td><button type="button" class="add" data-do="entry-del" data-arg="${esc(x.id)}">ลบ</button></td>` : ''}</tr>`).join('');
+  return `<div class="panel"><div class="head-row"><h3 style="margin:0">ใบสมัครที่ได้รับ (${td(es.length)})${cap ? ` · คอกม้าจองแล้ว ${td(stallsOn)} / ${td(cap)}` : ''}</h3>
+      <div class="row-acts">${ONLINE ? `<a class="btn" href="${esc(entryUrl(b))}" target="_blank" rel="noopener">เปิดหน้าสมัคร ↗</a>` : '<button type="button" class="btn" data-do="ap-open">เปิดหน้าใบสมัคร</button>'}${canImp ? '<button type="button" class="btn" data-do="entries-import">นำเข้าไฟล์ Excel ที่ชมรมกรอก</button>' : ''}${es.length ? '<button type="button" class="btn primary" data-do="entries-xlsx" id="ex-btn">ดาวน์โหลดใบสมัครทั้งหมด (Excel)</button>' : ''}</div></div>
+    <p class="hint" style="margin:6px 0 10px">ข้อมูลของรายการนี้แยกจากรายการอื่น · เว็บรับสมัครและจองคอก (ไม่ต้องล็อกอิน) เปิดอัตโนมัติ${entryCfg(b).opens ? ` ตั้งแต่ ${td(fmtDate(entryCfg(b).opens))}` : ' เมื่อประกาศคู่มือ'}${entryCfg(b).deadline ? ` ถึง ${td(fmtDate(entryCfg(b).deadline))}` : ''}: <input class="inp" readonly value="${esc(applyUrl(b))}" style="margin-top:4px" onclick="this.select()"></p>
+    ${es.length ? `<div class="tbl-wrap"><table><thead><tr><th>เลขที่</th><th>ชมรม / ผู้ติดต่อ</th><th>คู่ (คน-ม้า)</th><th>คลาส</th><th>ค่าสมัคร</th><th>ค่าคอก</th><th>รวม</th><th>สลิป</th><th>ส่งเมื่อ</th>${canDel ? '<th></th>' : ''}</tr></thead><tbody>${rows}
+      <tr><td colspan="3"><b>รวม</b></td><td><b>${td(sum('entries'))}</b></td><td><b>${td(fmtMoney(String(sum('classes'))))}</b></td><td><b>${td(fmtMoney(String(sum('stable') + sum('tack'))))}</b></td><td><b>${td(fmtMoney(String(sum('total'))))}</b></td><td colspan="${canDel ? 3 : 2}"></td></tr></tbody></table></div>
       <div class="chips" style="margin-top:10px">${cls.map(c => `<span class="chip">${esc(c.code)} · ${td(count[c.id] || 0)} คู่</span>`).join('')}</div>` : '<p class="hint">ยังไม่มีใบสมัคร</p>'}</div>`;
 }
 async function entriesWorkbook(b){
-  const EX = await loadExcel(), wb = new EX.Workbook(), es = b.entries || [], cls = coded(b);
+  const EX = await loadExcel(), wb = new EX.Workbook(), es = entriesOf(b), cls = coded(b);
   const F = {name:'Sukhumvit Set', size:11}, H = {name:'Sukhumvit Set', size:11, bold:true}, fillH = {type:'pattern', pattern:'solid', fgColor:{argb:'FFDCF0EF'}};
   const sheet = (name, heads, widths) => { const ws = wb.addWorksheet(name, {views:[{state:'frozen', ySplit:1}]}); ws.columns = widths.map(w => ({width:w})); const r = ws.addRow(heads); r.eachCell(c => { c.font = H; c.fill = fillH; c.alignment = {vertical:'middle', horizontal:'center', wrapText:true}; }); r.height = 34; return ws; };
   const en = sheet('Entries', ['เลขที่', 'ชมรม/สโมสร', 'ผู้ติดต่อ', 'อีเมล', 'โทรศัพท์', 'นักกีฬา', 'TEF/FEI ID', 'ปีเกิด', 'อายุ', 'รุ่น', 'ม้า', 'Passport', 'อายุม้า', ...cls.map(c => c.code), 'จำนวนคลาส', 'ค่าสมัคร'], [8, 22, 18, 24, 14, 24, 13, 8, 6, 12, 18, 14, 7, ...cls.map(() => 8), 10, 12]);
@@ -3457,6 +3783,7 @@ async function downloadEntries(){
   } catch (err) { S.flash = {t:'สร้างไฟล์ Excel ไม่ได้ (ต้องต่ออินเทอร์เน็ต)'}; renderFlow(); }
   finally { if (btn) { btn.disabled = false; btn.textContent = 'ดาวน์โหลดใบสมัครทั้งหมด (Excel)'; } }
 }
+document.getElementById('imp-file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importEntriesExcel(f); });
 const apEl = document.getElementById('apply');
 apEl.addEventListener('input', e => { if (apSet(e.target)) { save(); apRefresh(); } });
 apEl.addEventListener('change', e => {
@@ -3497,7 +3824,85 @@ document.getElementById('slip-file').addEventListener('change', e => {
   if (f.size > MAXFILE) { done(null); return; }
   const fr = new FileReader(); fr.onload = () => done(fr.result); fr.readAsDataURL(f);
 });
-function applyRoute(){ const h = location.hash.replace('#', ''); S.applyFor = h.startsWith('apply-') ? h.slice(6) : null; if (!S.applyFor) S.apDone = null; }
+
+/* นำเข้าไฟล์ใบสมัครที่ชมรมกรอกแล้ว (ไฟล์ที่ดาวน์โหลดจากระบบนี้: แผ่น Entry + Stable) ราคาคำนวณใหม่จากคู่มือ
+   รูปแบบตาราง Excel Master ตัวจริงจะปรับตัวอ่านภายหลัง */
+async function importEntriesExcel(file){
+  const b = D(); if (!b || !ONLINE || !file) return;
+  const miss = msg => { S.flash = {t:msg}; renderAll(); flash(msg); };
+  try {
+    const EX = await loadExcel(), wb = new EX.Workbook();
+    await wb.xlsx.load(await file.arrayBuffer());
+    const en = wb.getWorksheet('Entry'), st = wb.getWorksheet('Stable');
+    if (!en) return miss('ไม่พบแผ่น Entry ในไฟล์ ต้องเป็นไฟล์ใบสมัครที่ดาวน์โหลดจากระบบนี้');
+    const txt = c => { const v = c && c.value; if (v === null || v === undefined) return ''; if (v instanceof Date) return v.toISOString().slice(0, 10); if (typeof v === 'object') return String(v.richText ? v.richText.map(x => x.text).join('') : ('result' in v ? v.result : v.text) ?? '').trim(); return String(v).trim(); };
+    const cls = coded(b), colCls = [];
+    for (let c = 11; c < 11 + 60; c++) { const code = txt(en.getCell(8, c)); if (!/^D\d+\/\d+$/.test(code)) break; const k = cls.find(x => x.code === code); colCls.push(k ? k.id : null); }
+    const ap = {club:txt(en.getCell('I2')), contact:txt(en.getCell('I3')), email:txt(en.getCell('I4')), phone:txt(en.getCell('I5')), riders:[], stable:{}, tack:'', slip:null};
+    for (let r = 11; r <= 40; r++) {
+      const row = newRider({name:txt(en.getCell(r, 2)), fid:txt(en.getCell(r, 3)), yob:txt(en.getCell(r, 4)), cat:normCat(txt(en.getCell(r, 6))), horse:txt(en.getCell(r, 8)), pass:txt(en.getCell(r, 9)), hage:txt(en.getCell(r, 10))});
+      colCls.forEach((id, i) => { if (id && Number(txt(en.getCell(r, 11 + i))) === 1) row.cls[id] = true; });
+      if (!rowEmpty(row)) ap.riders.push(row);
+    }
+    if (st) {
+      for (let r = 9; r <= 28; r++) {
+        const h = txt(st.getCell(r, 2)); if (!h) continue;
+        ap.stable[h] = {on:true, type:txt(st.getCell(r, 5)) === 'ชั่วคราว' ? 'ชั่วคราว' : 'ถาวร', in:txt(st.getCell(r, 6)), out:txt(st.getCell(r, 7)), chip:txt(st.getCell(r, 4))};
+        if (!ap.riders.some(x => x.horse.trim() === h)) ap.riders.push(newRider({horse:h, pass:txt(st.getCell(r, 3))}));
+      }
+      ap.tack = txt(st.getCell('H31'));
+      ap.club = ap.club || txt(st.getCell('G2')); ap.contact = ap.contact || txt(st.getCell('G3')); ap.email = ap.email || txt(st.getCell('G4')); ap.phone = ap.phone || txt(st.getCell('G5'));
+    }
+    if (!ap.club) return miss('ในไฟล์ยังไม่ได้ใส่ชื่อชมรม/สโมสร (ช่อง Club ด้านบน)');
+    if (!ap.riders.length) return miss('ไม่พบรายชื่อนักกีฬาในไฟล์');
+    const {t, entry} = entryPayload(b, ap);
+    const dup = entriesOf(b).find(x => x.club === entry.club && x.riders.length === entry.riders.length && x.fees && x.fees.total === t.total);
+    const ok = confirm(`นำเข้าใบสมัคร ${entry.club}\nนักกีฬา-ม้า ${t.pairs} คู่ · ${t.entries} คลาส · ม้าจองคอก ${entry.stable.length} ตัว\nยอดรวม ${fmtMoney(String(t.total))} บาท (คำนวณจากราคาในคู่มือ)${dup ? '\n\nมีใบสมัครที่เหมือนกันอยู่แล้ว (' + dup.no + ') นำเข้าซ้ำหรือไม่' : ''}`);
+    if (!ok) return;
+    const r = await sb.rpc('entry_submit', {p_book:b.id, p_data:entry, p_source:'excel'});
+    if (r.error || !r.data || !r.data.ok) return miss('นำเข้าไม่สำเร็จ: ' + ((r.error && r.error.message) || 'ไม่ทราบสาเหตุ'));
+    log(b, `นำเข้าใบสมัครจาก Excel ${r.data.no} · ${entry.club} (${t.pairs} คู่)`);
+    await reloadEntries(); save(); renderAll(); flash(`นำเข้าแล้ว เลขที่ ${r.data.no}`);
+  } catch (err) { console.error(err); miss('อ่านไฟล์ Excel ไม่ได้ (ต้องต่ออินเทอร์เน็ตและเป็นไฟล์ .xlsx)'); }
+}
+async function delEntry(id){
+  const b = D(), x = entriesOf(b).find(y => y.id === id); if (!x || !ONLINE) return;
+  if (!confirm(`ลบใบสมัคร ${x.no} · ${x.club} ?\nลบแล้วกู้คืนไม่ได้`)) return;
+  const {error} = await sb.from('entries').delete().eq('id', id);
+  if (error) { flash('ลบไม่สำเร็จ: ' + error.message); return; }
+  log(b, `ลบใบสมัคร ${x.no} · ${x.club}`);
+  await reloadEntries(); save(); renderAll();
+}
+/* เอกสารประกอบการแข่งขัน: โฟลเดอร์ Google Drive ต่อรายการ (TEF Admin เป็นผู้สร้างและใส่ลิงก์)
+   ข้อ 3 (Excel/ลิงก์สมัคร) และข้อ 4 (ข้อกำหนดสัตวแพทย์) แนบทุกรายการ */
+const driveOk = u => /^https:\/\/(drive|docs)\.google\.com\//.test(String(u || '').trim());
+function docsPanel(b){
+  const u = me(), admin = u && u.role === 'admin', d = b.docs || {}, f = b.schedFile, ev = eventName(b);
+  const live = ['published', 'announced', 'emergency', 'emer_check'].includes(b.status);
+  const row = (n, title, note, act) => `<tr><td class="code">${n}</td><td><b>${title}</b><br><small class="muted">${note}</small></td><td>${act}</td></tr>`;
+  const stale = b.emer && b.emer.needsLink;
+  return `<div class="panel"><div class="head-row"><h3 style="margin:0">เอกสารประกอบการแข่งขัน (Google Drive)</h3></div>
+    <p class="hint" style="margin:6px 0 10px">โฟลเดอร์: <b>THC dressage 2027 / ${esc(ev)}</b> · เจ้าของ phalot.k@tefthailand.com · แชร์แบบทุกคนที่มีลิงก์ดูและดาวน์โหลดได้</p>
+    ${stale ? `<div class="flash">คู่มือแก้ไขฉุกเฉินเป็น v${td(b.ver)} แล้ว ${admin ? 'บันทึก PDF ฉบับใหม่แทนไฟล์เดิมในโฟลเดอร์ แล้วกด “อัปเดตไฟล์ในลิงก์แล้ว” ที่แถบสถานะ' : 'รอ TEF Admin อัปเดตไฟล์ในลิงก์'}</div>` : ''}
+    <div class="tbl-wrap"><table><tbody>
+      ${row(1, 'คู่มือการแข่งขัน (PDF ฉบับ Clean)', `v${td(b.ver)} · ไม่มีไฮไลต์ พร้อมแจก`, '<button type="button" class="btn" data-do="book-pdf">บันทึก PDF</button>')}
+      ${row(2, 'ตารางการแข่งขัน', f ? `${esc(f.name)} · v${td(f.ver)} · ${kb(f.size)}` : '<span class="late">ยังไม่ได้อัปโหลด</span>', f && f.data ? `<a class="btn" href="${fileUrl(f)}" download="${esc(f.name)}">ดาวน์โหลด</a>` : '')}
+      ${row(3, 'ใบสมัครและจองคอก (Excel) / ลิงก์เว็บรับสมัคร', 'ราคา ชื่อรายการ และคอกม้าดึงจากคู่มือเล่มนี้ · แนบทุกรายการ', `<button type="button" class="btn" data-do="xlsx">ดาวน์โหลด Excel</button> <a class="btn" href="${esc(entryUrl(b))}" target="_blank" rel="noopener">เว็บรับสมัคร ↗</a>`)}
+      ${row(4, `ข้อกำหนดทางสัตวแพทย์ ${td(VET_REQ.year || 2027)}`, VET_REQ.url ? 'แนบทุกรายการ' : '<span class="muted">รอ TEF อัปเดตไฟล์ (แนบทุกรายการ)</span>', VET_REQ.url ? `<a class="btn" href="${esc(VET_REQ.url)}" target="_blank" rel="noopener">เปิดไฟล์ ↗</a>` : '')}
+    </tbody></table></div>
+    <div class="form-grid" style="grid-template-columns:minmax(0,1fr);margin-top:10px">
+      <label>ลิงก์โฟลเดอร์ Google Drive ของรายการนี้${admin ? '' : ' (TEF Admin เป็นผู้ใส่)'}
+        <input class="inp" data-docs="folder" placeholder="https://drive.google.com/drive/folders/…" value="${esc(d.folder || '')}"${admin ? '' : ' disabled'}></label>
+      ${d.folder && driveOk(d.folder) ? `<a class="btn primary" href="${esc(d.folder)}" target="_blank" rel="noopener" style="justify-self:start">เปิดโฟลเดอร์เอกสาร ↗</a>` : `<span class="hint">${live ? 'ยังไม่มีลิงก์โฟลเดอร์ ให้ TEF Admin สร้างโฟลเดอร์แล้วใส่ลิงก์' : 'สร้างโฟลเดอร์หลังประกาศคู่มือ'}</span>`}
+      ${admin ? `<label>ข้อกำหนดทางสัตวแพทย์ ${td(VET_REQ.year || 2027)} (ลิงก์ไฟล์ ใช้กับทุกรายการ)<input class="inp" data-vet="url" placeholder="https://drive.google.com/file/d/…" value="${esc(VET_REQ.url || '')}"></label>` : ''}
+    </div></div>`;
+}
+function applyRoute(){
+  if (ENTRY_ONLY) { S.applyFor = ENTRY_ID || null; return; }
+  const h = location.hash.replace('#', ''); S.applyFor = h.startsWith('apply-') ? h.slice(6) : null; if (!S.applyFor) S.apDone = null;
+  /* ลิงก์ใบสมัครแบบเก่า (#apply-…) ส่งต่อไปเว็บรับสมัครที่แยกออกมา */
+  if (ONLINE && S.applyFor) location.replace(siteBase() + 'entry/?e=' + encodeURIComponent(S.applyFor));
+}
 window.addEventListener('hashchange', () => { applyRoute(); renderAll(); window.scrollTo(0, 0); });
 
 /* ---------- other pages ---------- */
@@ -3544,7 +3949,29 @@ function renderStaff(){
   document.getElementById('staff').innerHTML = `<div><div class="eyebrow">TEF Admin</div><h1>ทะเบียนคนทำงาน</h1><p class="lead">ระบบใช้รายชื่อนี้หาอีเมลของประธานกรรมการตัดสิน หัวหน้ากรรมการประจำสนาม และหัวหน้าสัตวแพทย์ เพื่อส่งแบบฟอร์มรายงานอัตโนมัติเมื่อประกาศคู่มือ และใช้เป็นตัวเลือกตอนผู้จัดกรอกรายชื่อ ชื่อต้องสะกดตรงกับที่กรอกในคู่มือ</p></div>
     <div class="panel"><div class="form-grid"><label>ชื่อ-นามสกุล<input class="inp" id="rg-name"></label><label>ตำแหน่ง<input class="inp" id="rg-pos" placeholder="เช่น ประธานกรรมการตัดสิน"></label><label>อีเมล<input class="inp" type="email" id="rg-email"></label><button type="button" class="btn primary" data-do="reg-add">เพิ่ม</button></div>
     <details class="more" style="margin-top:12px"><summary>วางรายชื่อจาก Excel</summary><p class="hint">คัดลอก 3 คอลัมน์ ชื่อ · ตำแหน่ง · อีเมล จาก Excel แล้ววางที่นี่ หนึ่งคนต่อหนึ่งบรรทัด</p><textarea class="inp" id="rg-paste" rows="4"></textarea><div class="row-acts" style="margin-top:8px"><button type="button" class="btn" data-do="reg-paste">นำเข้า</button><span class="hint" id="rg-note"></span></div></details></div>
-    ${S.reg.length ? `<div class="tbl-wrap"><table><thead><tr><th>ชื่อ</th><th>ตำแหน่ง</th><th>อีเมล</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="panel empty">ยังไม่มีรายชื่อ รอไฟล์รายชื่อคนทำงานจาก TEF</div>'}`;
+    ${S.reg.length ? `<div class="tbl-wrap"><table><thead><tr><th>ชื่อ</th><th>ตำแหน่ง</th><th>อีเมล</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="panel empty">ยังไม่มีรายชื่อ รอไฟล์รายชื่อคนทำงานจาก TEF</div>'}
+    ${tipsEditor()}`;
+}
+/* คำแนะนำตำแหน่ง แสดงเป็นป้าย ⓘ ข้างชื่อตำแหน่งตอนผู้จัดกรอกรายชื่อ */
+function tipsEditor(){
+  const seen = new Set(), roles = [];
+  B_TH_DR.concat(B_TH || []).forEach(x => { if (x.t === 'ppl' && !seen.has(x.r)) { seen.add(x.r); roles.push(x); } });
+  return `<div class="panel" style="margin-top:14px"><div class="head-row"><div><h3 style="margin:0">คำแนะนำตำแหน่ง (แสดงเมื่อเอาเมาส์ชี้)</h3>
+      <p class="hint" style="margin:4px 0 0">ผู้จัดจะเห็นข้อความนี้ที่ป้าย ⓘ ข้างชื่อตำแหน่งตอนกรอกรายชื่อคนทำงานในคู่มือ เช่น คุณสมบัติ ใบอนุญาตที่ต้องมี หรือข้อห้าม เว้นว่างได้</p></div>
+      <button type="button" class="btn primary" data-do="tips-save">บันทึกคำแนะนำ</button></div>
+    <div class="tips-grid">${roles.map(x => `<label><span>${esc(x.l)}</span>
+      <textarea class="inp" rows="2" data-tip-r="${esc(x.r)}" placeholder="ยังไม่มีคำแนะนำ">${esc(PPL_TIPS[x.r] || '')}</textarea></label>`).join('')}</div></div>`;
+}
+async function tipsSave(){
+  const tips = {};
+  document.querySelectorAll('[data-tip-r]').forEach(t => { const v = t.value.trim(); if (v) tips[t.dataset.tipR] = v; });
+  PPL_TIPS = tips;
+  if (!ONLINE) { S.pplTips = tips; save(); flash('บันทึกคำแนะนำแล้ว'); return; }
+  if (!TIPS_OK) { flash('ยังไม่มีที่เก็บคำแนะนำในฐานข้อมูล กรุณารันสคริปต์ 0008 ก่อน'); return; }
+  const {error} = await sb.from('app_docs').update({data:{tips}, updated_at:new Date().toISOString()}).eq('key', 'ppl_tips');
+  if (error) { netErr(error); renderAll(); return; }
+  SNAP.tips = JSON.stringify(tips);
+  flash('บันทึกคำแนะนำตำแหน่งแล้ว');
 }
 function renderMail(){
   const u = me(), all = u.role === 'admin' && !S.mineOnly ? S.mail : S.mail.filter(m => m.ids.includes(u.id));
@@ -4452,6 +4879,7 @@ function hdrHeight(){ const h = document.querySelector('.top'); if (h) document.
 window.addEventListener('resize', hdrHeight);
 function renderHeader(v){
   const u = me(), nav = document.getElementById('nav'), who = document.getElementById('who');
+  if (ENTRY_ONLY) { nav.innerHTML = ''; who.innerHTML = `<a class="btn" href="${esc(siteBase())}">เว็บคู่มือ THC</a>`; return; }
   if (!u || ['pending','rejected'].includes(u.role)) { nav.innerHTML = ''; who.innerHTML = u ? `<button type="button" class="btn" data-do="logout">ออกจากระบบ</button>` : ''; return; }
   const tabs = [['books', u.role === 'organizer' ? 'คู่มือของฉัน' : 'คู่มือ']];
   const bidWait = S.bids.filter(q => bidMine(q, u)).length;
@@ -4463,6 +4891,14 @@ function renderHeader(v){
 }
 /* ข้อความแจ้งผลสั้นๆ มุมล่างขวา หายเองใน 3 วินาที */
 let TOAST_T = 0;
+/* ฉบับ Clean: ซ่อนไฮไลต์ ตัวแดง แบบฟอร์มด้านซ้าย และปุ่มขั้นตอน เหลือแต่หน้าคู่มือแบบที่จะพิมพ์ */
+function setClean(on){
+  CLEAN = !!on;
+  document.body.classList.toggle('clean-view', CLEAN);
+  const b = document.getElementById('btn-clean'); if (b) { b.textContent = CLEAN ? 'กลับโหมดแก้ไข' : 'ฉบับ Clean'; b.setAttribute('aria-pressed', CLEAN); }
+  const m = document.getElementById('sw-marks'); if (m) m.hidden = CLEAN;
+  if (CLEAN && S.tab && S.tab !== 'handbook') { S.tab = 'handbook'; renderAll(); } else renderDoc();
+}
 function flash(msg){
   let el = document.getElementById('toast');
   if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; document.body.appendChild(el); }
@@ -4484,7 +4920,7 @@ function renderStrip(){
 function renderAll(){
   syncRole(); S.books.forEach(b => { notesOf(b); syncComments(b); }); tick();
   const u = me();
-  let v = S.applyFor && (u || !ONLINE) ? 'apply' : !u ? 'login' : ['pending','rejected'].includes(u.role) ? 'pending' : S.view;
+  let v = ENTRY_ONLY ? 'apply' : S.applyFor && (u || !ONLINE) ? 'apply' : !u ? 'login' : ['pending','rejected'].includes(u.role) ? 'pending' : S.view;
   if (v === 'edit' && !canSee(D())) v = 'books';
   if (['users', 'staff', 'locked', 'spons'].includes(v) && (!u || u.role !== 'admin')) v = 'books';
   if (!VIEWS[v]) v = 'books';
@@ -4517,11 +4953,12 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-go],[data-open],[data-do],[data-tab],[data-jump]'); if (!t) return;
   if (t.dataset.tab) { S.tab = t.dataset.tab; save(); renderAll(); if (t.closest('#doc-tabs')) window.scrollTo({top:0, behavior:'smooth'}); return; }
   if (t.dataset.jump) { if (t.closest('#rail')) return; if (TAB_KEYS[t.dataset.jump]) { S.tab = t.dataset.jump; renderAll(); } else { S.tab = 'handbook'; renderAll(); focusField(t.dataset.jump); } return; }
-  if (t.dataset.go) { e.preventDefault(); go(t.dataset.go); return; }
+  if (t.dataset.go) { e.preventDefault(); if (CLEAN) setClean(false); go(t.dataset.go); return; }
   if (t.dataset.open) { openBook(t.dataset.open); return; }
   const d = t.dataset.do, arg = t.dataset.arg, b = D(), u = me();
   if (d === 'google') googleDialog();
   else if (d === 'ap-open') { location.hash = 'apply-' + b.id; }
+  else if (d === 'ap-back' && ENTRY_ONLY) { location.href = siteBase(); }
   else if (d === 'ap-back') { S.apDone = null; history.pushState(null, '', location.pathname + location.search); applyRoute(); renderAll(); window.scrollTo(0, 0); }
   else if (d === 'ap-new') { S.apDone = null; renderAll(); window.scrollTo(0, 0); }
   else if (d === 'ap-add') { const ab = applyBook(); if (ab && entryOpen(ab)) { const ap = apDraft(ab), at = ap.riders.length; for (let k = 0; k < (Number(arg) || 1); k++) ap.riders.push(newRider()); save(); renderApply({row:at, key:'name'}); } }
@@ -4531,6 +4968,8 @@ document.addEventListener('click', e => {
   else if (d === 'ap-slip') document.getElementById('slip-file').click();
   else if (d === 'ap-submit') apSubmit();
   else if (d === 'entries-xlsx') downloadEntries();
+  else if (d === 'entries-import') document.getElementById('imp-file').click();
+  else if (d === 'entry-del') delEntry(arg);
   else if (d === 'note-add') {
     const txt = document.getElementById('note-text'), key = arg !== undefined && arg !== '' ? arg : document.getElementById('note-key').value;
     if (!txt || !txt.value.trim() || !canComment(b)) { if (txt) txt.focus(); return; }
@@ -4568,6 +5007,13 @@ document.addEventListener('click', e => {
     sendMail({to:[x], cc:holders('admin'), subject: d === 'allow' ? '[อนุมัติแล้ว] เข้าใช้งานในฐานะผู้จัดการแข่งขัน' : '[ไม่อนุมัติ] คำขอเข้าใช้งาน', body: d === 'allow' ? `เรียน ${x.name}\n\nTEF Admin อนุมัติให้คุณเข้าใช้งานในฐานะผู้จัดการแข่งขันแล้ว เข้าสู่ระบบด้วย Gmail เดิมเพื่อสร้างคู่มือ` : `เรียน ${x.name}\n\nคำขอเข้าใช้งานไม่ได้รับอนุมัติ กรุณาติดต่อ TEF`});
     save(); renderAll();
   }
+  else if (d === 'tips-save') tipsSave();
+  else if (d === 'clean-view') setClean(!CLEAN);
+  else if (d === 'book-print' || d === 'book-pdf') {
+    if (S.tab && S.tab !== 'handbook') { S.tab = 'handbook'; renderAll(); }
+    if (d === 'book-pdf') flash('หน้าต่างพิมพ์จะเปิดขึ้น ตรง “ปลายทาง” เลือก “บันทึกเป็น PDF” แล้วกดบันทึก');
+    setTimeout(() => printBook(pdfName(D()).replace(/\.pdf$/, '')), d === 'book-pdf' ? 700 : 0);
+  }
   else if (d.startsWith('sp-')) sponsAct(d, arg);
   else if (d.startsWith('bid-')) { if (bidAct(d, arg)) return; }
   else if (d === 'dev-login') { devLogin(); return; }
@@ -4578,6 +5024,8 @@ document.addEventListener('click', e => {
   }
   else if (d === 'sig-up') { const fi = document.getElementById('sig-file'); fi.value = ''; fi.click(); return; }
   else if (d === 'book-del') { const bb = S.books.find(x => x.id === arg); if (bb) dlgBookDel(bb); return; }
+  else if (d === 'ppl-mark') { act('ppl-mark', arg); return; }
+  else if (d === 'ppl-emer') { act('ppl-emer', arg); return; }
   else if (d === 'ppl-cut') { act('ppl-cut', arg); return; }
   else if (d === 'ppl-ok') { act('ppl-ok'); return; }
   else if (d === 'ppl-back') { act('return'); return; }
@@ -4626,7 +5074,26 @@ function openFromHash(){
   const h = location.hash.replace('#', '');
   if (h && S.books.some(b => b.id === h)) { S.cur = h; S.view = 'edit'; }
 }
-if (!ONLINE) { BOOTED = true; openFromHash(); renderAll(); }
+const bookFromInfo = i => ({id:i.id, owner:'', created:0, status:i.status, ver:i.ver || '1.0', values:i.values || {}, classes:i.classes || [], entry:i.entry || {}, docs:i.docs || {},
+  pony:!!i.pony, stallsBooked:i.stalls_booked || 0, people:{}, comments:[], hist:[], approvals:{}, reports:{}, round:0, entries:[]});
+if (ENTRY_ONLY) {
+  BOOTED = true;
+  document.body.classList.add('entry-site');
+  try { const d = JSON.parse(localStorage.getItem('tef-entry-draft-' + ENTRY_ID)); if (d && d.book === ENTRY_ID) S.ap = d; } catch (e) { /* no saved draft */ }
+  renderAll();
+  (async () => {
+    if (!ENTRY_ID) S.entryErr = 'ลิงก์ไม่ครบ ต้องมีรหัสรายการต่อท้าย เช่น …/entry/?e=b-xxxxxx';
+    else if (!ONLINE) S.entryErr = 'ต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วโหลดหน้านี้ใหม่';
+    else {
+      const {data, error} = await sb.rpc('entry_info', {p_book:ENTRY_ID});
+      if (error) S.entryErr = 'โหลดข้อมูลรายการไม่สำเร็จ: ' + error.message;
+      else if (!data) S.entryErr = 'ไม่พบรายการนี้ หรือยังไม่ได้ประกาศคู่มือ จึงยังไม่เปิดรับสมัคร';
+      else { S.books = [bookFromInfo(data)]; document.title = `สมัครแข่งขันและจองคอก · ${eventName(S.books[0])}`; }
+    }
+    renderAll();
+  })();
+}
+else if (!ONLINE) { BOOTED = true; openFromHash(); renderAll(); }
 else {
   renderAll();
   (async () => {

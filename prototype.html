@@ -133,6 +133,13 @@ details.sec[open]>summary::after{transform:rotate(-135deg)}
 .fld{display:flex;flex-direction:column;gap:5px;min-width:0}
 .fld>label,.fld .lab{font-size:13px;font-weight:500;color:var(--ink-2);display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .mk{font:500 10.5px/1.5 var(--font-mono);padding:0 6px;border-radius:4px;white-space:nowrap}
+.tip{position:relative;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--accent-soft,#e3eef3);color:var(--accent);cursor:help;vertical-align:1px;outline:none}
+.tip>i{font:700 11px/1 Georgia,serif;font-style:italic}
+.tip-box{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%) translateY(4px);width:max-content;max-width:min(300px,78vw);
+  background:var(--ink,#2a3443);color:var(--surface,#fff);font:400 12.5px/1.55 var(--font-ui,system-ui);padding:8px 11px;border-radius:10px;
+  box-shadow:0 8px 24px -10px rgba(0,0,0,.5);opacity:0;visibility:hidden;transition:opacity .15s,transform .15s;z-index:40;white-space:normal;text-align:left;pointer-events:none}
+.tip-box::after{content:"";position:absolute;top:100%;left:50%;margin-left:-5px;border:5px solid transparent;border-top-color:var(--ink,#2a3443)}
+.tip:hover .tip-box,.tip:focus .tip-box,.tip:focus-within .tip-box{opacity:1;visibility:visible;transform:translateX(-50%)}
 .mk-fill{background:var(--fill-soft);color:var(--fill)}
 .mk-colon{background:var(--fill-soft);color:var(--fill)}
 .mk-x{background:var(--value-soft);color:var(--value)}
@@ -226,6 +233,26 @@ fieldset:disabled .inp{background:var(--surface-2);color:var(--ink-2)}
 .doc:not(.marks) .v{cursor:pointer}
 .stamp{position:absolute;top:44px;right:46px;transform:rotate(-8deg);border:2.5px solid var(--paper-ok);color:var(--paper-ok);font:700 13px/1.25 var(--font-ui);padding:6px 12px;border-radius:6px;text-align:center;letter-spacing:.02em;background:var(--paper)}
 .stamp small{display:block;font-weight:500;font-size:11px}
+/* ฉบับ Clean: ไม่มีไฮไลต์ ตัวแดง เส้นประ ตราประทับ หรือเครื่องหมายแก้ไข ใช้ดูก่อนพิมพ์และบันทึก PDF
+   ข้อความทุกตัวเหมือนเดิม เปลี่ยนแค่สีให้เป็นหมึกดำ */
+.doc.clean .d-note{color:inherit}
+.doc.clean .v{cursor:default}
+.doc.clean .stamp{display:none}
+body.clean-view .rail,body.clean-view .legend,body.clean-view #flow,body.clean-view #status{display:none!important}
+body.clean-view .work{grid-template-columns:minmax(0,1fr)!important}
+.clean-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;margin:0 auto 14px;max-width:794px;font-size:14px;color:var(--ink-2)}
+/* พิมพ์: หน้ากระดาษกว้าง 794 px สูง 1123 px เท่ากับ A4 (210 × 297 มม.) ทุกหน้า ทุกอุปกรณ์ */
+#print-host{display:none}
+body.printprep #doc .page,#print-host .page{width:794px;max-width:none;aspect-ratio:210/297;padding:44px 58px 22px;font-size:16px;min-height:0}
+@page handbook{size:A4;margin:0}
+#print-host{page:handbook}
+@media print{
+  body.print-host>*:not(#print-host){display:none!important}
+  body.print-host{background:#fff!important;padding:0!important;margin:0!important}
+  body.print-host #print-host{display:block}
+  #print-host .page{width:210mm;height:296.8mm;aspect-ratio:auto;margin:0;box-shadow:none!important;border-radius:0!important;overflow:hidden;break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #print-host .page:last-child{break-after:auto;page-break-after:auto}
+}
 @media (max-width:640px){
   .page{padding:22px 18px 14px;font-size:13px;aspect-ratio:auto;min-height:0}
   .kv{grid-template-columns:minmax(0,1fr) .9em minmax(0,1.15fr)}
@@ -1795,11 +1822,35 @@ function block(b){
   }
   return '';
 }
+/* ฉบับ Clean และการพิมพ์ ใช้ร่วมกันทั้งต้นแบบและแอป */
+let CLEAN = false;
+function printPrep(){
+  const old = document.getElementById('print-host'); if (old) old.remove();
+  const was = CLEAN;
+  CLEAN = true; document.body.classList.add('printprep');
+  renderDoc();                                   /* แบ่งหน้าใหม่ที่ความกว้าง A4 พอดี */
+  const doc = document.getElementById('doc'), host = document.createElement('div');
+  host.id = 'print-host'; host.className = doc.className + ' clean';
+  host.innerHTML = doc.innerHTML;
+  document.body.append(host); document.body.classList.add('print-host');
+  document.body.classList.remove('printprep');
+  CLEAN = was; renderDoc();
+  return host;
+}
+function printBook(title){
+  printPrep();
+  const t0 = document.title;
+  if (title) document.title = title;
+  const done = () => { document.title = t0; const h = document.getElementById('print-host'); if (h) h.remove(); document.body.classList.remove('print-host'); };
+  window.addEventListener('afterprint', done, {once:true});
+  window.print();
+}
 function renderDoc(){
   useModel();
   const doc = document.getElementById('doc');
-  M = S.marks && S.role !== 'public';
+  M = S.marks && S.role !== 'public' && !CLEAN;
   doc.classList.toggle('marks', M);
+  doc.classList.toggle('clean', CLEAN);
   doc.classList.toggle('en', EN_DISC.includes(S.disc));
   if (S.role === 'public' && D().status !== 'published') {
     doc.innerHTML = `<section class="page"><div class="body" style="display:grid;place-items:center;text-align:center"><div><div class="d-title" style="font-size:1.5em">ยังไม่เผยแพร่</div><p>คู่มือ ${DISC[S.disc].en} ฉบับนี้อยู่ระหว่างจัดทำ สาธารณะจะเห็นเมื่อผู้อนุมัติกดเผยแพร่</p></div></div></section>`;
@@ -1888,6 +1939,13 @@ function control(f){
   if (def.unit) inner = `<div class="unit">${inner}<span>${esc(def.unit)}</span></div>`;
   return `<div class="fld" data-key="${f}"><label for="f-${f}">${lab}</label>${inner}${def.hint ? `<span class="hint">${esc(def.hint)}</span>` : ''}${cmtFor(f)}</div>`;
 }
+/* คำแนะนำของแต่ละตำแหน่งในรายชื่อคนทำงาน แสดงเมื่อเอาเมาส์ชี้หรือแตะที่ ⓘ
+   ข้อความจริงให้ TEF Admin ใส่ภายหลัง (เก็บในฐานข้อมูล ระบบจัดการแข่งขันจะเติมให้ตอนโหลด) */
+let PPL_TIPS = {};
+const pplTip = r => {
+  const t = String(PPL_TIPS[r] || '').trim();
+  return `<span class="tip" tabindex="0" role="note" aria-label="คำแนะนำ"><i aria-hidden="true">i</i><span class="tip-box">${t ? esc(t) : 'ยังไม่มีคำแนะนำสำหรับตำแหน่งนี้ TEF จะเพิ่มภายหลัง'}</span></span>`;
+};
 function pcontrol(b){
   const arr = D().people[b.r] || [], n = Math.max(pplLines(b), arr.length);
   let rows = '';
@@ -1897,7 +1955,7 @@ function pcontrol(b){
   }
   if (b.opt && roleOff(b.r)) return `<div class="fld" data-key="r:${b.r}"><div class="lab">${esc(b.l)} <span class="mk mk-own">ไม่มีในรายการนี้</span></div><button type="button" class="add" data-role-on="${b.r}">+ เพิ่มตำแหน่ง${esc(b.l)}</button></div>`;
   const off = b.opt ? `<button type="button" class="add" data-role-off="${b.r}">ลบตำแหน่งนี้</button>` : '';
-  return `<div class="fld" data-key="r:${b.r}"><div class="lab">${esc(b.l)} ${badge(b.prop ? 'prop' : 'colon')}${b.opt ? ' <span class="hint">ไม่บังคับ</span>' : ''}</div>${rows}<div class="cover-row"><button type="button" class="add" data-add="${b.r}">+ เพิ่มรายชื่อ</button>${off}</div>${cmtFor('r:'+b.r)}</div>`;
+  return `<div class="fld" data-key="r:${b.r}"><div class="lab">${esc(b.l)} ${pplTip(b.r)} ${badge(b.prop ? 'prop' : 'colon')}${b.opt ? ' <span class="hint">ไม่บังคับ</span>' : ''}</div>${rows}<div class="cover-row"><button type="button" class="add" data-add="${b.r}">+ เพิ่มรายชื่อ</button>${off}</div>${cmtFor('r:'+b.r)}</div>`;
 }
 function secBody(sec){
   if (sec.id === 'logos') return logoSecHtml();
@@ -2426,6 +2484,9 @@ function route(){
 }
 window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
 syncOpts(); renderWho(); renderRoles(); renderAll(); renderProposal(); renderWorkflow(); route();
+{ const q = new URLSearchParams(location.search);
+  if (q.has('clean')) { CLEAN = true; document.body.classList.add('clean-view'); renderDoc(); }
+  if (q.has('print') && document.fonts) document.fonts.ready.then(() => setTimeout(printPrep, 300)); }
 })();
 </script>
 
