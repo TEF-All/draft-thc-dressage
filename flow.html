@@ -1,0 +1,69 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แผนผังขั้นตอน THC Online Draft Schedule</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light}
+body{margin:0;background:#EEF2F7;color:#2A3443;font:16px/1.6 "IBM Plex Sans Thai","Sukhumvit Set",system-ui,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:26px 20px 60px}
+h1{font-size:25px;margin:0 0 4px}
+h2{font-size:18px;margin:26px 0 8px}
+p.lead{margin:0 0 6px;color:#4A5566}
+.card{background:#fff;border-radius:18px;padding:16px;box-shadow:0 10px 30px -20px rgba(20,28,40,.55);overflow-x:auto}
+.mermaid{min-width:760px}
+.note{font-size:14px;color:#5D687A;margin:8px 0 0}
+@media print{body{background:#fff}.card{box-shadow:none;padding:0}.mermaid{min-width:0}}
+</style></head><body><div class="wrap">
+<h1>แผนผังขั้นตอน THC Online Draft Schedule</h1>
+<p class="lead">ประเภทศิลปะบังคับม้า (Dressage) · ฉบับวันที่ 6 ธันวาคม 2569 · ตรงกับระบบจริง</p>
+
+<h2>ขั้นที่ 1 · ขอเป็นผู้จัดการแข่งขัน</h2>
+<div class="card"><pre class="mermaid">flowchart LR
+  A1["ชมรมยื่น<br/>แบบแจ้งความประสงค์"] --> A2{"เลขานุการฝ่าย<br/>ตรวจเอกสาร"}
+  A2 -- ไม่ครบ --> A3["ชมรมแก้<br/>ตามกำหนดวัน"]
+  A3 --> A2
+  A2 -- ครบ --> A4{"ผู้อนุมัติ<br/>+ ผู้อนุมัติรุ่นโพนี ถ้ามีโพนี"}
+  A4 -- ส่งแก้ --> A3
+  A4 -- อนุมัติครบ --> A5(["เลขานุการฝ่ายกด Final<br/>เป็นผู้จัดการแข่งขัน"])
+</pre></div>
+<p class="note">ผู้อนุมัติคอมเมนต์ปักหมุดบนเอกสารได้ และกำหนดวันให้ชมรมส่งกลับมาตรวจใหม่ · TEF Admin ดูได้ทุกใบและลบใบที่ยื่นผิด แต่ไม่มีขั้นรับเรื่อง</p>
+
+<h2>ขั้นที่ 2 · จัดทำคู่มือการแข่งขัน (5 ขั้น)</h2>
+<div class="card"><pre class="mermaid">flowchart LR
+  B1["① ผู้จัดกรอก<br/>ส่งก่อนแข่ง 45 วัน"] --> B2{"② ตรวจทาน<br/>เลขานุการฝ่าย"}
+  B2 -- ต้องแก้ --> B3["ผู้จัดแก้ใน 3 วัน"]
+  B3 --> B2
+  B2 -- ผ่าน --> B4{"③ อนุมัติ<br/>รายชื่อกรรมการรายคน<br/>แล้วอนุมัติเล่ม"}
+  B4 -- ส่งแก้ --> B3
+  B4 -- อนุมัติครบ --> B5["④ ส่งเรื่องประกาศ<br/>เลขานุการฝ่าย"]
+  B5 --> B6(["⑤ ประกาศถึงสมาชิก<br/>พร้อมเปิดรับสมัคร<br/>ระบบส่งลิงก์สมัครให้ผู้จัด"])
+</pre></div>
+<p class="note">ผู้อนุมัติอนุมัติ / ไม่อนุมัติ / คอมเมนต์รายชื่อกรรมการไทยได้ทีละคน (ผู้อนุมัติ + ผู้อนุมัติรุ่นโพนี ถ้ามีโพนี) · TEF Admin เปลี่ยนรายชื่อกรรมการได้ทุกเมื่อเมื่อมีเหตุฉุกเฉิน · เปิดรับสมัครแล้วระบบสร้างลิงก์เว็บรับสมัครและจองคอกของรายการนั้น (1 รายการ 1 ระบบ 1 ข้อมูล) และขอผลการแข่งขันภายใน 72 ชั่วโมงหลังจบงาน</p>
+
+<h2>ขั้นที่ 3 · แก้ไขฉุกเฉินหลังประกาศ</h2>
+<div class="card"><pre class="mermaid">flowchart LR
+  E0(["ประกาศแล้ว"]) --> E1["ผู้จัดกดคำร้องแก้ไขฉุกเฉิน<br/>ใช้ได้ถึง 24 ชม. ก่อนวันแข่ง"]
+  E1 --> E2{"เลขานุการฝ่าย หรือ Admin คนใดคนหนึ่ง<br/>พิจารณาคำร้อง"}
+  E2 -- ไม่อนุญาต --> E0
+  E2 -- อนุญาต --> E3["ผู้จัดแก้ไขข้อมูล"]
+  E3 --> E4{"เลขานุการฝ่าย<br/>Final Approve"}
+  E4 -- ส่งแก้ --> E3
+  E4 -- ผ่าน --> E5(["Admin อัปเดตเนื้อหา<br/>ในลิงก์ประกาศ"])
+</pre></div>
+<p class="note">ผู้จัดยื่นคำร้องได้จนถึง 24 ชั่วโมงก่อนวันเริ่มแข่งขัน · แก้ได้เฉพาะเมื่อได้รับอนุญาตแล้ว · TEF Admin ทำได้ทุกรายการตลอดเวลา</p>
+
+<h2>ขั้นที่ 4 · เว็บรับสมัครนักกีฬา (ระบบแยก)</h2>
+<div class="card"><pre class="mermaid">flowchart LR
+  F0(["คู่มือเปิดรับสมัครแล้ว<br/>(อยู่ในระบบทำคู่มือ)"]) -. "ข้อมูลรายการ<br/>อ่านอย่างเดียว · ทางเดียว" .-> F1{"เว็บรับสมัคร<br/>คู่มือเปิดรับแล้ว?"}
+  F1 -- ยังไม่เปิด --> F2["ขึ้นข้อความ<br/>ยังไม่เปิดรับสมัคร"]
+  F1 -- เปิดแล้ว --> F3["ชมรมกรอกใบสมัคร<br/>จองคอก แนบสลิป"]
+  F3 --> F4(["ส่งแล้วได้เลขที่ใบสมัคร<br/>ผู้จัด/ทีม TEF ดูรายการและโหลดไฟล์รวม"])
+</pre></div>
+<p class="note">เว็บรับสมัครเป็นระบบแยกจากการจัดทำคู่มือ ไม่มีสายตรวจ–อนุมัติของตัวเอง และไม่ต้องล็อกอิน · ใช้ข้อมูลจากคู่มือเท่านั้น (อ่านอย่างเดียว) และเห็นเฉพาะคู่มือที่เปิดรับสมัครแล้ว (published / announced / emergency / emer_check) · ไม่ส่งข้อมูลใดกลับไปแก้คู่มือ · ผูกกันด้วยรหัสคู่มือ (draft-thc-entry/?e=รหัสคู่มือ) · แยกโค้ดและเว็บแล้ว ที่ยังใช้ฐานข้อมูลก้อนเดียวกัน (แยกฐานข้อมูลเป็นเฟส 2) · ระหว่างแก้ไขฉุกเฉินหน้าสมัครยังเปิดตามเดิม</p>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>
+mermaid.initialize({startOnLoad:true, theme:'base', fontFamily:'"IBM Plex Sans Thai",sans-serif',
+  themeVariables:{primaryColor:'#E8EEF7', primaryTextColor:'#2A3443', primaryBorderColor:'#9FB2CC',
+    lineColor:'#7B8CA6', secondaryColor:'#E0F2E7', tertiaryColor:'#FDEFDF', fontSize:'14px'}});
+</script></body></html>
