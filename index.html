@@ -2547,7 +2547,7 @@ const INFO = 'info@tefthailand.com'; /* every system mail is sent from this mail
 const DAY = 864e5, HOUR = 36e5;
 const ROLES = {
   admin:{th:'TEF Admin'}, reviewer:{th:'เลขานุการฝ่าย'}, approver:{th:'ผู้อนุมัติ'}, approver_pony:{th:'ผู้อนุมัติรุ่นโพนี'},
-  announcer:{th:'ประกาศทาง Facebook'}, organizer:{th:'ผู้จัดการแข่งขัน'}, pending:{th:'รอ TEF Admin อนุมัติ'}, rejected:{th:'ไม่ได้รับอนุมัติ'}, public:{th:'สาธารณะ'}
+  organizer:{th:'ผู้จัดการแข่งขัน'}, pending:{th:'รอ TEF Admin อนุมัติ'}, rejected:{th:'ไม่ได้รับอนุมัติ'}, public:{th:'สาธารณะ'}
 };
 /* Fixed role holders named by TEF. Emails are set by TEF Admin on the users page. */
 const TEAM = [
@@ -2555,8 +2555,7 @@ const TEAM = [
   {id:'u-info', name:'TEF Admin (ทดลอง 2)', role:'admin', email:'admin2@example.com'},
   {id:'u-reviewer', name:'เลขานุการฝ่าย (ทดลอง)', role:'reviewer', email:'secretary@example.com'},
   {id:'u-approver', name:'ผู้อนุมัติ (ทดลอง)', role:'approver', email:'approver@example.com'},
-  {id:'u-pony', name:'ผู้อนุมัติรุ่นโพนี (ทดลอง)', role:'approver_pony', email:'pony@example.com'},
-  {id:'u-announcer', name:'ผู้ประกาศ (ทดลอง)', role:'announcer', email:'announcer@example.com'}
+  {id:'u-pony', name:'ผู้อนุมัติรุ่นโพนี (ทดลอง)', role:'approver_pony', email:'pony@example.com'}
 ];
 /* After the handbook is announced these officials get the report form; due 72 h after the last competition day */
 const REPORTERS = [
@@ -2566,7 +2565,7 @@ const REPORTERS = [
 ];
 const ST = {
   draft:'ร่าง', returned:'ส่งกลับแก้ไข', review:'รอเลขานุการฝ่ายตรวจทาน', approval:'รอผู้อนุมัติ',
-  approved:'อนุมัติแล้ว รอเลขานุการฝ่ายส่งเรื่องประกาศ', ready:'รอประกาศถึงสมาชิกและเปิดรับสมัคร',
+  approved:'อนุมัติแล้ว รอเลขานุการฝ่ายส่งเรื่องประกาศ', ready:'รอ TEF Admin ประกาศ แล้วแจ้งผู้จัด',
   published:'ประกาศและเปิดรับสมัครแล้ว', announced:'ประกาศและเปิดรับสมัครแล้ว',
   emergency:'แก้ไขฉุกเฉิน ผู้จัดกำลังแก้', emer_check:'รอเลขานุการฝ่าย Final ฉบับแก้ไขฉุกเฉิน'
 };
@@ -2875,7 +2874,7 @@ function waitingFor(b){
     case 'review': return ['reviewer'];
     case 'approval': return needApprovers(b).filter(r => !b.approvals[r]);
     case 'approved': return ['reviewer'];
-    case 'ready': return ['admin', 'announcer'];
+    case 'ready': return ['admin'];
     case 'emergency': return ['owner'];
     case 'emer_check': return ['reviewer'];
     default: return [];
@@ -2957,8 +2956,8 @@ function act(a, arg){
   } else if (a === 'to-admin') {
     b.status = 'ready'; b.readyAt = now();
     log(b, 'เลขานุการฝ่ายส่งเรื่องประกาศ');
-    sendMail({to:holders('announcer').concat(admins), subject:`[ส่งเรื่องประกาศ] ${ev}`, attach:[pdfName(b), b.schedFile && b.schedFile.name].filter(Boolean),
-      body:`คู่มือ ${ev} ผ่านการอนุมัติครบแล้ว เลขานุการฝ่ายส่งเรื่องให้ประกาศถึงสมาชิก พร้อมเปิดรับสมัครนักกีฬาและจองคอก\nกด “ประกาศถึงสมาชิกและเปิดรับสมัคร” ในระบบเมื่อประกาศแล้ว\n\n${link(b)}`, book:b.id});
+    sendMail({to:admins, subject:`[ส่งเรื่องประกาศ] ${ev}`, attach:[pdfName(b), b.schedFile && b.schedFile.name].filter(Boolean),
+      body:`คู่มือ ${ev} ผ่านการอนุมัติครบแล้ว เลขานุการฝ่ายส่งเรื่องให้ประกาศถึงสมาชิก พร้อมเปิดรับสมัครนักกีฬาและจองคอก\nเมื่อประกาศแล้ว กด “แจ้งผู้จัดว่าประกาศแล้ว” ในระบบ ระบบจะส่งอีเมลแจ้งผู้จัดและเปิดรับสมัครให้\n\n${link(b)}`, book:b.id});
   } else if (a === 'ppl-mark') {
     if (!needApprovers(b).includes(u.role) || b.status !== 'approval') return;
     const [r, k, st] = String(arg).split('|');
@@ -3050,7 +3049,7 @@ function act(a, arg){
     Object.assign(b.emer, {state:'done', finalBy:u.name, finalAt:now(), needsLink:true, ver:b.ver});
     (b.emerHist = b.emerHist || []).push(Object.assign({}, b.emer));
     log(b, `เลขานุการฝ่าย Final ฉบับแก้ไขฉุกเฉิน v${b.ver} รอ TEF Admin อัปเดตไฟล์ในลิงก์`);
-    sendMail({to:admins, cc:[ownerOf(b)].filter(Boolean).concat(holders('announcer')), book:b.id, attach:[pdfName(b)],
+    sendMail({to:admins, cc:[ownerOf(b)].filter(Boolean), book:b.id, attach:[pdfName(b)],
       subject:`[อัปเดตไฟล์ในลิงก์] ${ev} ฉบับแก้ไข v${b.ver}`,
       body:`คู่มือ ${ev} แก้ไขฉุกเฉินเสร็จและผ่าน Final แล้ว เป็นฉบับ v${b.ver}\nเหตุผลที่แก้: ${b.emer.reason}\n\nTEF Admin กรุณาบันทึก PDF ฉบับใหม่ แทนไฟล์เดิมในโฟลเดอร์เอกสารประกอบ แล้วกด “อัปเดตไฟล์ในลิงก์แล้ว”\n\n${link(b)}`});
   } else if (a === 'emer-linked') {
@@ -3059,7 +3058,7 @@ function act(a, arg){
     log(b, `TEF Admin อัปเดตไฟล์ฉบับ v${b.ver} ในลิงก์แล้ว`);
   } else if (a === 'book-del') { dlgBookDel(b); return;
   } else if (a === 'return') { openReturn(); return; }
-  else if (a === 'publish') { if (!['admin', 'announcer'].includes(u.role) || b.status !== 'ready') return; publish(b); }
+  else if (a === 'publish') { if (u.role !== 'admin' || b.status !== 'ready') return; publish(b); }
   save(); renderAll();
 }
 /* TEF Admin เปลี่ยนตัวกรรมการกรณีฉุกเฉิน ทำได้ทุกเวลาทุกรายการ ระบบแจ้งทุกฝ่ายและเก็บประวัติ */
@@ -3136,7 +3135,7 @@ function finalize(b){
   const ev = eventName(b), owner = ownerOf(b), signers = needApprovers(b).flatMap(holders);
   b.status = 'approved'; b.approvedAt = now(); if (b.ver.startsWith('0.')) b.ver = '1.0';
   log(b, 'อนุมัติครบ ระบบแจ้งผู้จัดและส่งเรื่องกลับเลขานุการฝ่าย');
-  const cc = [...holders('admin'), ...holders('reviewer'), ...signers, ...holders('announcer')];
+  const cc = [...holders('admin'), ...holders('reviewer'), ...signers];
   sendMail({to:[owner], cc, attach:[pdfName(b), b.schedFile && b.schedFile.name, xlsxName(b)].filter(Boolean), book:b.id, subject:`[ผ่านการอนุมัติ] ${ev}`,
     body:`เรียน ${owner ? owner.name : 'ผู้จัดการแข่งขัน'}\n\nคู่มือการแข่งขัน ${ev} ผ่านการอนุมัติแล้ว ฉบับ v${b.ver}\nวันแข่ง: ${td(fmtRange(b.values.event_dates))}\n\nเอกสารแนบลงนามอิเล็กทรอนิกส์โดย\n${signers.map(x => `- ${x.name} (${ROLES[x.role].th}) เมื่อ ${fmtTs(b.approvals[x.role])}`).join('\n')}\n\nตรวจทานโดย ${holders('reviewer').map(x => x.name).join(', ')}\n\nสมาคมกีฬาขี่ม้าแห่งประเทศไทย`});
   sendMail({to:holders('reviewer'), cc:holders('admin'), book:b.id, subject:`[อนุมัติครบ รอส่งเรื่อง] ${ev}`,
@@ -3153,10 +3152,10 @@ function publish(b){
   b.status = 'announced'; b.publishedAt = b.announcedAt = now(); b.reports = {};
   log(b, `${me().name} ประกาศถึงสมาชิกและเปิดรับสมัคร ระบบส่งแบบฟอร์มรายงานให้เจ้าหน้าที่`);
   REPORTERS.forEach(rp => sendReport(b, rp, due));
-  sendMail({to:[owner].filter(Boolean), cc:holders('admin').concat(holders('reviewer'), holders('announcer')), book:b.id,
+  sendMail({to:[owner].filter(Boolean), cc:holders('admin').concat(holders('reviewer')), book:b.id,
     attach:[pdfName(b), b.schedFile && b.schedFile.name].filter(Boolean),
     subject:`[ประกาศแล้ว · เปิดรับสมัคร] ${ev}`,
-    body:`คู่มือ ${ev} ประกาศถึงสมาชิกแล้ว และเปิดรับสมัครนักกีฬาและจองคอก\nลิงก์สมัคร: ${entryUrl(b)}\n\n${link(b)}`});
+    body:`TEF ดำเนินการประกาศการแข่งขัน ${ev} ถึงสมาชิกให้แล้ว และเปิดรับสมัครนักกีฬาและจองคอก\nลิงก์สมัคร: ${entryUrl(b)}\n\n${link(b)}`});
   const scorer = regFind((b.people.scorer || [])[0]) || regFind((((b.peopleTh || {}).scorer) || [])[0]);
   b.reports.results = {sentAt:now()};
   sendMail({to:[owner], cc:[...holders('admin'), scorer ? `${scorer.name} <${scorer.email}>` : null], book:b.id,
@@ -3239,7 +3238,7 @@ function renderStatus(){
   else if (st === 'review') acts = mine ? back + btn('fwd-approve', b.pony ? 'ตรวจทานแล้ว ส่งผู้อนุมัติทั้งสองท่าน' : 'ตรวจทานแล้ว ส่งผู้อนุมัติ') : wait(w);
   else if (st === 'approval') acts = mine ? back + ((b.pplOk || {})[u.role] ? btn('approve', 'อนุมัติเล่ม') : btn('ppl-ok', 'อนุมัติรายชื่อกรรมการ')) : wait(w);
   else if (st === 'approved') acts = mine ? back + btn('to-admin', 'ส่งเรื่องประกาศ') : wait(w);
-  else if (st === 'ready') acts = mine ? btn('publish', 'ประกาศถึงสมาชิกและเปิดรับสมัคร') : wait(w);
+  else if (st === 'ready') acts = mine ? btn('publish', 'แจ้งผู้จัดว่าประกาศแล้ว') : wait(w);
   else acts = emerActs(b, u, mine, w) || `<span class="wait">ประกาศและเปิดรับสมัครแล้วเมื่อ ${fmtTs(b.announcedAt || b.publishedAt)}</span>`;
   acts += del;
   document.getElementById('status').innerHTML = `<div class="track">${track}</div><div class="acts"><span class="ver">Dressage · v${td(b.ver)}</span>${acts}</div>${emerBanner(b)}`;
@@ -4574,7 +4573,7 @@ function bidAct(d, arg){
   if (d === 'bid-final') {
     q.status = 'announced'; q.finalAt = now(); q.announcedAt = now();
     bidLog(q, 'เลขานุการฝ่ายกด Final ให้เป็นผู้จัดการแข่งขัน');
-    sendMail({to:[bidOwner(q)], cc:holders('admin').concat(holders('reviewer'), holders('announcer')),
+    sendMail({to:[bidOwner(q)], cc:holders('admin').concat(holders('reviewer')),
       subject:'[อนุมัติให้เป็นผู้จัดการแข่งขัน]',
       body:`เรียน ${bidOwner(q).name}\n\nสมาคมอนุมัติให้ ${q.d.club || 'ชมรมของท่าน'} เป็นผู้จัดการแข่งขันแล้ว สร้างคู่มือการแข่งขันได้ที่หน้า “คู่มือของฉัน”\nส่งคู่มือให้ครบอย่างน้อย 45 วันก่อนวันแข่งขัน\n\nอย่าลืมชำระค่าธรรมเนียมลงตารางแข่งขันภายใน 7 วัน ติดต่อเจ้าหน้าที่ประสานงานของสมาคม (ช่องทางตามหนังสือแจ้งอนุมัติ)`});
     save(); renderAll(); return true;
