@@ -1962,7 +1962,7 @@ function block(b){
         <ol class="d-ol">${LOCKED.coc_items.map(t => `<li>${esc(t)}</li>`).join('')}</ol>
         <div class="coc-cite">${esc(LOCKED.coc_note)}</div></div>`;
     }
-    case 'sign': return typeof approvalSign === 'function' ? approvalSign() : ''; /* approver e-signatures, Dressage app only */
+    case 'sign': return ''; /* ไม่มีกรอบลงนามท้ายเล่ม ลายเซ็นอยู่ที่หน้า GENERAL CONDITIONS เท่านั้น */
     case 'h': return `<div class="d-h">${esc(b.x)}</div>`;
     /* หัวข้อภาคไทยของ Dressage ตามไฟล์ Word: ชิดซ้าย ตัวหนา c = กึ่งกลาง u = ขีดเส้นใต้ sp = เว้นหนึ่งบรรทัดก่อนหัวข้อ g = เว้นเล็กน้อยหลังหัวข้อ */
     case 'hd': return `<div class="d-hd${b.c ? ' c' : ''}${b.u ? ' u' : ''}${b.sp ? ' sp' : ''}${b.g ? ' g' : ''}${b.g2 ? ' g2' : ''}">${esc(b.x)}</div>`;
@@ -3218,11 +3218,6 @@ function finalize(b){
     body:`เรียน ${owner ? owner.name : 'ผู้จัดการแข่งขัน'}\n\nคู่มือการแข่งขัน ${ev} ผ่านการอนุมัติแล้ว ฉบับ v${b.ver}\nวันแข่ง: ${td(fmtRange(b.values.event_dates))}\n\nเอกสารแนบลงนามอิเล็กทรอนิกส์โดย\n${signers.map(x => `- ${x.name} (${ROLES[x.role].th}) เมื่อ ${fmtTs(b.approvals[x.role])}`).join('\n')}\n\nตรวจทานโดย ${holders('reviewer').map(x => x.name).join(', ')}\n\nสมาคมกีฬาขี่ม้าแห่งประเทศไทย`});
   sendMail({to:holders('reviewer'), cc:holders('admin'), book:b.id, subject:`[อนุมัติครบ รอส่งเรื่อง] ${ev}`,
     body:`คู่มือ ${ev} ผ่านการอนุมัติครบแล้ว กรุณากด “ส่งเรื่องให้ TEF Admin เปิดระบบ” เพื่อเปิดรับสมัครนักกีฬาและจองคอก\n\n${link(b)}`});
-}
-/* e-signature block printed at the end of an approved handbook */
-function approvalSign(){
-  const b = D(); if (!['approved','ready','published','announced'].includes(b.status)) return '';
-  return `<div class="signs">${needApprovers(b).map(r => { const x = holders(r)[0]; return x ? `<div class="sign"><div class="sign-mark">ลงนามอิเล็กทรอนิกส์</div>${r === 'approver' ? `<img src="${MOCK_SIG}" alt="ลายเซ็นตัวอย่าง" style="display:block;margin:0 auto;height:48px">` : ''}<div class="sign-name">${esc(r === 'approver' ? SIGNER : x.name)}</div><div>${r === 'approver_pony' ? 'ผู้อนุมัติ รุ่นโพนี (Pony)' : 'ผู้อนุมัติ ประเภทศิลปะบังคับม้า (Dressage)'}</div><div class="sign-at">${fmtTs(b.approvals[r])}</div></div>` : ''; }).join('')}</div>`;
 }
 /* announced: report forms to the three officials and the results (Excel) request to the organizer */
 function publish(b){

@@ -1938,7 +1938,7 @@ function block(b){
         <ol class="d-ol">${LOCKED.coc_items.map(t => `<li>${esc(t)}</li>`).join('')}</ol>
         <div class="coc-cite">${esc(LOCKED.coc_note)}</div></div>`;
     }
-    case 'sign': return typeof approvalSign === 'function' ? approvalSign() : ''; /* approver e-signatures, Dressage app only */
+    case 'sign': return ''; /* ไม่มีกรอบลงนามท้ายเล่ม ลายเซ็นอยู่ที่หน้า GENERAL CONDITIONS เท่านั้น */
     case 'h': return `<div class="d-h">${esc(b.x)}</div>`;
     /* หัวข้อภาคไทยของ Dressage ตามไฟล์ Word: ชิดซ้าย ตัวหนา c = กึ่งกลาง u = ขีดเส้นใต้ sp = เว้นหนึ่งบรรทัดก่อนหัวข้อ g = เว้นเล็กน้อยหลังหัวข้อ */
     case 'hd': return `<div class="d-hd${b.c ? ' c' : ''}${b.u ? ' u' : ''}${b.sp ? ' sp' : ''}${b.g ? ' g' : ''}${b.g2 ? ' g2' : ''}">${esc(b.x)}</div>`;
