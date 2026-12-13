@@ -2645,7 +2645,12 @@ const clubList = () => CLUBS.map(([n, a]) => `<option value="${esc(n)}"${a ? ` l
    browser-only demo, so the page still opens and can be shown without a network.  */
 const SUPA = {url:'https://uhdbfqhlzvffceulzlus.supabase.co', key:'sb_publishable_fzCPpev2p2YEiyTtnjI8yg_z0SWADKq'};
 const sb = window.supabase ? window.supabase.createClient(SUPA.url, SUPA.key,
-  {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:false}}) : null;
+  {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:false},
+   /* ทำแทนบทบาทอื่น: ส่งชื่อบทบาทไปกับคำขอฐานข้อมูล เซิร์ฟเวอร์ยอมเฉพาะบัญชีใน private.proxy_users และบันทึก audit_log ทุกครั้ง */
+   global:{fetch:(url, o) => {
+     if (window.ACT_AS && String(url).includes('/rest/v1/')) { const h = new Headers(o && o.headers); h.set('x-act-as', window.ACT_AS); o = Object.assign({}, o, {headers:h}); }
+     return fetch(url, o);
+   }}}) : null;
 const ONLINE = !!sb;
 /* เว็บรับสมัครและจองคอกเป็นเว็บแยกต่างหาก (โฟลเดอร์ entry-site/ ใน repo draft-thc-entry) ไม่ใช่ส่วนหนึ่งของระบบคู่มือนี้
    ระบบคู่มือมีหน้าที่แค่ทำลิงก์ชี้ไปที่นั่น (?e=<รหัสคู่มือ>) และให้ผู้จัด/TEF ดูใบสมัครที่ได้รับบน tab 3
@@ -2827,7 +2832,8 @@ async function pushNow(){
 async function afterLogin(){
   const {data:{session}} = await sb.auth.getSession();
   S.me = session ? session.user.id : null;
-  if (S.me) { try { await pull(); } catch (e) { netErr(e); } }
+  window.ACT_AS = ''; CAN_ACT = false;
+  if (S.me) { try { CAN_ACT = (await sb.rpc('can_act_as')).data === true; await pull(); } catch (e) { netErr(e); } }
   BOOTED = true; renderAll();
 }
 function loginNote(t){ const el = document.getElementById('g-note'); if (el) el.textContent = t || ''; }
@@ -2895,7 +2901,16 @@ async function saveClientId(){
 const EMPTY = {id:'', status:'draft', ver:'0.1', values:{}, people:{}, comments:[], hist:[], approvals:{}, reports:{}};
 const D = () => S.books.find(b => b.id === S.cur) || EMPTY;
 const vis = b => !b.only || b.only.includes('dressage');
-const me = () => S.users.find(u => u.id === S.me) || null;
+let CAN_ACT = false;
+const me = () => {
+  const u = S.users.find(x => x.id === S.me) || null;
+  return u && CAN_ACT && window.ACT_AS ? {...u, role:window.ACT_AS, name:`${u.name} (ทำแทน${ROLES[window.ACT_AS].th})`} : u;
+};
+const actSelect = () => !CAN_ACT ? '' : `<label class="act-as">ทำแทน <select class="inp" data-actas aria-label="เลือกบทบาทที่จะทำแทน"><option value="">บทบาทของฉัน</option>${['reviewer', 'approver', 'approver_pony'].map(r => `<option value="${r}"${window.ACT_AS === r ? ' selected' : ''}>${ROLES[r].th}</option>`).join('')}</select></label>`;
+document.addEventListener('change', e => {
+  if (!e.target.hasAttribute || !e.target.hasAttribute('data-actas')) return;
+  window.ACT_AS = e.target.value; S.view = 'books'; S.flash = null; save(); renderAll();
+});
 const holders = role => S.users.filter(u => u.role === role);
 const canEdit = () => S.role === 'organizer' && D().owner === S.me;
 const editable = () => ['draft','returned','emergency'].includes(D().status) && canEdit();
@@ -5141,7 +5156,7 @@ function renderHeader(v){
   if (u.role === 'admin') tabs.push(['users', 'ผู้ใช้' + (holders('pending').length ? `<span class="badge">${td(holders('pending').length)}</span>` : '')], ['staff', 'ทะเบียนคนทำงาน'], ['locked', 'ข้อความล็อก'], ['spons', 'ผู้สนับสนุน']);
   tabs.push(['mail', 'อีเมล']);
   nav.innerHTML = tabs.map(([k, t]) => `<a href="#" data-go="${k}"${(v === k || (v === 'edit' && k === 'books')) ? ' aria-current="page"' : ''}>${t}</a>`).join('');
-  who.innerHTML = `<div class="av" aria-hidden="true">${esc(u.name.replace(/^คุณ/, '').trim().charAt(0))}</div><div class="who-t"><b>${esc(u.name)}</b><small>${esc(ROLES[u.role].th)}</small></div><button type="button" class="btn" data-do="logout">ออกจากระบบ</button>`;
+  who.innerHTML = actSelect() + `<div class="av" aria-hidden="true">${esc(u.name.replace(/^คุณ/, '').trim().charAt(0))}</div><div class="who-t"><b>${esc(u.name)}</b><small>${esc(ROLES[u.role].th)}</small></div><button type="button" class="btn" data-do="logout">ออกจากระบบ</button>`;
 }
 /* ข้อความแจ้งผลสั้นๆ มุมล่างขวา หายเองใน 3 วินาที */
 let TOAST_T = 0;
