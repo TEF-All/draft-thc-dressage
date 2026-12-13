@@ -2973,7 +2973,6 @@ const emerOpen = b => { const st = startMs(b); return st === null || now() < st 
 const bumpVer = v => { const [a, c] = String(v || '1.0').split('.').map(Number); return `${a || 1}.${(c || 0) + 1}`; };
 const startMs = b => { const r = b.values.event_dates; return r && r.from ? new Date(r.from + 'T00:00:00').getTime() : null; };
 const endMs = b => { const r = b.values.event_dates; return r && r.from ? new Date((r.to || r.from) + 'T23:59:59').getTime() : null; };
-const submitBy = b => { const s = startMs(b); return s === null ? null : s - 45 * DAY; };
 const reportDue = b => { const e = endMs(b); return e === null ? null : e + 72 * HOUR; };
 const daysLeft = ms => Math.ceil((ms - now()) / DAY);
 function left(ms, what){
@@ -3049,10 +3048,6 @@ function act(a, arg){
   if (a === 'submit') {
     const miss = items().filter(i => i.req && !isDone(i));
     if (miss.length) { S.showMiss = true; renderRail(); document.getElementById('rail').scrollTo({top:0, behavior:'smooth'}); return; }
-    const by = submitBy(b);
-    if (b.status === 'draft' && by !== null && now() > by && !b.lateOk) {
-      S.flash = {t:`ส่งไม่ได้: ต้องส่งอย่างน้อย 45 วันก่อนวันแข่ง (ภายใน ${fmtD(by)}) ติดต่อ TEF Admin เพื่อขออนุญาตส่งช้า`}; renderStatus(); return;
-    }
     S.showMiss = false;
     const iss = packageIssues(b);
     if (iss.length) { S.flash = {t:'ส่งไม่ได้: ' + iss.join(' · ')}; renderStatus(); return; }
@@ -3325,8 +3320,6 @@ function tick(){
   S.books.forEach(b => {
     b.flags = b.flags || {};
     const owner = ownerOf(b), ev = eventName(b), once = (k, fn) => { if (!b.flags[k]) { b.flags[k] = now(); fn(); } };
-    const by = submitBy(b);
-    if (b.status === 'draft' && by !== null && daysLeft(by) <= 7 && daysLeft(by) >= 0) once('remind45', () => sendMail({to:[owner], book:b.id, subject:`[ใกล้กำหนดส่ง] ${ev}`, body:`กำหนดส่งคู่มือ ${ev} คือ ${fmtD(by)} (45 วันก่อนวันแข่ง) เหลืออีก ${td(daysLeft(by))} วัน\n\n${link(b)}`}));
     if (b.status === 'returned' && b.due && now() > b.due) once('late' + (b.round || 0), () => { log(b, 'เลยกำหนดส่งฉบับแก้ไข'); sendMail({to:[owner], cc:holders('admin'), book:b.id, subject:`[เลยกำหนด] ${ev} · ยังไม่ส่งฉบับแก้ไข`, body:`ครบกำหนดส่งฉบับแก้ไขเมื่อ ${fmtTs(b.due)} แล้ว\n\n${link(b)}`}); });
     if (['published','announced'].includes(b.status) && reportDue(b) && now() > reportDue(b)) {
       REPORTERS.forEach(rp => { const r = b.reports[rp.r]; if (r && r.sentAt && !r.receivedAt) once('late-' + rp.r, () => sendMail({to:[`${r.name} <${r.email}>`], cc:holders('admin'), book:b.id, subject:`[เลยกำหนด] รายงาน${rp.th} · ${ev}`, body:`ยังไม่ได้รับ${rp.form}\nครบกำหนด 72 ชั่วโมงหลังจบการแข่งขันเมื่อ ${fmtTs(reportDue(b))}`})); });
@@ -3486,14 +3479,13 @@ function renderFlow(){
   const b = D(), u = me(), out = [];
   if (S.flash) out.push(`<div class="flash${S.flash.ok ? ' ok' : ''}">${esc(S.flash.t)}</div>`);
   /* deadlines */
-  const by = submitBy(b), dl = [];
-  if (['draft','returned'].includes(b.status) || b.status === 'admin') dl.push(by === null ? 'กำหนดส่ง: กรอกวันที่แข่งเพื่อคำนวณ (ส่งอย่างน้อย 45 วันก่อนวันแข่ง)' : (b.submittedAt ? `ส่งให้ TEF เมื่อ ${fmtTs(b.submittedAt)}` : left(by, 'ส่งให้ TEF ภายใน')) + (b.lateOk ? ' · <span class="okc">TEF Admin อนุญาตส่งช้า</span>' : ''));
+  const dl = [];
+  if (['draft','returned'].includes(b.status) || b.status === 'admin') { if (b.submittedAt) dl.push(`ส่งให้ TEF เมื่อ ${fmtTs(b.submittedAt)}`); }
   else if (b.submittedAt) dl.push(`ส่งให้ TEF เมื่อ ${fmtTs(b.submittedAt)}`);
   if (b.status === 'returned' && b.due) dl.push(left(b.due, 'ส่งฉบับแก้ไขภายใน'));
   if (b.status === 'approval') dl.push('ผู้อนุมัติ: ' + needApprovers(b).map(r => `${esc(roleName(r, b))} ${b.approvals[r] ? `<span class="okc">✓ อนุมัติ ${fmtD(b.approvals[r])}</span>` : '<span class="muted">รอ</span>'}`).join(' · '));
-  const lateBtn = u.role === 'admin' && b.status === 'draft' && by !== null && now() > by && !b.lateOk ? ` <button type="button" class="add" data-do="late-ok">อนุญาตให้ส่งช้า</button>` : '';
   const pony = editable() ? `<label class="sw"><input type="checkbox" data-do="pony"${b.pony ? ' checked' : ''}> รายการนี้มีรุ่นโพนี (Pony) ต้องให้ผู้อนุมัติรุ่นโพนีอนุมัติด้วย</label>` : `<span class="hint">รุ่นโพนี: ${b.pony ? 'มี (ต้องผ่านผู้อนุมัติและผู้อนุมัติรุ่นโพนี)' : 'ไม่มี'}</span>`;
-  out.push(`<div class="panel"><div class="row-acts" style="justify-content:space-between"><span>${dl.join('<br>')}${lateBtn}</span></div><div style="margin-top:6px">${pony}</div></div>`);
+  out.push(`<div class="panel"><div class="row-acts" style="justify-content:space-between"><span>${dl.join('<br>')}</span></div><div style="margin-top:6px">${pony}</div></div>`);
   /* the officials named in this handbook: the approvers sign these off before the handbook itself */
   out.push(pplPanel(b, u));
   /* comment thread */
@@ -4123,7 +4115,7 @@ window.addEventListener('hashchange', () => { legacyApplyLink(); renderAll(); wi
 /* ---------- other pages ---------- */
 function pill(b){ return `<span class="pill s-${b.status}">${ST[b.status]}</span>`; }
 function dueCell(b){
-  if (b.status === 'draft') { const by = submitBy(b); return by === null ? '<span class="muted">ยังไม่กรอกวันแข่ง</span>' : left(by, 'ส่งภายใน'); }
+  if (b.status === 'draft') return '';
   if (b.status === 'returned') return left(b.due, 'แก้ภายใน');
   if (b.status === 'published') { const n = REPORTERS.filter(rp => (b.reports[rp.r] || {}).receivedAt).length + (b.reports.results && b.reports.results.receivedAt ? 1 : 0); return `รายงาน ${td(n)}/${td(4)} · ${left(reportDue(b), 'ภายใน')}`; }
   return b.submittedAt ? `ส่งเมื่อ ${fmtD(b.submittedAt)}` : '';
@@ -4133,7 +4125,7 @@ function renderBooks(){
   const table = list => `<div class="tbl-wrap"><table><thead><tr><th>รายการแข่งขัน</th><th>วันแข่ง</th><th>ผู้จัดการแข่งขัน</th><th>ตารางการแข่งขัน</th><th>ใบสมัคร</th><th>สถานะ</th><th>กำหนด</th><th></th></tr></thead><tbody>${list.map(b => `<tr><td><b>${esc(eventName(b))}</b>${b.pony ? ' <span class="chip">Pony</span>' : ''}</td><td>${b.values.event_dates && b.values.event_dates.from ? td(fmtRange(b.values.event_dates)) : '—'}</td><td>${esc(roleName('owner', b))}</td><td>${b.schedFile ? `<span class="okc">v${td(b.schedFile.ver)}</span>` : '<span class="muted">ยังไม่อัปโหลด</span>'}</td><td>${(b.classes || []).length ? `${td(b.classes.length)} คลาส` : '<span class="muted">ยังไม่มี</span>'}</td><td>${pill(b)}</td><td>${dueCell(b)}</td><td class="row-acts"><button type="button" class="btn${isMine(b) ? ' primary' : ''}" data-open="${b.id}">เปิด</button>${canDelBook(b) ? `<button type="button" class="btn danger" data-do="book-del" data-arg="${b.id}">ลบ</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
   const pend = holders('pending').length;
   let html = `<div class="head-row"><div><div class="eyebrow">${esc(ROLES[u.role].th)}</div><h1>${u.role === 'organizer' ? 'คู่มือของฉัน' : 'คู่มือการแข่งขัน Dressage'}</h1>
-    <p class="lead">${u.role === 'organizer' ? 'สร้างคู่มือ กรอกให้ครบ แล้วส่งให้ TEF อย่างน้อย 45 วันก่อนวันแข่ง ถ้าถูกส่งกลับ มีเวลาแก้ 3 วัน' : 'คู่มือผ่านเลขานุการฝ่าย (ตรวจทาน) → ผู้อนุมัติ (และผู้อนุมัติรุ่นโพนีถ้ามี) → เลขานุการฝ่ายส่งเรื่อง → TEF Admin เปิดระบบรับสมัคร'}</p></div>
+    <p class="lead">${u.role === 'organizer' ? 'สร้างคู่มือการแข่งขันให้ครบถ้วน แล้วส่งให้ TEF ตรวจ ถ้าถูกส่งกลับ มีเวลาแก้ไข 3 วัน' : 'คู่มือผ่านเลขานุการฝ่าย (ตรวจทาน) → ผู้อนุมัติ (และผู้อนุมัติรุ่นโพนีถ้ามี) → เลขานุการฝ่ายส่งเรื่อง → TEF Admin เปิดระบบรับสมัคร'}</p></div>
     ${u.role === 'organizer' ? `<button type="button" class="btn primary" data-do="new">+ สร้างคู่มือ Dressage ใหม่</button>` : ''}</div>`;
   if (u.role === 'organizer' && !bidOk()) {
     const q = myBid();
@@ -4669,7 +4661,7 @@ function renderBid(){
         <h1>แบบแจ้งความประสงค์ขอเป็นผู้จัดการแข่งขัน</h1></div>
       ${open ? `<button type="button" class="btn" data-do="bid-mode">สลับเป็น${q.mode === 'e' ? 'แบบพิมพ์ไปเซ็น' : 'แบบลงนามอิเล็กทรอนิกส์'}</button>` : ''}</div>
       ${bidStatusCard(q)}
-      ${q.status === BID_DONE ? '<div class="banner ok"><b>เป็นผู้จัดการแข่งขันแล้ว</b>สร้างคู่มือได้ที่หน้า “คู่มือของฉัน” ส่งให้ครบอย่างน้อย 45 วันก่อนวันแข่ง · ชำระค่าธรรมเนียมลงตารางภายใน 7 วัน</div>' : ''}
+      ${q.status === BID_DONE ? '<div class="banner ok"><b>เป็นผู้จัดการแข่งขันแล้ว</b>สร้างคู่มือได้ที่หน้า “คู่มือของฉัน” · ชำระค่าธรรมเนียมลงตารางภายใน 7 วัน</div>' : ''}
       ${q.status === 'final' ? '<div class="banner"><b>ผู้อนุมัติอนุมัติแล้ว</b>รอเลขานุการฝ่ายกด Final แล้วจึงสร้างคู่มือได้</div>' : ''}
       ${(q.cmts || []).length ? bidCmtList(q, me()) : ''}
       ${bidForm(q)}
@@ -4696,7 +4688,7 @@ function renderBid(){
       ${bidActs(q, u)}</div>`;
   };
   el.innerHTML = `<div><div class="eyebrow">${esc(ROLES[u.role].th)}</div><h1>คำขอจัดการแข่งขัน</h1>
-      <p class="lead">ชมรมยื่นแบบฟอร์ม → เลขานุการฝ่ายตรวจเอกสาร → เสนอผู้อนุมัติ (มีรุ่นโพนีต้องผ่านผู้อนุมัติรุ่นโพนีด้วย) → เลขานุการฝ่ายกด Final → ชมรมสร้างคู่มือได้ ส่งอย่างน้อย 45 วันก่อนวันแข่ง</p></div>
+      <p class="lead">ชมรม/สโมสรยื่นแบบแจ้งความประสงค์นี้เพื่อขอเป็นผู้จัดการแข่งขัน ผลการพิจารณาจะแจ้งกลับทางอีเมล</p></div>
     <div><h2>รอคุณดำเนินการ (${td(mine.length)})</h2>${mine.length ? mine.map(card).join('') : '<div class="panel empty">ไม่มีคำขอที่รอคุณ</div>'}</div>
     ${rest.length ? `<div><h2>ทั้งหมด (${td(rest.length)})</h2>${rest.map(card).join('')}</div>` : ''}`;
 }
@@ -4740,7 +4732,7 @@ function bidAct(d, arg){
     bidLog(q, 'เลขานุการฝ่ายกด Final ให้เป็นผู้จัดการแข่งขัน');
     sendMail({to:[bidOwner(q)], cc:holders('admin').concat(holders('reviewer')),
       subject:'[อนุมัติให้เป็นผู้จัดการแข่งขัน]',
-      body:`เรียน ${bidOwner(q).name}\n\nสมาคมอนุมัติให้ ${q.d.club || 'ชมรมของท่าน'} เป็นผู้จัดการแข่งขันแล้ว สร้างคู่มือการแข่งขันได้ที่หน้า “คู่มือของฉัน”\nส่งคู่มือให้ครบอย่างน้อย 45 วันก่อนวันแข่งขัน\n\nอย่าลืมชำระค่าธรรมเนียมลงตารางแข่งขันภายใน 7 วัน ติดต่อเจ้าหน้าที่ประสานงานของสมาคม (ช่องทางตามหนังสือแจ้งอนุมัติ)`});
+      body:`เรียน ${bidOwner(q).name}\n\nสมาคมอนุมัติให้ ${q.d.club || 'ชมรมของท่าน'} เป็นผู้จัดการแข่งขันแล้ว สร้างคู่มือการแข่งขันได้ที่หน้า “คู่มือของฉัน”\n\nอย่าลืมชำระค่าธรรมเนียมลงตารางแข่งขันภายใน 7 วัน ติดต่อเจ้าหน้าที่ประสานงานของสมาคม (ช่องทางตามหนังสือแจ้งอนุมัติ)`});
     save(); renderAll(); return true;
   }
   if (d === 'bid-cmt-mode') { CMT_ON = CMT_ON === q.id ? '' : q.id; renderAll(); return true; }
@@ -5342,7 +5334,6 @@ document.addEventListener('click', e => {
     sendMail({to:[x], cc:holders('admin'), subject:'[กู้คืนสิทธิ์] ผู้จัดการแข่งขัน', body:`เรียน ${x.name}\n\nTEF Admin กู้คืนสิทธิ์ผู้จัดการแข่งขันให้คุณแล้ว เข้าสู่ระบบด้วย Gmail เดิมได้ตามปกติ`});
     save(); renderAll();
   }
-  else if (d === 'late-ok' && u.role === 'admin') { b.lateOk = true; log(b, 'TEF Admin อนุญาตให้ส่งเกินกำหนด 45 วัน'); sendMail({to:[ownerOf(b)], cc:holders('admin'), book:b.id, subject:`[อนุญาตส่งช้า] ${eventName(b)}`, body:`TEF Admin อนุญาตให้ส่งคู่มือ ${eventName(b)} หลังกำหนด 45 วันก่อนวันแข่งได้\n\n${link(b)}`}); save(); renderStatus(); }
   else if (d === 'got') { const r = b.reports[arg]; if (r) { r.receivedAt = now(); log(b, `ได้รับรายงาน${REPORTERS.find(x => x.r === arg).th}`); save(); renderStatus(); } }
   else if (d === 'resend' && u.role === 'admin') { sendReport(b, REPORTERS.find(x => x.r === arg), reportDue(b)); log(b, `ส่งแบบฟอร์มให้${REPORTERS.find(x => x.r === arg).th}อีกครั้ง`); save(); renderStatus(); }
   else if (d === 'xlsx') { const fi = document.getElementById('xlsx-file'); fi.value = ''; fi.click(); }
