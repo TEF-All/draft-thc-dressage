@@ -934,6 +934,11 @@ td .inp{min-width:180px}
   @page{size:A4;margin:1.8cm 2cm}
 }
 .ap-bar{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;background:var(--surface);box-shadow:0 -10px 22px -14px var(--sh-dark);border:1px solid var(--edge);border-radius:18px;padding:10px 16px}
+/* ตัวเลือกทำแทนบนแถบหัวสีเข้ม: ตัวอักษรเข้มบนพื้นขาวให้อ่านได้ */
+.top .who select.inp,.top .who select.inp option{color:#14213d;background-color:#fff;width:auto}
+.top .who label.act-as{display:flex;align-items:center;gap:6px;font-size:12px;color:#D3E3FA;white-space:nowrap}
+.who a.btn.other-site{text-decoration:none;white-space:nowrap}
+.who{flex-wrap:wrap;justify-content:flex-end}
 </style>
 
 <div class="demo-strip gut" id="strip"></div>
@@ -5147,14 +5152,14 @@ function hdrHeight(){ const h = document.querySelector('.top'); if (h) document.
 window.addEventListener('resize', hdrHeight);
 function renderHeader(v){
   const u = me(), nav = document.getElementById('nav'), who = document.getElementById('who');
-  if (!u || ['pending','rejected'].includes(u.role)) { nav.innerHTML = ''; who.innerHTML = u ? `<button type="button" class="btn" data-do="logout">ออกจากระบบ</button>` : ''; return; }
+  if (!u || ['pending','rejected'].includes(u.role)) { nav.innerHTML = ''; who.innerHTML = u ? `<a class="btn other-site" href="https://tef-all.github.io/tef-thc-dressage-oc/">ไปเว็บผู้จัดการแข่งขัน ↗</a><button type="button" class="btn" data-do="logout">ออกจากระบบ</button>` : ''; return; }
   const tabs = [['books', u.role === 'organizer' ? 'คู่มือของฉัน' : 'คู่มือ']];
   const bidWait = S.bids.filter(q => bidMine(q, u)).length;
   tabs.push(['bid', (u.role === 'organizer' ? 'แจ้งความประสงค์' : 'คำขอจัดการแข่งขัน') + (bidWait ? `<span class="badge">${td(bidWait)}</span>` : '')]);
   if (u.role === 'admin') tabs.push(['users', 'ผู้ใช้' + (holders('pending').length ? `<span class="badge">${td(holders('pending').length)}</span>` : '')], ['staff', 'ทะเบียนคนทำงาน'], ['locked', 'ข้อความล็อก'], ['spons', 'ผู้สนับสนุน']);
   tabs.push(['mail', 'อีเมล']);
   nav.innerHTML = tabs.map(([k, t]) => `<a href="#" data-go="${k}"${(v === k || (v === 'edit' && k === 'books')) ? ' aria-current="page"' : ''}>${t}</a>`).join('');
-  who.innerHTML = actSelect() + `<div class="av" aria-hidden="true">${esc(u.name.replace(/^คุณ/, '').trim().charAt(0))}</div><div class="who-t"><b>${esc(u.name)}</b><small>${esc(ROLES[u.role].th)}</small></div><button type="button" class="btn" data-do="logout">ออกจากระบบ</button>`;
+  who.innerHTML = actSelect() + `<a class="btn other-site" href="https://tef-all.github.io/tef-thc-dressage-oc/">ไปเว็บผู้จัดการแข่งขัน ↗</a><div class="av" aria-hidden="true">${esc(u.name.replace(/^คุณ/, '').trim().charAt(0))}</div><div class="who-t"><b>${esc(u.name)}</b><small>${esc(ROLES[u.role].th)}</small></div><button type="button" class="btn" data-do="logout">ออกจากระบบ</button>`;
 }
 /* ข้อความแจ้งผลสั้นๆ มุมล่างขวา หายเองใน 3 วินาที */
 let TOAST_T = 0;
