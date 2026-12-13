@@ -1929,7 +1929,9 @@ function block(b){
       const list = RULES.filter(r => r.only.includes(S.disc));
       const pony = D().pony;
       /* เว้นที่ว่างเท่าไฟล์ต้นฉบับไว้ให้วางไฟล์ภาพลายเซ็นตอนอนุมัติ */
-      const sg = (d.sigImg || {});
+      const sg = Object.assign({}, d.sigImg || {});
+      /* ช่องผู้อนุมัติ Dressage: ใช้ลายเซ็นของผู้ลงนามประจำ (ตอนนี้เป็นภาพจำลอง) เมื่อมีการอนุมัติแล้วเท่านั้น */
+      if (typeof MOCK_SIG !== 'undefined') sg.approver = (D().approvals || {}).approver ? MOCK_SIG : '';
       const sign = (lines, cls, role) => `<div class="d-sign ${cls}">
         <div class="sigimg" data-sigrole="${role}" title="ช่องลายเซ็น: แนบไฟล์ภาพลายเซ็นตอนอนุมัติ">${sg[role] ? `<img src="${sg[role]}" alt="ลายเซ็น">` : ''}</div>
         ${lines.map(t => `<div>${esc(t)}</div>`).join('')}</div>`;
@@ -2941,7 +2943,11 @@ function waitingFor(b){
 const canDelBook = b => { const u = me(); return !!(u && b && !['published', 'announced', 'emergency', 'emer_check'].includes(b.status) && ['admin', 'reviewer', 'approver', 'approver_pony'].includes(u.role)); };
 const isMine = b => { const u = me(); if (!u) return false; const w = waitingFor(b); return w.includes(u.role) || (w.includes('owner') && b.owner === u.id); };
 const canSee = b => { const u = me(); return !!(u && b && b.id && (u.role !== 'organizer' || b.owner === u.id)); };
+/* ผู้อนุมัติ Dressage มีได้หลายคน กดแทนกันได้ แต่ลงนามในนามคนนี้เสมอ · ลายเซ็นยังเป็นภาพจำลอง รอไฟล์จริงและหนังสือยินยอม */
+const SIGNER = 'พลตรี สมพงษ์ สุขประดิษฐ';
+const MOCK_SIG = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="220" height="64" viewBox="0 0 220 64"><path d="M14 40C30 10 44 8 40 26S24 52 46 40s26-30 34-24-12 32 4 28 22-24 30-18-8 22 6 18 18-18 28-14-2 16 12 12 24-10 38-16" fill="none" stroke="#1a3578" stroke-width="2.2" stroke-linecap="round"/><text x="110" y="61" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#777">ลายเซ็นตัวอย่าง (MOCKUP)</text></svg>');
 function roleName(r, b){
+  if (r === 'approver') return SIGNER;
   if (r === 'owner') { const o = S.users.find(u => u.id === b.owner); return o ? o.name : 'ผู้จัดการแข่งขัน'; }
   const h = holders(r)[0]; return h ? h.name : ROLES[r].th;
 }
@@ -3201,7 +3207,7 @@ function finalize(b){
 /* e-signature block printed at the end of an approved handbook */
 function approvalSign(){
   const b = D(); if (!['approved','ready','published','announced'].includes(b.status)) return '';
-  return `<div class="signs">${needApprovers(b).map(r => { const x = holders(r)[0]; return x ? `<div class="sign"><div class="sign-mark">ลงนามอิเล็กทรอนิกส์</div><div class="sign-name">${esc(x.name)}</div><div>${r === 'approver_pony' ? 'ผู้อนุมัติ รุ่นโพนี (Pony)' : 'ผู้อนุมัติ ประเภทศิลปะบังคับม้า (Dressage)'}</div><div class="sign-at">${fmtTs(b.approvals[r])}</div></div>` : ''; }).join('')}</div>`;
+  return `<div class="signs">${needApprovers(b).map(r => { const x = holders(r)[0]; return x ? `<div class="sign"><div class="sign-mark">ลงนามอิเล็กทรอนิกส์</div>${r === 'approver' ? `<img src="${MOCK_SIG}" alt="ลายเซ็นตัวอย่าง" style="display:block;margin:0 auto;height:48px">` : ''}<div class="sign-name">${esc(r === 'approver' ? SIGNER : x.name)}</div><div>${r === 'approver_pony' ? 'ผู้อนุมัติ รุ่นโพนี (Pony)' : 'ผู้อนุมัติ ประเภทศิลปะบังคับม้า (Dressage)'}</div><div class="sign-at">${fmtTs(b.approvals[r])}</div></div>` : ''; }).join('')}</div>`;
 }
 /* announced: report forms to the three officials and the results (Excel) request to the organizer */
 function publish(b){
@@ -3417,7 +3423,7 @@ function pplPanel(b, u){
         ? '<span class="late">มีชื่อที่ท่านกดไม่ผ่าน อนุมัติรายชื่อไม่ได้ ให้กดส่งกลับให้ผู้จัดแก้</span>'
         : '<button type="button" class="btn primary" data-do="ppl-ok">อนุมัติรายชื่อกรรมการ</button>'}<button type="button" class="btn" data-do="ppl-back">ไม่ผ่าน ส่งกลับให้แก้รายชื่อ</button></div>` : '';
   const emerLog = (b.pplEmer || []).length ? `<details class="more" style="margin-top:8px"><summary>ประวัติเปลี่ยนตัวฉุกเฉิน (${td(b.pplEmer.length)})</summary><ul class="hist">${b.pplEmer.slice().reverse().map(e => `<li>${esc(e.from)} → <b>${esc(e.to)}</b> · ${esc(e.why)} <time>${esc(e.by)} · ${fmtTs(e.at)}</time></li>`).join('')}</ul></details>` : '';
-  const sigBtn = isApprover && ['approval', 'approved', 'published', 'announced'].includes(b.status)
+  const sigBtn = isApprover && u.role !== 'approver' && ['approval', 'approved', 'published', 'announced'].includes(b.status)
     ? `<div class="row-acts" style="margin-top:8px"><button type="button" class="btn" data-do="sig-up">${(b.sigImg || {})[u.role] ? 'เปลี่ยนไฟล์ลายเซ็นของฉัน' : 'แนบไฟล์ลายเซ็นของฉัน (รูปภาพ)'}</button>${(b.sigImg || {})[u.role] ? '<span class="okc">แนบลายเซ็นแล้ว ขึ้นในช่องเซ็นหน้า GENERAL CONDITIONS</span>' : '<span class="hint">ลายเซ็นจะไปอยู่ในช่องว่างเหนือชื่อท่านในเล่ม</span>'}</div>` : '';
   return `<div class="panel"><div class="head-row"><div><div class="eyebrow">รายชื่อคนทำงานในเล่มนี้</div><h3 style="margin:2px 0 0">กรรมการและเจ้าหน้าที่</h3></div><span>${state}</span></div>
     <div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>ตำแหน่ง</th><th>ชื่อ</th></tr></thead><tbody>${list}${cmRows}</tbody></table></div>

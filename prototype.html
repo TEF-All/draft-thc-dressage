@@ -1905,7 +1905,9 @@ function block(b){
       const list = RULES.filter(r => r.only.includes(S.disc));
       const pony = D().pony;
       /* เว้นที่ว่างเท่าไฟล์ต้นฉบับไว้ให้วางไฟล์ภาพลายเซ็นตอนอนุมัติ */
-      const sg = (d.sigImg || {});
+      const sg = Object.assign({}, d.sigImg || {});
+      /* ช่องผู้อนุมัติ Dressage: ใช้ลายเซ็นของผู้ลงนามประจำ (ตอนนี้เป็นภาพจำลอง) เมื่อมีการอนุมัติแล้วเท่านั้น */
+      if (typeof MOCK_SIG !== 'undefined') sg.approver = (D().approvals || {}).approver ? MOCK_SIG : '';
       const sign = (lines, cls, role) => `<div class="d-sign ${cls}">
         <div class="sigimg" data-sigrole="${role}" title="ช่องลายเซ็น: แนบไฟล์ภาพลายเซ็นตอนอนุมัติ">${sg[role] ? `<img src="${sg[role]}" alt="ลายเซ็น">` : ''}</div>
         ${lines.map(t => `<div>${esc(t)}</div>`).join('')}</div>`;
