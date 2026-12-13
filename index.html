@@ -71,6 +71,14 @@ h1,h2,h3{text-wrap:balance;line-height:1.3;margin:0}
 .tabs a:hover{background:var(--surface-2);color:var(--ink)}
 .tabs a[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
 main{padding-block:18px 56px}
+/* ขยาย header ให้พอดีตอนเปิดด้วยคอมพิวเตอร์ (จอกว้าง) */
+@media (min-width:900px){
+  .top-in{padding-block:16px;gap:14px 24px}
+  .brand .seal{width:42px;height:42px;font-size:13px;border-radius:10px}
+  .brand b{font-size:17px}
+  .brand small{font-size:13px}
+  .tabs a{font-size:15px;padding:9px 16px}
+}
 
 /* builder controls */
 .bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:12px}
@@ -836,7 +844,7 @@ td .inp{min-width:180px}
 .sponsors{margin:26px auto 0;padding:14px 16px 16px;border-top:1px solid var(--line);text-align:center}
 .sponsors p{margin:0 0 10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
 .sponsors ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:center}
-.sponsors li{background:#fff;border-radius:10px;padding:7px 12px;display:grid;place-items:center;box-shadow:var(--raise-sm)}
+.sponsors li{background:var(--surface);border-radius:10px;padding:7px 12px;display:grid;place-items:center;box-shadow:var(--raise-sm)}
 .sponsors img{height:32px;width:auto;max-width:150px;object-fit:contain;display:block}
 .sponsors li.tall img{height:42px}
 .tips-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 14px;margin-top:12px}
@@ -3341,14 +3349,14 @@ function renderStatus(){
   const w = waitingFor(b), mine = isMine(b), back = btn('return', 'ส่งกลับแก้ไข', '');
   let acts = '';
   const del = canDelBook(b) ? `<button type="button" class="btn danger" data-act="book-del">ลบคู่มือ</button>` : '';
-  if (st === 'draft' || st === 'returned') acts = mine ? btn('submit', st === 'returned' ? 'ส่งฉบับแก้ไข' : 'ส่งให้ TEF ตรวจ') : wait(w);
-  else if (st === 'review') acts = mine ? back + btn('fwd-approve', b.pony ? 'ตรวจทานแล้ว ส่งผู้อนุมัติทั้งสองท่าน' : 'ตรวจทานแล้ว ส่งผู้อนุมัติ') : wait(w);
+  if (st === 'draft' || st === 'returned') acts = mine ? btn('submit', st === 'returned' ? 'ส่งฉบับแก้ไข' : 'ส่งให้ฝ่ายเลขานุการตรวจ') : wait(w);
+  else if (st === 'review') acts = mine ? back + btn('fwd-approve', b.pony ? 'ตรวจทานแล้ว ส่งคณะอนุกรรมการอนุมัติทั้งสองท่าน' : 'ตรวจทานแล้ว ส่งคณะอนุกรรมการอนุมัติ') : wait(w);
   else if (st === 'approval') acts = mine ? back + ((b.pplOk || {})[u.role] ? btn('approve', 'อนุมัติเล่ม') : btn('ppl-ok', 'อนุมัติรายชื่อกรรมการ')) : wait(w);
   else if (st === 'approved') acts = mine ? back + btn('to-admin', 'ส่งเรื่องประกาศ') : wait(w);
   else if (st === 'ready') acts = mine ? btn('publish', 'แจ้งผู้จัดว่าประกาศแล้ว') : wait(w);
   else acts = emerActs(b, u, mine, w) || `<span class="wait">ประกาศและเปิดรับสมัครแล้วเมื่อ ${fmtTs(b.announcedAt || b.publishedAt)}</span>`;
   acts += del;
-  document.getElementById('status').innerHTML = `<div class="track">${track}</div><div class="acts"><span class="ver">Dressage · v${td(b.ver)}</span>${acts}</div>${emerBanner(b)}`;
+  document.getElementById('status').innerHTML = `<div class="track">${track}</div><div class="acts">${acts}</div>${emerBanner(b)}`;
   markNotes();
   renderFlow();
 }
@@ -3518,7 +3526,9 @@ const LEVELS = [
    Young Rider range corrected to 16–21: waiting for TEF to confirm. Riders declare one category; the sheet checks it. */
 const AGES = [['Children',0,14,'อายุไม่เกิน 14 ปี'],['Junior',14,18,'อายุ 14–18 ปี'],['Young Rider',16,21,'อายุ 16–21 ปี'],['Senior',16,99,'อายุ 16 ปีขึ้นไป']];
 const MAXFILE = 1.5e6; /* prototype keeps uploads in browser storage; the real system stores files */
-const DOC_TABS = ['handbook','sched','entry'];
+/* ปิดใช้งานชั่วคราว (ยังไม่มีระบบคลาส) เอา 'entry' กลับเข้า array นี้เพื่อเปิดใช้งานอีกครั้ง */
+const ENTRY_TAB_ENABLED = false;
+const DOC_TABS = ENTRY_TAB_ENABLED ? ['handbook','sched','entry'] : ['handbook','sched'];
 const EXTRA_KEYS = {sched:'ตารางการแข่งขัน (ไฟล์)', entry:'ใบสมัคร / รายการคลาส', cover:'บรรทัดบนหน้าปก'};
 const TAB_KEYS = {sched:1, entry:1};
 const isoD = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
