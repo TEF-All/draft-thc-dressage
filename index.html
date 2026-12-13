@@ -1926,6 +1926,9 @@ function block(b){
       return `<div class="lockblk" data-lock="${esc(b.k)}">${LOCK_TAG}<ul class="d-ul">${v.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
     }
     case 'cond': {
+      /* เติมวันที่อนุมัติครบแทน DD-MM-YYYY ตอนแสดงผลเท่านั้น ข้อความล็อกต้นฉบับไม่เปลี่ยน · ยังไม่อนุมัติ = คงช่องว่างเดิม */
+      const approvedLine = (t, bk) => !bk.approvedAt || !['approved', 'ready', 'published', 'announced', 'emergency', 'emer_check'].includes(bk.status) ? t
+        : t.replace('DD-MM-YYYY', new Intl.DateTimeFormat('en-GB', {day:'2-digit', month:'2-digit', year:'numeric', timeZone:'Asia/Bangkok'}).format(new Date(bk.approvedAt)).replace(/\//g, '-'));
       const list = RULES.filter(r => r.only.includes(S.disc));
       const pony = D().pony;
       /* เว้นที่ว่างเท่าไฟล์ต้นฉบับไว้ให้วางไฟล์ภาพลายเซ็นตอนอนุมัติ */
@@ -1939,7 +1942,7 @@ function block(b){
         <ul class="d-ul">${list.map(r => `<li${r.prop ? ' class="px" title="Proposed, waiting for TEF to confirm"' : ''}>${esc(r.t)}</li>`).join('')}</ul>
         <div class="coc-p" style="margin-left:0">${esc(LOCKED.rules_note)}</div>
         <div class="d-rule"></div>
-        <div class="coc-p" style="margin-left:0">${esc(LOCKED.approved)}</div>
+        <div class="coc-p" style="margin-left:0">${esc(approvedLine(LOCKED.approved, D()))}</div>
         ${sign(LOCKED.sign, '', 'approver')}
         ${pony ? sign(LOCKED.sign_pony, 'pony', 'approver_pony') : ''}</div>`;
     }
