@@ -2663,6 +2663,18 @@ const clubList = () => CLUBS.map(([n, a]) => `<option value="${esc(n)}"${a ? ` l
    ONLINE: everyone signs in with their own Google account, data is in the TEF database and the
    database itself decides who may do what. Offline (no connection to the library): the old
    browser-only demo, so the page still opens and can be shown without a network.  */
+/* ให้ข้อผิดพลาดของหน้าเว็บขึ้นบนจอ ผู้ใช้จะได้ถ่ายภาพส่งมาได้ */
+function showErr(m){
+  let el = document.getElementById('err-bar');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'err-bar';
+    el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#8b1d1d;color:#fff;padding:10px 14px;border-radius:8px;font-size:14px;word-break:break-word';
+    document.body.appendChild(el);
+  }
+  el.textContent = 'หน้าเว็บมีข้อผิดพลาด (ถ่ายภาพหน้าจอนี้ส่งให้ TEF): ' + m;
+}
+addEventListener('error', e => { if (e.message) showErr(e.message + ' @' + e.lineno); });
+addEventListener('unhandledrejection', e => showErr(String((e.reason && e.reason.message) || e.reason)));
 const SUPA = {url:'https://uhdbfqhlzvffceulzlus.supabase.co', key:'sb_publishable_fzCPpev2p2YEiyTtnjI8yg_z0SWADKq'};
 const sb = window.supabase ? window.supabase.createClient(SUPA.url, SUPA.key,
   {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:false},
