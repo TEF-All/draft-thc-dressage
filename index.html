@@ -4367,7 +4367,9 @@ const BID_TXT = [['applicant', 'ผู้ขอ', 1], ['club', 'สังกั�
 function bidNew(u){ return {id:rid('q'), owner:u.id, created:now(), status:'draft', mode:'e', pony:false,
   approvals:{}, hist:[], sign:{}, files:[], d:{applicant:u.name, email:u.email, arenas:[{}, {}, {}, {}, {}], perm:[{}, {}], temp:[{}, {}], fac:{}, owns:'yes'}}; }
 const myBid = () => S.bids.find(q => q.owner === S.me);
-const bidOk = () => S.bids.some(q => q.owner === S.me && q.status === BID_DONE);
+/* คำขอจัดยื่นและอนุมัติที่เว็บผู้จัดการแข่งขัน (ฐานข้อมูลแยก) สิทธิ์ผู้จัดในเว็บนี้ TEF Admin เป็นผู้อนุมัติ
+   จึงกันเฉพาะรายที่ยังมีคำขอค้างอยู่ในเว็บนี้ */
+const bidOk = () => !myBid() || myBid().status === BID_DONE;
 const bidOwner = q => S.users.find(x => x.id === q.owner) || {name:'—', email:''};
 function bidMine(q, u){
   if (u.role === 'organizer') return q.owner === u.id && ['draft', 'returned'].includes(q.status);
