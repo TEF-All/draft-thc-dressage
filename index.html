@@ -939,6 +939,18 @@ td .inp{min-width:180px}
 .top .who label.act-as{display:flex;align-items:center;gap:6px;font-size:12px;color:#D3E3FA;white-space:nowrap}
 .who a.btn.other-site{text-decoration:none;white-space:nowrap}
 .who{flex-wrap:wrap;justify-content:flex-end}
+.who .btn.other-site.off{opacity:.55;cursor:not-allowed}
+/* มือถือ: แถบผู้ใช้เรียงเป็นแถว ชื่อกับออกจากระบบ > ตัวเลือกทำแทน > ปุ่มไปอีกเว็บ ปุ่มสูงพอให้นิ้วกด */
+@media(max-width:720px){
+  .top .who{width:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start;margin:0}
+  .top .who .av{order:0}
+  .top .who .who-t{order:1;display:flex;flex:1 1 calc(100% - 190px);text-align:left}
+  .top .who [data-do="logout"]{order:2;margin-left:auto}
+  .top .who .act-as,.top .who .preview-select{order:3;flex:1 1 170px;width:auto;justify-content:flex-start}
+  .top .who .act-as select,.top .who .preview-select select{flex:1;min-width:0;max-width:none;min-height:40px}
+  .top .who .other-site{order:4;flex:1 1 170px;white-space:normal;text-align:center}
+  .top .who .btn{min-height:40px;display:inline-flex;align-items:center;justify-content:center}
+}
 </style>
 
 <div class="demo-strip gut" id="strip"></div>
@@ -5152,7 +5164,7 @@ function hdrHeight(){ const h = document.querySelector('.top'); if (h) document.
 window.addEventListener('resize', hdrHeight);
 function renderHeader(v){
   const u = me(), nav = document.getElementById('nav'), who = document.getElementById('who');
-  if (!u || ['pending','rejected'].includes(u.role)) { nav.innerHTML = ''; who.innerHTML = u ? `<a class="btn other-site" href="https://tef-all.github.io/tef-thc-dressage-oc/">ไปเว็บผู้จัดการแข่งขัน ↗</a><button type="button" class="btn" data-do="logout">ออกจากระบบ</button>` : ''; return; }
+  if (!u || ['pending','rejected'].includes(u.role)) { nav.innerHTML = ''; who.innerHTML = u ? `<span class="btn other-site off" aria-disabled="true">ไปเว็บผู้จัดการแข่งขัน (รออนุมัติสิทธิ์)</span><button type="button" class="btn" data-do="logout">ออกจากระบบ</button>` : ''; return; }
   const tabs = [['books', u.role === 'organizer' ? 'คู่มือของฉัน' : 'คู่มือ']];
   const bidWait = S.bids.filter(q => bidMine(q, u)).length;
   tabs.push(['bid', (u.role === 'organizer' ? 'แจ้งความประสงค์' : 'คำขอจัดการแข่งขัน') + (bidWait ? `<span class="badge">${td(bidWait)}</span>` : '')]);
