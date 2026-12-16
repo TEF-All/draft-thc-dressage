@@ -2163,9 +2163,9 @@ function syncSidebarToDoc(){
   const setActive = sec => {
     if (!sec || sec === current || window.innerWidth <= 980) return;
     current = sec;
+    /* ไฮไลต์อย่างเดียว ห้าม scrollIntoView: .rail คือฟอร์มกรอกข้อมูลจริง (มี input จริง)
+       ไม่ใช่สารบัญอ่านอย่างเดียว ถ้าดันให้เลื่อนตามจะไปแย่งตำแหน่งเลื่อน/โฟกัสตอนผู้ใช้กำลังพิมพ์ */
     rail.querySelectorAll('details.sec').forEach(d => d.classList.toggle('active', d.dataset.sec === sec));
-    const target = rail.querySelector(`details.sec[data-sec="${sec}"]`);
-    if (target) target.scrollIntoView({block:'nearest', behavior:'smooth'});
   };
   sidebarObs = new IntersectionObserver(entries => {
     const visible = entries.filter(e => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio);
