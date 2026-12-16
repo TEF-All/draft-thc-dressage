@@ -138,6 +138,8 @@ details.sec>summary{list-style:none;cursor:pointer;padding:11px 14px;display:fle
 details.sec>summary::-webkit-details-marker{display:none}
 details.sec>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--ink-3);border-bottom:2px solid var(--ink-3);transform:rotate(45deg);margin-left:4px;transition:transform .15s}
 details.sec[open]>summary::after{transform:rotate(-135deg)}
+details.sec.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+details.sec.active>summary{color:var(--accent)}
 .sum-t{flex:1;min-width:0}
 .cnt{font:500 12px var(--font-mono);padding:1px 8px;border-radius:99px;background:var(--fill-soft);color:var(--fill);font-variant-numeric:tabular-nums}
 .cnt.done{background:var(--ok-soft);color:var(--ok)}
@@ -2134,7 +2136,8 @@ function renderDoc(){
     parts.forEach((blks, k) => {
       const body = blks.map(block).join('');
       if (!body.trim()) return;
-      if (!groups.length || hardBreak(p) || k > 0) groups.push({p, body});
+      const sec = (blks.find(b => b.s) || {}).s || '';
+      if (!groups.length || hardBreak(p) || k > 0) groups.push({p, body, sec});
       else groups[groups.length - 1].body += body;
     });
   }
@@ -2142,10 +2145,36 @@ function renderDoc(){
     const dr = B === B_DR, nameOk = filled('event_name', D().values.event_name);
     /* Dressage: ท้ายหน้าตามไฟล์ Word คือชื่อรายการ (ช่องเหลือง) ตรงกลาง แล้วเลขหน้าชิดขวา */
     const foot = dr ? `<span class="v m-fill${nameOk ? '' : ' empty'}" data-f="event_name" role="button" tabindex="0" title="${esc(F.event_name.label)} (คลิกเพื่อแก้)">${esc(g.p <= TH_PAGES && thVal('event_name') || name)}</span>` : `<span>${esc(name)}</span>`;
-    html += `<section class="page${dr ? ' dr' : ''}${dr && g.p <= TH_PAGES ? ' thdr' : ''}${g.p === 1 ? ' cover' : ''}${g.p >= feiFrom ? ' fei' : ''}">${g.p === 1 ? stamp() + logosHtml() : ''}<div class="body">${g.body}</div><div class="pfoot">${foot}<span class="pn">pg. ${td(i + 1)}</span></div></section>`;
+    html += `<section class="page${dr ? ' dr' : ''}${dr && g.p <= TH_PAGES ? ' thdr' : ''}${g.p === 1 ? ' cover' : ''}${g.p >= feiFrom ? ' fei' : ''}"${g.sec ? ` data-sec="${esc(g.sec)}"` : ''}>${g.p === 1 ? stamp() + logosHtml() : ''}<div class="body">${g.body}</div><div class="pfoot">${foot}<span class="pn">pg. ${td(i + 1)}</span></div></section>`;
   });
   doc.innerHTML = html;
   paginate(doc);
+  syncSidebarToDoc();
+}
+/* เลื่อน/ไฮไลต์หัวข้อฝั่งซ้าย (rail) ให้ตรงกับหน้าเอกสารฝั่งขวาที่กำลังเลื่อนดูอยู่ (desktop/tablet เท่านั้น ที่สองฝั่งอยู่ติดกัน) */
+let sidebarObs = null;
+function syncSidebarToDoc(){
+  if (sidebarObs) { sidebarObs.disconnect(); sidebarObs = null; }
+  const doc = document.getElementById('doc'), rail = document.getElementById('rail');
+  if (!doc || !rail) return;
+  const pages = [...doc.querySelectorAll('.page[data-sec]')];
+  if (!pages.length) return;
+  let current = '';
+  const setActive = sec => {
+    if (!sec || sec === current || window.innerWidth <= 980) return;
+    current = sec;
+    rail.querySelectorAll('details.sec').forEach(d => d.classList.toggle('active', d.dataset.sec === sec));
+    /* .rail คือฟอร์มกรอกข้อมูลจริง (มี input จริง) ไม่ใช่สารบัญอ่านอย่างเดียว
+       เลื่อนตามเอกสารได้ แต่ห้ามเลื่อนตอนผู้ใช้กำลังโฟกัส/พิมพ์อยู่ในฟอร์มฝั่งนี้ ไม่งั้นจะแย่งตำแหน่งเคอร์เซอร์ */
+    if (rail.contains(document.activeElement)) return;
+    const target = rail.querySelector(`details.sec[data-sec="${sec}"]`);
+    if (target) target.scrollIntoView({block:'nearest', behavior:'smooth'});
+  };
+  sidebarObs = new IntersectionObserver(entries => {
+    const visible = entries.filter(e => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+    if (visible[0]) setActive(visible[0].target.dataset.sec);
+  }, {rootMargin: '-35% 0px -55% 0px', threshold: [0, .1, .25, .5, .75, 1]});
+  pages.forEach(p => sidebarObs.observe(p));
 }
 /* A4 pages have a fixed height: content that runs past the footer flows onto continuation pages.
    Red locked blocks and numbered lists split between items; everything else moves whole. Phones show one long page instead. */
