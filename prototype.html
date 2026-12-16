@@ -51,7 +51,7 @@
 /* กันหน้าทั้งหน้า "ซูมออก" บนมือถือ: ถ้ามีตาราง/การ์ดจุดไหนกว้างเกินจอโดยไม่ได้ตั้งใจ
    ให้มันแค่ล้นออกนอกจอ (ยังกดใช้งานส่วนอื่นได้ปกติ) แทนที่จะดันทั้งหน้าให้กว้างขึ้นแล้วเบราว์เซอร์ย่อทั้งหน้าลงมาแทน */
 html{overflow-x:hidden}
-body{background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;max-width:100vw}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden;max-width:100vw}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -136,8 +136,6 @@ details.sec>summary{list-style:none;cursor:pointer;padding:11px 14px;display:fle
 details.sec>summary::-webkit-details-marker{display:none}
 details.sec>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--ink-3);border-bottom:2px solid var(--ink-3);transform:rotate(45deg);margin-left:4px;transition:transform .15s}
 details.sec[open]>summary::after{transform:rotate(-135deg)}
-details.sec.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
-details.sec.active>summary{color:var(--accent)}
 .sum-t{flex:1;min-width:0}
 .cnt{font:500 12px var(--font-mono);padding:1px 8px;border-radius:99px;background:var(--fill-soft);color:var(--fill);font-variant-numeric:tabular-nums}
 .cnt.done{background:var(--ok-soft);color:var(--ok)}
@@ -1466,15 +1464,15 @@ const F_EN = {
 };
 
 const SECS_EN = [
-  {id:'event', title:'1. Denomination of event'},
+  {id:'event', title:'Denomination of event'},
   {id:'logos', title:'Logos on the cover'},
-  {id:'organiser', title:'4.1 Organiser'},
-  {id:'committee', title:'4.2 Organising committee · 4.3 Event director'},
-  {id:'officials', title:'5. Officials'},
-  {id:'entries', title:'6.1 Entry dates, stabling and fees'},
-  {id:'stables', title:'6.2 Stables'},
-  {id:'timetable', title:'7. Timetable and competition details'},
-  {id:'tech', title:'8. Logistical / administrative / technical information'},
+  {id:'organiser', title:'Organiser'},
+  {id:'committee', title:'Organising committee · Event director'},
+  {id:'officials', title:'Officials'},
+  {id:'entries', title:'Entry dates, stabling and fees'},
+  {id:'stables', title:'Stables'},
+  {id:'timetable', title:'Timetable and competition details'},
+  {id:'tech', title:'Logistical / administrative / technical information'},
   {id:'rules', title:'Locked text: conditions, code of conduct, annexes', locked:true}
 ];
 
@@ -2094,8 +2092,7 @@ function renderDoc(){
     parts.forEach((blks, k) => {
       const body = blks.map(block).join('');
       if (!body.trim()) return;
-      const sec = (blks.find(b => b.s) || {}).s || '';
-      if (!groups.length || hardBreak(p) || k > 0) groups.push({p, body, sec});
+      if (!groups.length || hardBreak(p) || k > 0) groups.push({p, body});
       else groups[groups.length - 1].body += body;
     });
   }
@@ -2103,42 +2100,10 @@ function renderDoc(){
     const dr = B === B_DR, nameOk = filled('event_name', D().values.event_name);
     /* Dressage: ท้ายหน้าตามไฟล์ Word คือชื่อรายการ (ช่องเหลือง) ตรงกลาง แล้วเลขหน้าชิดขวา */
     const foot = dr ? `<span class="v m-fill${nameOk ? '' : ' empty'}" data-f="event_name" role="button" tabindex="0" title="${esc(F.event_name.label)} (คลิกเพื่อแก้)">${esc(g.p <= TH_PAGES && thVal('event_name') || name)}</span>` : `<span>${esc(name)}</span>`;
-    html += `<section class="page${dr ? ' dr' : ''}${dr && g.p <= TH_PAGES ? ' thdr' : ''}${g.p === 1 ? ' cover' : ''}${g.p >= feiFrom ? ' fei' : ''}"${g.sec ? ` data-sec="${esc(g.sec)}"` : ''}>${g.p === 1 ? stamp() + logosHtml() : ''}<div class="body">${g.body}</div><div class="pfoot">${foot}<span class="pn">pg. ${td(i + 1)}</span></div></section>`;
+    html += `<section class="page${dr ? ' dr' : ''}${dr && g.p <= TH_PAGES ? ' thdr' : ''}${g.p === 1 ? ' cover' : ''}${g.p >= feiFrom ? ' fei' : ''}">${g.p === 1 ? stamp() + logosHtml() : ''}<div class="body">${g.body}</div><div class="pfoot">${foot}<span class="pn">pg. ${td(i + 1)}</span></div></section>`;
   });
   doc.innerHTML = html;
   paginate(doc);
-  syncSidebarToDoc();
-}
-/* เลื่อน/ไฮไลต์หัวข้อฝั่งซ้าย (rail) ให้ตรงกับหน้าเอกสารฝั่งขวาที่กำลังเลื่อนดูอยู่ (desktop/tablet เท่านั้น ที่สองฝั่งอยู่ติดกัน) */
-let sidebarObs = null;
-function syncSidebarToDoc(){
-  if (sidebarObs) { sidebarObs.disconnect(); sidebarObs = null; }
-  const doc = document.getElementById('doc'), rail = document.getElementById('rail');
-  if (!doc || !rail) return;
-  const pages = [...doc.querySelectorAll('.page[data-sec]')];
-  if (!pages.length) return;
-  let current = '';
-  const setActive = sec => {
-    if (!sec || sec === current || window.innerWidth <= 980) return;
-    current = sec;
-    rail.querySelectorAll('details.sec').forEach(d => d.classList.toggle('active', d.dataset.sec === sec));
-    /* .rail คือฟอร์มกรอกข้อมูลจริง (มี input จริง) ไม่ใช่สารบัญอ่านอย่างเดียว
-       เลื่อนตามเอกสารได้ แต่ห้ามเลื่อนตอนผู้ใช้กำลังโฟกัส/พิมพ์อยู่ในฟอร์มฝั่งนี้ ไม่งั้นจะแย่งตำแหน่งเคอร์เซอร์ */
-    if (rail.contains(document.activeElement)) return;
-    const target = rail.querySelector(`details.sec[data-sec="${sec}"]`);
-    /* scrollIntoView() มองหา ancestor ที่เลื่อนได้ตัวที่ใกล้ที่สุด แต่เพราะ .rail เป็น position:sticky
-       เบราว์เซอร์บางตัวเลยเลื่อนหน้าต่างทั้งหน้า (window) ไปด้วยแทนที่จะเลื่อนแค่ข้างใน .rail เอง
-       ทำให้ตำแหน่งเลื่อนของพรีวิวฝั่งขวาเพี้ยน จึงคำนวณ scrollTop ของ .rail เองตรงๆ แทน ไม่แตะ window */
-    if (target) {
-      const off = (target.getBoundingClientRect().top - rail.getBoundingClientRect().top) + rail.scrollTop - 8;
-      rail.scrollTo({top: Math.max(0, off), behavior: 'smooth'});
-    }
-  };
-  sidebarObs = new IntersectionObserver(entries => {
-    const visible = entries.filter(e => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-    if (visible[0]) setActive(visible[0].target.dataset.sec);
-  }, {rootMargin: '-35% 0px -55% 0px', threshold: [0, .1, .25, .5, .75, 1]});
-  pages.forEach(p => sidebarObs.observe(p));
 }
 /* A4 pages have a fixed height: content that runs past the footer flows onto continuation pages.
    Red locked blocks and numbered lists split between items; everything else moves whole. Phones show one long page instead. */
@@ -2280,6 +2245,25 @@ function secBody(sec){
   });
   return out;
 }
+/* หน้าที่แต่ละกรุ๊ปในแถบซ้าย "เริ่ม" ปรากฏในเอกสาร (ไม่นับหน้าต่อที่เกิดจากเนื้อหาล้น)
+   ใช้ลำดับกลุ่มหน้าเดียวกับ renderDoc() เพื่อให้เลขหน้าตรงกับที่เห็นจริงเวลายังไม่ล้น */
+function secPageMap(){
+  const pages = Math.max(...B.map(x => x.p));
+  const hardBreak = p => B !== B_DR || p <= TH_PAGES + 3;
+  const groups = [];
+  for (let p = 1; p <= pages; p++) {
+    const parts = [[]];
+    B.filter(b => b.p === p && vis(b)).forEach(b => { if (b.brk && B === B_DR && parts[parts.length - 1].length) parts.push([]); parts[parts.length - 1].push(b); });
+    parts.forEach((blks, k) => {
+      if (!blks.length) return;
+      if (!groups.length || hardBreak(p) || k > 0) groups.push(new Set(blks.map(b => b.s).filter(Boolean)));
+      else blks.forEach(b => { if (b.s) groups[groups.length - 1].add(b.s); });
+    });
+  }
+  const map = {};
+  groups.forEach((secs, i) => secs.forEach(s => { if (!(s in map)) map[s] = i + 1; }));
+  return map;
+}
 function renderRail(){
   useModel();
   const rail = document.getElementById('rail');
@@ -2296,9 +2280,14 @@ function renderRail(){
   else if (d.status === 'published') banner = `<div class="banner ok"><b>เผยแพร่แล้ว ฉบับ v${d.ver}</b>ถ้าต้องเปลี่ยนข้อมูล กด “ขอแก้ไข” ระบบจะออกฉบับใหม่และบันทึกสิ่งที่เปลี่ยน</div>`;
   else if (d.base) banner = `<div class="banner warn"><b>ฉบับแก้ไข v${d.ver}</b>สิ่งที่เปลี่ยนจากฉบับเผยแพร่จะมีขีดสีส้มในเอกสาร และนักกีฬาจะได้รับแจ้ง</div>`;
   let html = `<div class="card prog"><div class="prog-row"><div><b id="pg-num"></b> <span id="pg-of"></span></div><span id="pg-pct"></span></div><div class="meter" id="pg-meter"><i></i></div><div id="pg-miss"></div></div>${banner}<fieldset id="fs"${editable() ? '' : ' disabled'}>`;
-  SECS.forEach(sec => {
+  /* เรียงกรุ๊ปในแถบซ้ายตามลำดับหน้าที่ปรากฏจริงในเอกสาร (หน้า 1 ก่อน หน้า 2 ต่อ ฯลฯ)
+     แทนลำดับหมวดของไฟล์ Word เดิม ตามที่ขอ: ให้กรอกไล่ตามหน้าคู่มือ */
+  const pageOf = secPageMap();
+  const ordered = SECS.map((sec, i) => ({sec, i, pg: pageOf[sec.id] || 0})).sort((a, b) => (a.pg - b.pg) || (a.i - b.i));
+  ordered.forEach(({sec, pg}) => {
     const isOpen = sec.id in open ? open[sec.id] : sec.id === 'event' || sec.id === 'logos' || sec.id === 'officials';
-    html += `<details class="sec" data-sec="${sec.id}"${isOpen ? ' open' : ''}><summary><span class="sum-t">${esc(sec.title)}</span><span class="cnt${sec.locked ? ' lk' : ''}" data-cnt="${sec.id}">${sec.locked ? 'ล็อก' : ''}</span></summary><div class="sec-body">${secBody(sec)}</div></details>`;
+    const title = pg ? `หน้า ${pg} · ${sec.title}` : sec.title;
+    html += `<details class="sec" data-sec="${sec.id}"${isOpen ? ' open' : ''}><summary><span class="sum-t">${esc(title)}</span><span class="cnt${sec.locked ? ' lk' : ''}" data-cnt="${sec.id}">${sec.locked ? 'ล็อก' : ''}</span></summary><div class="sec-body">${secBody(sec)}</div></details>`;
   });
   html += '</fieldset>';
   rail.innerHTML = html;
