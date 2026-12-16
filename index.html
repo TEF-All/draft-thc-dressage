@@ -2168,7 +2168,13 @@ function syncSidebarToDoc(){
        เลื่อนตามเอกสารได้ แต่ห้ามเลื่อนตอนผู้ใช้กำลังโฟกัส/พิมพ์อยู่ในฟอร์มฝั่งนี้ ไม่งั้นจะแย่งตำแหน่งเคอร์เซอร์ */
     if (rail.contains(document.activeElement)) return;
     const target = rail.querySelector(`details.sec[data-sec="${sec}"]`);
-    if (target) target.scrollIntoView({block:'nearest', behavior:'smooth'});
+    /* scrollIntoView() มองหา ancestor ที่เลื่อนได้ตัวที่ใกล้ที่สุด แต่เพราะ .rail เป็น position:sticky
+       เบราว์เซอร์บางตัวเลยเลื่อนหน้าต่างทั้งหน้า (window) ไปด้วยแทนที่จะเลื่อนแค่ข้างใน .rail เอง
+       ทำให้ตำแหน่งเลื่อนของพรีวิวฝั่งขวาเพี้ยน จึงคำนวณ scrollTop ของ .rail เองตรงๆ แทน ไม่แตะ window */
+    if (target) {
+      const off = (target.getBoundingClientRect().top - rail.getBoundingClientRect().top) + rail.scrollTop - 8;
+      rail.scrollTo({top: Math.max(0, off), behavior: 'smooth'});
+    }
   };
   sidebarObs = new IntersectionObserver(entries => {
     const visible = entries.filter(e => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio);
