@@ -1856,7 +1856,8 @@ function pspan(r, i, name, mode, tag){
 }
 /* รายชื่อตำแหน่งเดียวกันไม่ถูกแบ่งข้ามหน้า (หน้าต่อจะไม่มีชื่อตำแหน่ง) เว้นแต่ยาวมากจนต้องแบ่ง */
 const keepRole = (rows, n) => n > 1 && n <= 8 ? `<div class="pgrp">${rows}</div>` : rows;
-const kv = (k, val, extra='') => `<div class="kv${extra}"><div class="k">${k}</div><div class="c">:</div><div class="val">${val}</div></div>`;
+const kv = (k, val, extra='', attrs='') => `<div class="kv${extra}"${attrs}><div class="k">${k}</div><div class="c">:</div><div class="val">${val}</div></div>`;
+const sAttr = s => s ? ` data-s="${esc(s)}"` : '';
 const coverOwn = () => String(D().values.cover_line ?? '').trim();
 const coverHint = own => own ? 'แก้เองแล้ว ข้อความนี้จะไม่เปลี่ยนตามสถานที่ วันที่ หรือผู้จัด' : 'สร้างจากสถานที่ วันที่ และผู้จัดการแข่งขันลำดับแรก พิมพ์แก้ได้ถ้าต้องการข้อความอื่น';
 function coverLine(){
@@ -1993,7 +1994,7 @@ function block(b){
       for (let i = 0; i < n; i++) {
         const name = arr[i] || '';
         if (!M && !name.trim() && (any || !first)) continue;
-        rows += `<div class="d-off${chg}"><span>${first ? esc(b.c1 || '') : ''}</span><span>${first ? esc(b.c2 || '') : ''}</span><span>${pspan(b.r, i, name, 'off')}</span></div>`;
+        rows += `<div class="d-off${chg}"${sAttr(b.s)}><span>${first ? esc(b.c1 || '') : ''}</span><span>${first ? esc(b.c2 || '') : ''}</span><span>${pspan(b.r, i, name, 'off')}</span></div>`;
         first = false; count++;
       }
       return keepRole(rows, count);
@@ -2003,7 +2004,7 @@ function block(b){
     case 'shp': return `<div class="d-sh">${esc(b.x)}${d.pony ? ` <span class="ponyblk">${esc(b.px)}</span>` : ''}</div>`;
     /* เห็นเฉพาะผู้จัดกับ TEF ตอนทำร่าง ไม่แสดงตั้งแต่อนุมัติแล้ว และไม่อยู่ในฉบับ Clean / PDF */
     case 'intl': return CLEAN || ['approved', 'ready', 'published', 'announced', 'emergency', 'emer_check'].includes(d.status) ? '' : b.lk ? `<div class="d-intl dr">${esc(b.x)}<a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.lk)}</a>${esc(b.y)}</div>` : `<div class="d-intl">${esc(b.x)}<a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.url)}</a><small>ไม่แสดงเมื่อเอกสารได้รับอนุมัติแล้ว เฉพาะผู้จัดกับแอดมินเท่านั้นที่เห็น</small></div>`;
-    case 'kv': return kv(esc(b.d || b.l || F[b.f].label), vspan(b.f), (F[b.f].mark === 'prop' ? ' propblk' : '') + (b.cls ? ' ' + b.cls : ''));
+    case 'kv': return kv(esc(b.d || b.l || F[b.f].label), vspan(b.f), (F[b.f].mark === 'prop' ? ' propblk' : '') + (b.cls ? ' ' + b.cls : ''), sAttr(b.s));
     /* รายการคอกม้าในภาคไทย: ขีด - นำหน้า ":" อยู่ตำแหน่งเดียวกันทุกบรรทัด */
     case 'kvs': return `<div class="kv st${b.last ? ' last' : ''}"><div class="k">${esc(b.l)}</div><div class="c">:</div><div class="val">${b.parts.map(p => typeof p === 'string' ? esc(p) : vspan(p.f, 1)).join('')}</div></div>`;
     case 'ppl': {
@@ -2018,13 +2019,13 @@ function block(b){
         if (!M && !name.trim() && (any || !first)) continue;
         rows += b.kvi
           ? `<div class="d-kvi${b.i4 ? ' i4' : ''}${chg}"${b.s ? ` data-s="${b.s}"` : ''}><span class="kl${first ? '' : ' ghost'}">${esc(b.d || b.l)}:</span> ${pspan(b.r, i, name)}</div>`
-          : kv(first ? esc(b.d || b.l).replace(/\t/g, '<span class="tabgap"></span>') : '', pspan(b.r, i, name, mode, mode ? feiTag(en[i]) : ''), (b.prop ? ' propblk' : '') + (first && b.cls ? b.cls : '') + chg + (first ? '' : ' cont'));
+          : kv(first ? esc(b.d || b.l).replace(/\t/g, '<span class="tabgap"></span>') : '', pspan(b.r, i, name, mode, mode ? feiTag(en[i]) : ''), (b.prop ? ' propblk' : '') + (first && b.cls ? b.cls : '') + chg + (first ? '' : ' cont'), sAttr(b.s));
         first = false; count++;
       }
       return keepRole(rows, count);
     }
-    case 'li': return kv(`${b.n}. ${esc(b.l)}`, b.parts.map(p => typeof p === 'string' ? esc(p) : vspan(p.f)).join(''), ' li');
-    case 'para': return `<p class="d-p${b.ni ? ' ni' : ''}">${b.parts.map(p => typeof p === 'string' ? esc(p) : p.u ? `<b><u>${esc(p.u)}</u></b>` : vspan(p.f)).join('')}</p>`;
+    case 'li': return kv(`${b.n}. ${esc(b.l)}`, b.parts.map(p => typeof p === 'string' ? esc(p) : vspan(p.f)).join(''), ' li', sAttr(b.s));
+    case 'para': return `<p class="d-p${b.ni ? ' ni' : ''}"${sAttr(b.s)}>${b.parts.map(p => typeof p === 'string' ? esc(p) : p.u ? `<b><u>${esc(p.u)}</u></b>` : vspan(p.f)).join('')}</p>`;
     case 'note': return b.x.map(t => `<div class="d-note">${esc(t)}</div>`).join('');
     case 'rules': {
       const list = RULES.filter(r => r.only.includes(S.disc));
@@ -2245,9 +2246,9 @@ function secBody(sec){
   });
   return out;
 }
-/* หน้าที่แต่ละกรุ๊ปในแถบซ้าย "เริ่ม" ปรากฏในเอกสาร (ไม่นับหน้าต่อที่เกิดจากเนื้อหาล้น)
-   ใช้ลำดับกลุ่มหน้าเดียวกับ renderDoc() เพื่อให้เลขหน้าตรงกับที่เห็นจริงเวลายังไม่ล้น */
-function secPageMap(){
+/* ประมาณหน้าที่แต่ละกรุ๊ปในแถบซ้าย "เริ่ม" ปรากฏ จากลำดับกลุ่มก่อนล้นหน้า (ไม่รู้ว่าเนื้อหาจะล้นจริงกี่หน้า)
+   ใช้เป็นค่าสำรองเมื่อยังอ่านเลขหน้าจริงจาก #doc ไม่ได้ (เช่นแท็บยังไม่เปิด) */
+function approxSecPageMap(){
   const pages = Math.max(...B.map(x => x.p));
   const hardBreak = p => B !== B_DR || p <= TH_PAGES + 3;
   const groups = [];
@@ -2262,6 +2263,22 @@ function secPageMap(){
   }
   const map = {};
   groups.forEach((secs, i) => secs.forEach(s => { if (!(s in map)) map[s] = i + 1; }));
+  return map;
+}
+/* เลขหน้าจริงที่แต่ละกรุ๊ปขึ้นต้น อ่านจากเอกสารที่แบ่งหน้าแล้ว (#doc หลัง paginate())
+   นับรวมหน้าต่อที่เกิดจากเนื้อหาล้นด้วย จึงตรงกับเลข "pg. N" ที่พิมพ์จริง */
+function secPageMap(){
+  renderDoc();   /* ให้แน่ใจว่า #doc ตรงกับข้อมูลล่าสุดและแบ่งหน้าแล้วก่อนอ่าน */
+  const map = {}, pages = [...document.getElementById('doc').children];
+  if (!pages.length || pages[0].getBoundingClientRect().height === 0) return approxSecPageMap();
+  pages.forEach((page, i) => {
+    page.querySelectorAll('[data-s]').forEach(el => {
+      const s = el.dataset.s;
+      if (s && !(s in map)) map[s] = i + 1;
+    });
+  });
+  const fallback = approxSecPageMap();
+  Object.keys(fallback).forEach(s => { if (!(s in map)) map[s] = fallback[s]; });
   return map;
 }
 function renderRail(){
