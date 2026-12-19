@@ -52,8 +52,9 @@
 *{box-sizing:border-box}
 /* กันหน้าทั้งหน้า "ซูมออก" บนมือถือ: ถ้ามีตาราง/การ์ดจุดไหนกว้างเกินจอโดยไม่ได้ตั้งใจ
    ให้มันแค่ล้นออกนอกจอ (ยังกดใช้งานส่วนอื่นได้ปกติ) แทนที่จะดันทั้งหน้าให้กว้างขึ้นแล้วเบราว์เซอร์ย่อทั้งหน้าลงมาแทน */
+/* body ต้องเป็น clip ไม่ใช่ hidden: hidden ทำให้ body เป็นกล่องเลื่อนซ้อน แล้วแถบซ้าย (sticky) ไม่ติดจอ */
 html{overflow-x:hidden}
-body{background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden;max-width:100vw}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:clip;max-width:100vw}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -138,6 +139,8 @@ details.sec>summary{list-style:none;cursor:pointer;padding:11px 14px;display:fle
 details.sec>summary::-webkit-details-marker{display:none}
 details.sec>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--ink-3);border-bottom:2px solid var(--ink-3);transform:rotate(45deg);margin-left:4px;transition:transform .15s}
 details.sec[open]>summary::after{transform:rotate(-135deg)}
+details.sec.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+details.sec.active>summary{color:var(--accent)}
 .sum-t{flex:1;min-width:0}
 .cnt{font:500 12px var(--font-mono);padding:1px 8px;border-radius:99px;background:var(--fill-soft);color:var(--fill);font-variant-numeric:tabular-nums}
 .cnt.done{background:var(--ok-soft);color:var(--ok)}
@@ -1899,7 +1902,9 @@ function pspan(r, i, name, mode, tag){
 }
 /* รายชื่อตำแหน่งเดียวกันไม่ถูกแบ่งข้ามหน้า (หน้าต่อจะไม่มีชื่อตำแหน่ง) เว้นแต่ยาวมากจนต้องแบ่ง */
 const keepRole = (rows, n) => n > 1 && n <= 8 ? `<div class="pgrp">${rows}</div>` : rows;
-const kv = (k, val, extra='') => `<div class="kv${extra}"><div class="k">${k}</div><div class="c">:</div><div class="val">${val}</div></div>`;
+const kv = (k, val, extra='', attrs='') => `<div class="kv${extra}"${attrs}><div class="k">${k}</div><div class="c">:</div><div class="val">${val}</div></div>`;
+/* data-s = หมวดที่บล็อกนี้สังกัด (ใช้แค่ไฮไลต์แถบซ้ายให้ตรงกับเอกสารที่เลื่อนดูอยู่ ไม่เกี่ยวกับเลขหน้า) */
+const sAttr = s => s ? ` data-s="${esc(s)}"` : '';
 const coverOwn = () => String(D().values.cover_line ?? '').trim();
 const coverHint = own => own ? 'แก้เองแล้ว ข้อความนี้จะไม่เปลี่ยนตามสถานที่ วันที่ หรือผู้จัด' : 'สร้างจากสถานที่ วันที่ และผู้จัดการแข่งขันลำดับแรก พิมพ์แก้ได้ถ้าต้องการข้อความอื่น';
 function coverLine(){
@@ -2037,7 +2042,7 @@ function block(b){
       for (let i = 0; i < n; i++) {
         const name = arr[i] || '';
         if (!M && !name.trim() && (any || !first)) continue;
-        rows += `<div class="d-off${chg}"><span>${first ? esc(b.c1 || '') : ''}</span><span>${first ? esc(b.c2 || '') : ''}</span><span>${pspan(b.r, i, name, 'off')}</span></div>`;
+        rows += `<div class="d-off${chg}"${sAttr(b.s)}><span>${first ? esc(b.c1 || '') : ''}</span><span>${first ? esc(b.c2 || '') : ''}</span><span>${pspan(b.r, i, name, 'off')}</span></div>`;
         first = false; count++;
       }
       return keepRole(rows, count);
@@ -2047,7 +2052,7 @@ function block(b){
     case 'shp': return `<div class="d-sh">${esc(b.x)}${d.pony ? ` <span class="ponyblk">${esc(b.px)}</span>` : ''}</div>`;
     /* เห็นเฉพาะผู้จัดกับ TEF ตอนทำร่าง ไม่แสดงตั้งแต่อนุมัติแล้ว และไม่อยู่ในฉบับ Clean / PDF */
     case 'intl': return CLEAN || ['approved', 'ready', 'published', 'announced', 'emergency', 'emer_check'].includes(d.status) ? '' : b.lk ? `<div class="d-intl dr">${esc(b.x)}<a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.lk)}</a>${esc(b.y)}</div>` : `<div class="d-intl">${esc(b.x)}<a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.url)}</a><small>ไม่แสดงเมื่อเอกสารได้รับอนุมัติแล้ว เฉพาะผู้จัดกับแอดมินเท่านั้นที่เห็น</small></div>`;
-    case 'kv': return kv(esc(b.d || b.l || F[b.f].label), vspan(b.f), (F[b.f].mark === 'prop' ? ' propblk' : '') + (b.cls ? ' ' + b.cls : ''));
+    case 'kv': return kv(esc(b.d || b.l || F[b.f].label), vspan(b.f), (F[b.f].mark === 'prop' ? ' propblk' : '') + (b.cls ? ' ' + b.cls : ''), sAttr(b.s));
     /* รายการคอกม้าในภาคไทย: ขีด - นำหน้า ":" อยู่ตำแหน่งเดียวกันทุกบรรทัด */
     case 'kvs': return `<div class="kv st${b.last ? ' last' : ''}"><div class="k">${esc(b.l)}</div><div class="c">:</div><div class="val">${b.parts.map(p => typeof p === 'string' ? esc(p) : vspan(p.f, 1)).join('')}</div></div>`;
     case 'ppl': {
@@ -2062,13 +2067,13 @@ function block(b){
         if (!M && !name.trim() && (any || !first)) continue;
         rows += b.kvi
           ? `<div class="d-kvi${b.i4 ? ' i4' : ''}${chg}"${b.s ? ` data-s="${b.s}"` : ''}><span class="kl${first ? '' : ' ghost'}">${esc(b.d || b.l)}:</span> ${pspan(b.r, i, name)}</div>`
-          : kv(first ? esc(b.d || b.l).replace(/\t/g, '<span class="tabgap"></span>') : '', pspan(b.r, i, name, mode, mode ? feiTag(en[i]) : ''), (b.prop ? ' propblk' : '') + (first && b.cls ? b.cls : '') + chg + (first ? '' : ' cont'));
+          : kv(first ? esc(b.d || b.l).replace(/\t/g, '<span class="tabgap"></span>') : '', pspan(b.r, i, name, mode, mode ? feiTag(en[i]) : ''), (b.prop ? ' propblk' : '') + (first && b.cls ? b.cls : '') + chg + (first ? '' : ' cont'), sAttr(b.s));
         first = false; count++;
       }
       return keepRole(rows, count);
     }
-    case 'li': return kv(`${b.n}. ${esc(b.l)}`, b.parts.map(p => typeof p === 'string' ? esc(p) : vspan(p.f)).join(''), ' li');
-    case 'para': return `<p class="d-p${b.ni ? ' ni' : ''}">${b.parts.map(p => typeof p === 'string' ? esc(p) : p.u ? `<b><u>${esc(p.u)}</u></b>` : vspan(p.f)).join('')}</p>`;
+    case 'li': return kv(`${b.n}. ${esc(b.l)}`, b.parts.map(p => typeof p === 'string' ? esc(p) : vspan(p.f)).join(''), ' li', sAttr(b.s));
+    case 'para': return `<p class="d-p${b.ni ? ' ni' : ''}"${sAttr(b.s)}>${b.parts.map(p => typeof p === 'string' ? esc(p) : p.u ? `<b><u>${esc(p.u)}</u></b>` : vspan(p.f)).join('')}</p>`;
     case 'note': return b.x.map(t => `<div class="d-note">${esc(t)}</div>`).join('');
     case 'rules': {
       const list = RULES.filter(r => r.only.includes(S.disc));
@@ -2148,6 +2153,47 @@ function renderDoc(){
   });
   doc.innerHTML = html;
   paginate(doc);
+  syncSidebarToDoc();
+}
+/* เลื่อน/ไฮไลต์หัวข้อฝั่งซ้าย (rail) ให้ตรงกับหน้าเอกสารฝั่งขวาที่กำลังเลื่อนดูอยู่ (desktop/tablet เท่านั้น ที่สองฝั่งอยู่ติดกัน)
+   เดิมเคยแท็ก data-sec ไว้ที่ระดับ "หน้า" (.page) แต่เพราะหน้าแบบ Dressage ไหลต่อเนื่องไม่ขึ้นหน้าใหม่ทุกหมวด (hardBreak)
+   หลายหมวดเลยถูกยุบรวมเป็น .page เดียวกัน แล้วเพจต่อ (จาก paginate แบ่งล้นหน้า) ก็คัดลอก data-sec ของหมวดแรกไปด้วย
+   ผลคือไฮไลต์ค้างอยู่หมวดแรกข้ามหลายสิบหน้า หรือกระโดดย้อนกลับเวลาเลื่อนผ่านจุดต่อ — จึงเปลี่ยนมาอ่านตำแหน่งจริง
+   ของบล็อกย่อยแต่ละอัน (data-s บน kv/li/para/off/kvi/blk) เทียบกับเส้นอ้างอิงใกล้ขอบบนจอแทน ไม่ยึดกับ .page */
+let sidebarSyncOn = null, sidebarSyncRaf = null;
+function syncSidebarToDoc(){
+  if (sidebarSyncOn) { window.removeEventListener('scroll', sidebarSyncOn); sidebarSyncOn = null; }
+  if (sidebarSyncRaf) { cancelAnimationFrame(sidebarSyncRaf); sidebarSyncRaf = null; }
+  const doc = document.getElementById('doc'), rail = document.getElementById('rail');
+  if (!doc || !rail) return;
+  const marks = [...doc.querySelectorAll('[data-s]')];
+  if (!marks.length) return;
+  const LINE = 140; /* เส้นอ้างอิง: ใต้แถบหัว sticky เล็กน้อย ถือว่าหมวดที่ "เพิ่งผ่าน" เส้นนี้คือหมวดที่กำลังอ่านอยู่ */
+  let current = '';
+  const setActive = sec => {
+    if (!sec || sec === current || window.innerWidth <= 980) return;
+    current = sec;
+    rail.querySelectorAll('details.sec').forEach(d => d.classList.toggle('active', d.dataset.sec === sec));
+    /* .rail คือฟอร์มกรอกข้อมูลจริง (มี input จริง) ไม่ใช่สารบัญอ่านอย่างเดียว
+       เลื่อนตามเอกสารได้ แต่ห้ามเลื่อนตอนผู้ใช้กำลังโฟกัส/พิมพ์อยู่ในฟอร์มฝั่งนี้ ไม่งั้นจะแย่งตำแหน่งเคอร์เซอร์ */
+    if (rail.contains(document.activeElement)) return;
+    const target = rail.querySelector(`details.sec[data-sec="${sec}"]`);
+    /* scrollIntoView() มองหา ancestor ที่เลื่อนได้ตัวที่ใกล้ที่สุด แต่เพราะ .rail เป็น position:sticky
+       เบราว์เซอร์บางตัวเลยเลื่อนหน้าต่างทั้งหน้า (window) ไปด้วยแทนที่จะเลื่อนแค่ข้างใน .rail เอง
+       ทำให้ตำแหน่งเลื่อนของพรีวิวฝั่งขวาเพี้ยน จึงคำนวณ scrollTop ของ .rail เองตรงๆ แทน ไม่แตะ window */
+    if (target) {
+      const off = (target.getBoundingClientRect().top - rail.getBoundingClientRect().top) + rail.scrollTop - 8;
+      rail.scrollTo({top: Math.max(0, off), behavior: 'smooth'});
+    }
+  };
+  const update = () => {
+    let best = '';
+    for (const el of marks) { if (el.getBoundingClientRect().top <= LINE) best = el.dataset.s; else break; }
+    setActive(best || marks[0].dataset.s);
+  };
+  sidebarSyncOn = () => { if (sidebarSyncRaf) return; sidebarSyncRaf = requestAnimationFrame(() => { sidebarSyncRaf = null; update(); }); };
+  window.addEventListener('scroll', sidebarSyncOn, {passive:true});
+  update();
 }
 /* A4 pages have a fixed height: content that runs past the footer flows onto continuation pages.
    Red locked blocks and numbered lists split between items; everything else moves whole. Phones show one long page instead. */
