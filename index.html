@@ -1037,359 +1037,367 @@ td .inp{min-width:180px}
 (function(){
 "use strict";
 const LOCKED_ALL = {
- "th": {
-  "rules_head": "กฎ กติกา ที่ใช้ในการแข่งขัน",
-  "rules": [
-   "FEI General Regulations, 24th edition 1 January 2020 Updates effective 1 January 2024",
-   "FEI Jumping Rules, 27th edition effective 1 January 2022 Updates effective 1 January 2024",
-   "FEI Jumping Guidelines for Use of Saddlery, Equipment and Dress 1st Edition September 2022",
-   "TEF National Jumping Rules 2024",
-   "FEI Dressage Rules, 26th edition updates effective 1 January 2024",
-   "FEI Endurance 12th Edition, effective 1 January 2024",
-   "FEI Veterinary Regulation 2024 15th Edition effective 1 January 2024",
-   "2024 Veterinary Regulation Recognition of the Thailand Equestrian Federation (Temporary Implementation from January-June 2024)"
-  ],
-  "coc": [
-   [
-    "title",
-    "จรรยาบรรณ เพื่อสวัสดิภาพของม้าโดย FEI"
-   ],
-   [
-    "title-en",
-    "THE FEI CODE OF CONDUCT FOR THE WELFARE OF THE HORSES"
-   ],
-   [
-    "p",
-    "FEI ต้องการให้ใครก็ตามที่มีส่วนเกี่ยวข้องกับกีฬาขี่ม้าระดับนานาชาติต้องทำตามกฎจรรยาบรรณเพื่อสวัสดิภาพม้านี้ และให้รับทราบและยอมรับตลอดเวลาว่าสวัสดิภาพม้าเป็นสิ่งที่สำคัญสูงสุด สวัสดิภาพของม้าต้องไม่เป็นรองอิทธิพลด้านการแข่งขันหรือการค้า จุดสำคัญต่อไปนี้ต้องได้รับการยึดถือเป็นพิเศษ"
-   ],
-   [
-    "sec",
-    "1. สวัสดิภาพทั่วๆ ไป"
-   ],
-   [
-    "item",
-    "a) การจัดการม้าที่ดี"
-   ],
-   [
-    "p",
-    "การจัดการเรื่องคอกและอาหารต้องให้เป็นไปตามการจัดการม้าที่ดีที่สุด ที่ปฏิบัติกันอยู่ หญ้าแห้ง อาหาร คุณภาพดี และน้ำที่สะอาดต้องมีให้ม้าเสมอ"
-   ],
-   [
-    "item",
-    "b) วิธีการฝึกม้า"
-   ],
-   [
-    "p",
-    "ม้าจะต้องได้รับการฝึกที่เหมาะสมกับความสามารถทางกายภาพม้า และเหมาะกับขั้นตอนของการเจริญเติบโตของม้า สำหรับแต่ละประเภทกีฬา (Disciplines) ม้าต้องไม่ถูกฝึกด้วยวิธีที่เป็นการทารุณม้า หรือทำให้ม้าเกิดความกลัว"
-   ],
-   [
-    "item",
-    "c) การตอกเกือกและเครื่องอาน"
-   ],
-   [
-    "p",
-    "การดูแลกีบและการตอกเกือกม้าต้องทำด้วยมาตรฐานที่สูง เครื่องอานต้องออกแบบและวัดขนาดให้พอดีกับม้า โดยหลีกเลี่ยงความเสี่ยงต่อการเจ็บปวดและการบาดเจ็บ"
-   ],
-   [
-    "item",
-    "d) การเดินทาง"
-   ],
-   [
-    "p",
-    "ในระหว่างการขนย้ายม้า ม้าต้องได้รับการป้องกันจากการบาดเจ็บ และจากความเสี่ยงต่อสุขภาพม้าด้านอื่นๆ ยานพาหนะต้องปลอดภัย อากาศถ่ายเทได้ดี ได้รับการดูแลรักษาด้วยมาตรฐานสูง ทำความสะอาดฆ่าเชื้อโรคอยู่สม่ำเสมอ และคนขับต้องมีความสามารถพอ ต้องมีคนจัดการดูแลม้าที่มีความสามารถอยู่ด้วยเสมอ"
-   ],
-   [
-    "item",
-    "e) การพักระหว่างการเดินทาง"
-   ],
-   [
-    "p",
-    "การเดินทางทุกครั้งต้องมีการวางแผนอย่างระมัดระวัง ม้าต้องได้หยุดพักอย่างสม่ำเสมอ โดยให้ม้าสามารถเข้าถึงอาหารและน้ำได้ โดยให้เป็นไปตามคำแนะนำของ FEI (FEI Guidelines)"
-   ],
-   [
-    "sec",
-    "2. ความแข็งแรงพอสำหรับการแข่งขัน"
-   ],
-   [
-    "p",
-    "a) ความแข็งแรงและความสามารถการเข้าร่วมการแข่งขันต้องถูกจำกัดไว้เฉพาะม้าที่แข็งแรงพอ และนักกีฬาที่พิสูจน์แล้วว่ามีความสามารถพอ ม้าต้องได้ช่วงเวลาพักผ่อนที่เหมาะสม ระหว่างการฝึกซ้อมกับการแข่งขัน และควรได้รับช่วงเวลาที่พักผ่อนเพิ่มหลังจากการเดินทาง"
-   ],
-   [
-    "item",
-    "b) สถานภาพของสุขภาพ"
-   ],
-   [
-    "p",
-    "ม้าที่เห็นว่าไม่แข็งแรงพอที่จะเข้าแข่งขันต้องไม่เข้าแข่งขัน หรือ แข่งขันต่อ ควรปรึกษาสัตวแพทย์เมื่อใดก็ตามที่มีความสงสัย"
-   ],
-   [
-    "item",
-    "c) การใช้สารกระตุ้น และการใช้ยา"
-   ],
-   [
-    "p",
-    "จะไม่มีการอดทนต่อการกระทำใดๆ หรือความตั้งใจใดๆ ที่ใช้สารกระตุ้นและการใช้ยาอย่างเป็นอันตรายซึ่งก่อให้เกิดปัญหาด้านสวัสดิภาพม้าอย่างร้ายแรง หลังการรักษาโดยสัตวแพทย์ ต้องให้ม้าได้พักอย่างเต็มที่ก่อนจะเริ่มการแข่งขันอีกครั้งหนึ่ง"
-   ],
-   [
-    "item",
-    "d) ขั้นตอนการผ่าตัด"
-   ],
-   [
-    "p",
-    "ต้องไม่อนุญาตให้มีการผ่าตัดใดๆ ที่อาจทำร้ายสวัสดิภาพม้าที่จะเข้าแข่งขัน หรือ มีผลต่อความปลอดภัยของม้าอื่นๆ และ/หรือของนักกีฬา"
-   ],
-   [
-    "item",
-    "e) ม้าท้อง/ม้าที่เพิ่งคลอด"
-   ],
-   [
-    "p",
-    "แม่ม้าต้องไม่เข้าแข่งขันหลังท้อง 4 เดือนไปแล้ว หรือเมื่อลูกม้ายังอยู่ติดกับแม่ม้า"
-   ],
-   [
-    "item",
-    "f) การใช้เครื่องมือขี่ (Aids) ผิด"
-   ],
-   [
-    "p",
-    "จะไม่อดทนต่อการทารุณม้าโดยใช้เครื่องมือขี่ทั้งแบบธรรมชาติหรือเครื่องมือที่ทำขึ้น (เช่น แส้ สเปอร์ และอื่นๆ)"
-   ],
-   [
-    "sec",
-    "3. การแข่งขันต้องไม่กระทบสวัสดิภาพม้า"
-   ],
-   [
-    "item",
-    "a) บริเวณแข่งขัน"
-   ],
-   [
-    "p",
-    "ม้าต้องได้รับการฝึกและเข้าแข่งขันบนพื้นสนามที่เหมาะสมและปลอดภัย เครื่องกีดขวางทั้งหมดและสภาพแวดล้อมของการแข่งขันต้องถูกออกแบบโดยคำนึงถึงความปลอดภัยของม้า"
-   ],
-   [
-    "item",
-    "b) พื้นสนาม"
-   ],
-   [
-    "p",
-    "พื้นสนามทุกแห่งที่ม้าเดิน ฝึก หรือเข้าแข่งขันต้องออกแบบและดูแลรักษาเพื่อจำดักสิ่งใดก็ตามที่อาจนำไปสู่การบาดเจ็บ"
-   ],
-   [
-    "item",
-    "c) สภาพอากาศรุนแรง"
-   ],
-   [
-    "p",
-    "การแข่งขันต้องไม่เกิดขึ้นในสภาพอากาศรุนแรง เพื่อสวัสดิภาพและความปลอดภัยของม้า ต้องจัดให้มีการคูลม้า (Cooling) และมีอุปกรณ์พร้อมในการคูลม้าหลังการแข่งขัน"
-   ],
-   [
-    "item",
-    "d) คอกม้า ณ สถานที่แข่งขัน"
-   ],
-   [
-    "p",
-    "คอกม้าต้องปลอดภัย สะอาด สะดวกสบาย อากาศถ่ายเทสะดวก และมีขนาดที่พอเหมาะกับประเภทและนิสัยของม้าบริเวณอาบน้ำชำระล้างม้าและน้ำต้องมีอย่างพอเพียงเสมอ"
-   ],
-   [
-    "sec",
-    "4. การดูแลม้าอย่างมีมนุษยธรรม"
-   ],
-   [
-    "item",
-    "a) การดูแลรักษาโดยสัตวแพทย์"
-   ],
-   [
-    "p",
-    "ต้องมีสัตวแพทย์ที่เชี่ยวชาญเสมอ ณ สนามแข่งขัน ถ้าม้าได้รับบาดเจ็บหรือหมดแรงระหว่างการแข่งขันนักกีฬาต้องหยุดแข่งและต้องมีการประเมินจากสัตวแพทย์"
-   ],
-   [
-    "item",
-    "b) ศูนย์ส่งต่อม้า"
-   ],
-   [
-    "p",
-    "เมื่อมีความจำเป็น ม้าจะต้องถูกนำขึ้นรถพยาบาล และนำไปที่ศูนย์การรักษาที่เกี่ยวข้องที่ใกล้ที่สุด เพื่อการประเมินและการรักษาม้าที่บาดเจ็บต้องได้รับการช่วยเหลือดูแลรักษาอย่างเต็มที่ก่อนจะมีการเดินทาง"
-   ],
-   [
-    "item",
-    "c) การบาดเจ็บจากการแข่งขัน"
-   ],
-   [
-    "p",
-    "เหตุการณ์การบาดเจ็บที่เกิดขึ้นในการแข่งขัน ควรได้รับการสังเกตการณ์ ควรมีการตรวจสภาพพื้นสนาม ความถี่ของการแข่งขัน และปัจจัยเสี่ยงอื่นๆ อย่างระมัดระวัง เพื่อหาวิธีที่จะทำให้เกิดการบาดเจ็บน้อยที่สุด"
-   ],
-   [
-    "p",
-    "d) Euthanasia (การฆ่าหรือช่วยให้ม้าที่ทุกข์ทรมานจากโรค หรืออาการบาดเจ็บที่รักษาไม่ได้ ตายอย่างไม่เจ็บปวด)"
-   ],
-   [
-    "p",
-    "ถ้าการบาดเจ็บรุนแรงมากจริงๆ อาจต้องมีการการุณยฆาต (Euthanasia) โดยอยู่บนพื้นฐานของมนุษยธรรม โดยให้ทำโดยสัตวแพทย์ให้เร็วที่สุดเพื่อจุดประสงค์เดียวคือให้ม้าทรมานน้อยที่สุด"
-   ],
-   [
-    "item",
-    "c) การเกษียณม้า (Retirement)"
-   ],
-   [
-    "p",
-    "ม้าที่เกษียณจากการแข่งขันต้องได้รับการปฏิบัติด้วยความเห็นอกเห็นใจและมีมนุษยธรรม"
-   ],
-   [
-    "sec",
-    "5. การศึกษา"
-   ],
-   [
-    "p",
-    "FEI กระตุ้นให้ทุกคนที่เกี่ยวข้องกับกีฬาขี่ม้าให้ศึกษาด้านที่ตนเองมีความชำนาญที่เกี่ยวข้องกับการดูแลม้าและการจัดการม้าที่เข้าแข่งขัน โดยให้ศึกษาให้สูงที่สุดเท่าที่เป็นไปได้"
-   ],
-   [
-    "p",
-    "จรรยาบรรณเพื่อสวัสดิภาพม้านี้อาจมีการปรับเปลี่ยนบ้างเป็นบางคราว FEI ยินดีรับฟังความคิดเห็นจากทุกคน จะมีการให้ความสนใจเป็นพิเศษกับการค้นพบในการวิจัยใหม่ๆ และ FEI ส่งเสริมให้ทุนและการสนับสนุนการศึกษาด้านสวัสดิภาพม้าต่อไป"
-   ],
-   [
-    "cite",
-    "(Full Copy From FEI JUMPING RULES, 27th edition,  effective 1 January 2024 pages 8-9)"
-   ]
-  ]
- },
- "en": {
-  "source": "toc.docx",
-  "rules_head": "GENERAL CONDITIONS",
-  "rules": [
-   "FEI Statutes 25th edition, effective 7 November 2025",
-   "FEI General Regulations, 24th Edition, 1 January 2020, updates effective 1 January 2026",
-   "FEI Dressage Rules 26th Edition,1 January 2023 Including updates effective 1 January 2026",
-   "FEI Dressage Tack & Equipment Requirements Effective from 1 January 2026",
-   "FEI Veterinary Regulations,15th Edition,1 January 2023, effective 01 January 2026",
-   "TEF National Rules and Regulations 2026",
-   "TEF Veterinary Regulation 2026"
-  ],
-  "rules_note": "** If any incident which may not be stated in those Rules and Regulations above, the President of the Ground Jury, the Represent of Thailand Equestrian Federation and the Dressage Sub-Committee must take a response.",
-  "approved": "Approved by the TEF, on DD-MM-YYYY",
-  "sign": [
-   "Major General Sompong Sukpradit",
-   "Chair of Sub-committee of Dressage",
-   "Thailand Equestrian Federation",
-   "under the Royal Patronage"
-  ],
-  "sign_pony": [
-   "Mr. Weeraphong Aukraphasuchat",
-   "Chair of Pony",
-   "Thailand Equestrian Federation",
-   "under the Royal Patronage"
-  ],
-  "coc_head": "THE FEI CODE OF CONDUCT FOR THE WELFARE OF THE HORSE",
-  "coc_intro": "The Fédération Equestre Internationale (FEI) expects all those involved in international equestrian sport to adhere to the FEI’s Code of Conduct and to acknowledge and accept that at all times the welfare of the horse must be paramount and must never be subordinated to competitive or commercial influences.",
-  "coc_items": [
-   "At all stages during the preparation and training of competition horses, welfare must take precedence over all other demands. This includes good horse management, training methods, farriery and tack, and transportation.",
-   "Horses and athletes must be fit, competent and in good health before they are allowed to compete. This encompasses medication use, surgical procedures that threaten welfare or safety, pregnancy in mares and the misuse of aids.",
-   "Events must not prejudice horse welfare. This involves paying careful attention to the competition areas, ground surfaces, weather conditions, stabling, site safety and fitness of the horse for onward travel after the event.",
-   "Every effort must be made to ensure that horses receive proper attention after they have competed and that they are treated humanely when their competition careers are over. This covers proper veterinary care, competition injuries, euthanasia and retirement.",
-   "The FEI urges all involved with the sport to attain the highest levels of education in their areas of expertise."
-  ],
-  "coc_note": "A full copy of this Code can be obtained from the Fédération Equestre Internationale, Chemin de la Joliette 8, CH-1006 Lausanne, Switzerland. Telephone: +41 21 310 47 47. The Code is available in English. The Code is also available on the FEI’s website: http://inside.fei.org/ or Event Technical Handbook ANNEX I",
-  "entries_intro": "Submission of the application form must be made by the club exclusively through the Show Secretary’s email address.",
-  "payment_note": "Confirmation of payment is required by submitting the payment slip to the Show Secretary via email.",
-  "noshow": [
-   "A full refund will be issued within 30 days after the completion of the competition, provided that a written notification of withdrawal is received via email prior to the definite date. No refunds will be given after the definite date.",
-   "Substitutions for Athletes or Horses may be made up to two days prior to the horse inspection."
-  ],
-  "timetable_note": "Competitions commencing before 08:00 or concluding after 17:00 shall require the Organiser to notify the relevant club at least three (3) days prior to the commencement of the horse inspection.",
-  "briefing_note": "(not later than one (1) hour after the horse inspection)",
-  "vet": {
-   "health": "HEALTH REQUIREMENTS: In accordance with the FEI Code of Conduct for the Welfare of the Horse it is imperative that all Horses are physically fit, free from infectious disease and meet the health requirements before being allowed to compete.",
-   "national": "NATIONAL REQUIREMENTS: For each horse coming to the event the following documents must be provided:",
-   "national_items": [
-    "A TEF/FEI passport.",
-    "A valid health certificate."
-   ],
-   "transport": "TRANSPORT OF HORSES: Horses must be fit to travel and be transported in suitable vehicles. Any government requirements for infectious disease testing and control must be requested well in advance, to ensure that the horse is in compliance by the time of arrival. Athletes, or their representatives, have the responsibility to comply with legislation in both their origin area and the venue. Where necessary athletes must contact local government authorities or veterinary advisors for information regarding animal health requirements and transport legislation",
-   "arrival_head": "VENUE ARRIVAL INFORMATION & FITNESS TO COMPETE",
-   "passports": "PASSPORTS: All Horses competing at the Events must be registered with TEF/FEI. Athletes who do not present a Horse’s Passport or one that is not correctly validated or fail to meet other passport requirements will be subject to Sanctions in accordance with the Veterinary Regulations and may not be allowed to compete.",
-   "passports_nb": "NB for Horses permanently resident in a venue, must have a TEF/FEI passport in compliance with TEF Regulations.",
-   "vaccinations": "VACCINATIONS: Horses competing at the Events must comply with the requirements of the TEF Veterinary Regulations 2026.",
-   "examination": "EXAMINATION ON ARRIVAL: On arrival at an Event venue, all Horses must undergo an examination by a veterinarian to confirm their identification from their passport and microchip (where present), their vaccination status and meet the health requirements to access the Stables Area. To protect all horses attending events, any Horse with a questionable health status concerning vaccination, infectious disease or other concerns, must be stabled within the isolation facilities provided by the Organising Committee pending a decision on entering the venue.",
-   "inspections": "HORSE INSPECTIONS: All Horses will be assessed for their fitness to compete during the Horse Inspection. Any Horse demonstrating questionable fitness may be referred to the Holding Box for further veterinary examination. Horses not deemed fit to compete by the Inspection Panel will not be permitted to compete."
+  "th": {
+    "rules_head": "กฎ กติกา ที่ใช้ในการแข่งขัน",
+    "rules": [
+      "FEI General Regulations, 24th edition 1 January 2020 Updates effective 1 January 2024",
+      "FEI Jumping Rules, 27th edition effective 1 January 2022 Updates effective 1 January 2024",
+      "FEI Jumping Guidelines for Use of Saddlery, Equipment and Dress 1st Edition September 2022",
+      "TEF National Jumping Rules 2024",
+      "FEI Dressage Rules, 26th edition updates effective 1 January 2024",
+      "FEI Endurance 12th Edition, effective 1 January 2024",
+      "FEI Veterinary Regulation 2024 15th Edition effective 1 January 2024",
+      "2024 Veterinary Regulation Recognition of the Thailand Equestrian Federation (Temporary Implementation from January-June 2024)"
+    ],
+    "coc": [
+      [
+        "title",
+        "จรรยาบรรณ เพื่อสวัสดิภาพของม้าโดย FEI"
+      ],
+      [
+        "title-en",
+        "THE FEI CODE OF CONDUCT FOR THE WELFARE OF THE HORSES"
+      ],
+      [
+        "p",
+        "FEI ต้องการให้ใครก็ตามที่มีส่วนเกี่ยวข้องกับกีฬาขี่ม้าระดับนานาชาติต้องทำตามกฎจรรยาบรรณเพื่อสวัสดิภาพม้านี้ และให้รับทราบและยอมรับตลอดเวลาว่าสวัสดิภาพม้าเป็นสิ่งที่สำคัญสูงสุด สวัสดิภาพของม้าต้องไม่เป็นรองอิทธิพลด้านการแข่งขันหรือการค้า จุดสำคัญต่อไปนี้ต้องได้รับการยึดถือเป็นพิเศษ"
+      ],
+      [
+        "sec",
+        "1. สวัสดิภาพทั่วๆ ไป"
+      ],
+      [
+        "item",
+        "a) การจัดการม้าที่ดี"
+      ],
+      [
+        "p",
+        "การจัดการเรื่องคอกและอาหารต้องให้เป็นไปตามการจัดการม้าที่ดีที่สุด ที่ปฏิบัติกันอยู่ หญ้าแห้ง อาหาร คุณภาพดี และน้ำที่สะอาดต้องมีให้ม้าเสมอ"
+      ],
+      [
+        "item",
+        "b) วิธีการฝึกม้า"
+      ],
+      [
+        "p",
+        "ม้าจะต้องได้รับการฝึกที่เหมาะสมกับความสามารถทางกายภาพม้า และเหมาะกับขั้นตอนของการเจริญเติบโตของม้า สำหรับแต่ละประเภทกีฬา (Disciplines) ม้าต้องไม่ถูกฝึกด้วยวิธีที่เป็นการทารุณม้า หรือทำให้ม้าเกิดความกลัว"
+      ],
+      [
+        "item",
+        "c) การตอกเกือกและเครื่องอาน"
+      ],
+      [
+        "p",
+        "การดูแลกีบและการตอกเกือกม้าต้องทำด้วยมาตรฐานที่สูง เครื่องอานต้องออกแบบและวัดขนาดให้พอดีกับม้า โดยหลีกเลี่ยงความเสี่ยงต่อการเจ็บปวดและการบาดเจ็บ"
+      ],
+      [
+        "item",
+        "d) การเดินทาง"
+      ],
+      [
+        "p",
+        "ในระหว่างการขนย้ายม้า ม้าต้องได้รับการป้องกันจากการบาดเจ็บ และจากความเสี่ยงต่อสุขภาพม้าด้านอื่นๆ ยานพาหนะต้องปลอดภัย อากาศถ่ายเทได้ดี ได้รับการดูแลรักษาด้วยมาตรฐานสูง ทำความสะอาดฆ่าเชื้อโรคอยู่สม่ำเสมอ และคนขับต้องมีความสามารถพอ ต้องมีคนจัดการดูแลม้าที่มีความสามารถอยู่ด้วยเสมอ"
+      ],
+      [
+        "item",
+        "e) การพักระหว่างการเดินทาง"
+      ],
+      [
+        "p",
+        "การเดินทางทุกครั้งต้องมีการวางแผนอย่างระมัดระวัง ม้าต้องได้หยุดพักอย่างสม่ำเสมอ โดยให้ม้าสามารถเข้าถึงอาหารและน้ำได้ โดยให้เป็นไปตามคำแนะนำของ FEI (FEI Guidelines)"
+      ],
+      [
+        "sec",
+        "2. ความแข็งแรงพอสำหรับการแข่งขัน"
+      ],
+      [
+        "p",
+        "a) ความแข็งแรงและความสามารถการเข้าร่วมการแข่งขันต้องถูกจำกัดไว้เฉพาะม้าที่แข็งแรงพอ และนักกีฬาที่พิสูจน์แล้วว่ามีความสามารถพอ ม้าต้องได้ช่วงเวลาพักผ่อนที่เหมาะสม ระหว่างการฝึกซ้อมกับการแข่งขัน และควรได้รับช่วงเวลาที่พักผ่อนเพิ่มหลังจากการเดินทาง"
+      ],
+      [
+        "item",
+        "b) สถานภาพของสุขภาพ"
+      ],
+      [
+        "p",
+        "ม้าที่เห็นว่าไม่แข็งแรงพอที่จะเข้าแข่งขันต้องไม่เข้าแข่งขัน หรือ แข่งขันต่อ ควรปรึกษาสัตวแพทย์เมื่อใดก็ตามที่มีความสงสัย"
+      ],
+      [
+        "item",
+        "c) การใช้สารกระตุ้น และการใช้ยา"
+      ],
+      [
+        "p",
+        "จะไม่มีการอดทนต่อการกระทำใดๆ หรือความตั้งใจใดๆ ที่ใช้สารกระตุ้นและการใช้ยาอย่างเป็นอันตรายซึ่งก่อให้เกิดปัญหาด้านสวัสดิภาพม้าอย่างร้ายแรง หลังการรักษาโดยสัตวแพทย์ ต้องให้ม้าได้พักอย่างเต็มที่ก่อนจะเริ่มการแข่งขันอีกครั้งหนึ่ง"
+      ],
+      [
+        "item",
+        "d) ขั้นตอนการผ่าตัด"
+      ],
+      [
+        "p",
+        "ต้องไม่อนุญาตให้มีการผ่าตัดใดๆ ที่อาจทำร้ายสวัสดิภาพม้าที่จะเข้าแข่งขัน หรือ มีผลต่อความปลอดภัยของม้าอื่นๆ และ/หรือของนักกีฬา"
+      ],
+      [
+        "item",
+        "e) ม้าท้อง/ม้าที่เพิ่งคลอด"
+      ],
+      [
+        "p",
+        "แม่ม้าต้องไม่เข้าแข่งขันหลังท้อง 4 เดือนไปแล้ว หรือเมื่อลูกม้ายังอยู่ติดกับแม่ม้า"
+      ],
+      [
+        "item",
+        "f) การใช้เครื่องมือขี่ (Aids) ผิด"
+      ],
+      [
+        "p",
+        "จะไม่อดทนต่อการทารุณม้าโดยใช้เครื่องมือขี่ทั้งแบบธรรมชาติหรือเครื่องมือที่ทำขึ้น (เช่น แส้ สเปอร์ และอื่นๆ)"
+      ],
+      [
+        "sec",
+        "3. การแข่งขันต้องไม่กระทบสวัสดิภาพม้า"
+      ],
+      [
+        "item",
+        "a) บริเวณแข่งขัน"
+      ],
+      [
+        "p",
+        "ม้าต้องได้รับการฝึกและเข้าแข่งขันบนพื้นสนามที่เหมาะสมและปลอดภัย เครื่องกีดขวางทั้งหมดและสภาพแวดล้อมของการแข่งขันต้องถูกออกแบบโดยคำนึงถึงความปลอดภัยของม้า"
+      ],
+      [
+        "item",
+        "b) พื้นสนาม"
+      ],
+      [
+        "p",
+        "พื้นสนามทุกแห่งที่ม้าเดิน ฝึก หรือเข้าแข่งขันต้องออกแบบและดูแลรักษาเพื่อจำดักสิ่งใดก็ตามที่อาจนำไปสู่การบาดเจ็บ"
+      ],
+      [
+        "item",
+        "c) สภาพอากาศรุนแรง"
+      ],
+      [
+        "p",
+        "การแข่งขันต้องไม่เกิดขึ้นในสภาพอากาศรุนแรง เพื่อสวัสดิภาพและความปลอดภัยของม้า ต้องจัดให้มีการคูลม้า (Cooling) และมีอุปกรณ์พร้อมในการคูลม้าหลังการแข่งขัน"
+      ],
+      [
+        "item",
+        "d) คอกม้า ณ สถานที่แข่งขัน"
+      ],
+      [
+        "p",
+        "คอกม้าต้องปลอดภัย สะอาด สะดวกสบาย อากาศถ่ายเทสะดวก และมีขนาดที่พอเหมาะกับประเภทและนิสัยของม้าบริเวณอาบน้ำชำระล้างม้าและน้ำต้องมีอย่างพอเพียงเสมอ"
+      ],
+      [
+        "sec",
+        "4. การดูแลม้าอย่างมีมนุษยธรรม"
+      ],
+      [
+        "item",
+        "a) การดูแลรักษาโดยสัตวแพทย์"
+      ],
+      [
+        "p",
+        "ต้องมีสัตวแพทย์ที่เชี่ยวชาญเสมอ ณ สนามแข่งขัน ถ้าม้าได้รับบาดเจ็บหรือหมดแรงระหว่างการแข่งขันนักกีฬาต้องหยุดแข่งและต้องมีการประเมินจากสัตวแพทย์"
+      ],
+      [
+        "item",
+        "b) ศูนย์ส่งต่อม้า"
+      ],
+      [
+        "p",
+        "เมื่อมีความจำเป็น ม้าจะต้องถูกนำขึ้นรถพยาบาล และนำไปที่ศูนย์การรักษาที่เกี่ยวข้องที่ใกล้ที่สุด เพื่อการประเมินและการรักษาม้าที่บาดเจ็บต้องได้รับการช่วยเหลือดูแลรักษาอย่างเต็มที่ก่อนจะมีการเดินทาง"
+      ],
+      [
+        "item",
+        "c) การบาดเจ็บจากการแข่งขัน"
+      ],
+      [
+        "p",
+        "เหตุการณ์การบาดเจ็บที่เกิดขึ้นในการแข่งขัน ควรได้รับการสังเกตการณ์ ควรมีการตรวจสภาพพื้นสนาม ความถี่ของการแข่งขัน และปัจจัยเสี่ยงอื่นๆ อย่างระมัดระวัง เพื่อหาวิธีที่จะทำให้เกิดการบาดเจ็บน้อยที่สุด"
+      ],
+      [
+        "p",
+        "d) Euthanasia (การฆ่าหรือช่วยให้ม้าที่ทุกข์ทรมานจากโรค หรืออาการบาดเจ็บที่รักษาไม่ได้ ตายอย่างไม่เจ็บปวด)"
+      ],
+      [
+        "p",
+        "ถ้าการบาดเจ็บรุนแรงมากจริงๆ อาจต้องมีการการุณยฆาต (Euthanasia) โดยอยู่บนพื้นฐานของมนุษยธรรม โดยให้ทำโดยสัตวแพทย์ให้เร็วที่สุดเพื่อจุดประสงค์เดียวคือให้ม้าทรมานน้อยที่สุด"
+      ],
+      [
+        "item",
+        "c) การเกษียณม้า (Retirement)"
+      ],
+      [
+        "p",
+        "ม้าที่เกษียณจากการแข่งขันต้องได้รับการปฏิบัติด้วยความเห็นอกเห็นใจและมีมนุษยธรรม"
+      ],
+      [
+        "sec",
+        "5. การศึกษา"
+      ],
+      [
+        "p",
+        "FEI กระตุ้นให้ทุกคนที่เกี่ยวข้องกับกีฬาขี่ม้าให้ศึกษาด้านที่ตนเองมีความชำนาญที่เกี่ยวข้องกับการดูแลม้าและการจัดการม้าที่เข้าแข่งขัน โดยให้ศึกษาให้สูงที่สุดเท่าที่เป็นไปได้"
+      ],
+      [
+        "p",
+        "จรรยาบรรณเพื่อสวัสดิภาพม้านี้อาจมีการปรับเปลี่ยนบ้างเป็นบางคราว FEI ยินดีรับฟังความคิดเห็นจากทุกคน จะมีการให้ความสนใจเป็นพิเศษกับการค้นพบในการวิจัยใหม่ๆ และ FEI ส่งเสริมให้ทุนและการสนับสนุนการศึกษาด้านสวัสดิภาพม้าต่อไป"
+      ],
+      [
+        "cite",
+        "(Full Copy From FEI JUMPING RULES, 27th edition,  effective 1 January 2024 pages 8-9)"
+      ]
+    ]
   },
-  "protest": "To be valid, all Protests and Appeals must be made in writing and accompanied by a deposit of THB 5,000. -",
-  "annex1_head": "ANNEX I THE FEI CODE OF CONDUCT FOR THE WELFARE OF THE HORSE",
-  "annex1_intro": "The FEI requires all those involved in international equestrian sport to adhere to the FEI Code of Conduct and to always acknowledge and accept that the welfare of the Horse must be paramount. Welfare of the horse must never be subordinated to competitive or commercial influences. The following points must be particularly adhered to:",
-  "annex1": [
-   {
-    "h": "General Welfare:",
-    "items": [
-     "a) Good Horse management: Stabling and feeding must be compatible with the best Horse management practices. Clean and good quality forage, feed and water must always be available.",
-     "b) Training methods: Horses must only undergo training that matches their physical capabilities and level of maturity for their respective disciplines. They must not be subjected to methods which are abusive or cause fear.",
-     "c) Farriery and tack: Foot care and shoeing must be of a high standard. Tack must be designed and fitted to avoid the risk of pain or injury.",
-     "d) Transport: During transportation, Horses must be fully protected against injuries and other health risks. Vehicles must be safe, well ventilated, maintained to a high standard, disinfected regularly and driven by competent personnel. Competent handlers must always be available to manage the Horses.",
-     "e) Transit: All journeys must be planned carefully, and Horses allowed regular rest periods with access to food and water in line with current FEI guidelines."
+  "en": {
+    "source": "toc.docx",
+    "rules_head": "GENERAL CONDITIONS",
+    "rules": [
+      "FEI Statutes, 25h Edition, effective 7 November 2025",
+      "FEI General Regulations, 24th Edition, Updates effective 1 January 2027",
+      "FEI Dressage Rules, 27th Edition, 1 January 2027",
+      "FEI Dressage Tack & Equipment Requirements, Edition: Effective from 1 January 2027",
+      "FEI Veterinary Regulations, 15th Edition, Effective 1 January 2026",
+      "ข้อบังคับและกติกาการแข่งขันกีฬาขี่ม้าประเภทศิลปะบังคับม้า สมาคมกีฬาขี่ม้าแห่งประเทศไทย ในพระบรมราชูปถัมภ์ ประจำปี พ.ศ. 2570",
+      "ข้อกำหนดสัตวแพทย์ สมาคมกีฬาขี่ม้าแห่งประเทศไทย ในพระบรมราชูปถัมภ์ ประจำปี พ.ศ. 2570"
+    ],
+    "rules_note": "** ในกรณีที่เกิดเหตุการณ์หรือปัญหาใดๆทั้งที่ระบุและไม่ได้ระบุไว้ในข้อบังคับหรือกติกาการแข่งขันฉบับนี้ ให้เป็นอำนาจหน้าที่ของประธานกรรมการตัดสิน (President of Ground Jury) เป็นผู้พิจารณาตัดสินชี้ขาดให้เสร็จสิ้นภายในการแข่งขันรายการนั้น",
+    "approved": "Approved by the TEF, on DD-MM-YYYY",
+    "sign": [
+      "Major General Sompong Sukpradit",
+      "Chair of Sub-committee of Dressage",
+      "Thailand Equestrian Federation",
+      "under the Royal Patronage"
+    ],
+    "sign_pony": [
+      "Mr. Weeraphong Aukraphasuchat",
+      "Chair of Pony",
+      "Thailand Equestrian Federation",
+      "under the Royal Patronage"
+    ],
+    "coc_head": "THE FEI CODE OF CONDUCT FOR THE WELFARE OF THE HORSE",
+    "coc_intro": "The Fédération Equestre Internationale (FEI) expects all those involved in international equestrian sport to adhere to the FEI’s Code of Conduct and to acknowledge and accept that at all times the welfare of the horse must be paramount and must never be subordinated to competitive or commercial influences.",
+    "coc_items": [
+      "At all stages during the preparation and training of competition horses, welfare must take precedence over all other demands. This includes good horse management, training methods, farriery and tack, and transportation.",
+      "Horses and athletes must be fit, competent and in good health before they are allowed to compete. This encompasses medication use, surgical procedures that threaten welfare or safety, pregnancy in mares and the misuse of aids.",
+      "Events must not prejudice horse welfare. This involves paying careful attention to the competition areas, ground surfaces, weather conditions, stabling, site safety and fitness of the horse for onward travel after the event.",
+      "Every effort must be made to ensure that horses receive proper attention after they have competed and that they are treated humanely when their competition careers are over. This covers proper veterinary care, competition injuries, euthanasia and retirement.",
+      "The FEI urges all involved with the sport to attain the highest levels of education in their areas of expertise."
+    ],
+    "coc_note": "A full copy of this Code can be obtained from the Fédération Equestre Internationale, Chemin de la Joliette 8, CH-1006 Lausanne, Switzerland. Telephone: +41 21 310 47 47. The Code is available in English. The Code is also available on the FEI’s website: http://inside.fei.org/ or Event Technical Handbook ANNEX I",
+    "entries_intro": "Submission of the application form must be made by the club exclusively through the Show Secretary’s email address.",
+    "payment_note": "Confirmation of payment is required by submitting the payment slip to the Show Secretary via email.",
+    "noshow": [
+      "A full refund will be issued within 30 days after the completion of the competition, provided that a written notification of withdrawal is received via email prior to the definite date. No refunds will be given after the definite date.",
+      "Substitutions for Athletes or Horses may be made up to two days prior to the horse inspection."
+    ],
+    "timetable_note": "Competitions commencing before 08:00 or concluding after 17:00 shall require the Organiser to notify the relevant club at least three (3) days prior to the commencement of the horse inspection.",
+    "briefing_note": "(not later than one (1) hour after the horse inspection)",
+    "vet": {
+      "health": "HEALTH REQUIREMENTS: In accordance with the FEI Code of Conduct for the Welfare of the Horse it is imperative that all Horses are physically fit, free from infectious disease and meet the health requirements before being allowed to compete.",
+      "national": "NATIONAL REQUIREMENTS: For each horse coming to the event the following documents must be provided:",
+      "national_items": [
+        "A TEF/FEI passport.",
+        "A valid health certificate."
+      ],
+      "transport": "TRANSPORT OF HORSES: Horses must be fit to travel and be transported in suitable vehicles. Any government requirements for infectious disease testing and control must be requested well in advance, to ensure that the horse is in compliance by the time of arrival. Athletes, or their representatives, have the responsibility to comply with legislation in both their origin area and the venue. Where necessary athletes must contact local government authorities or veterinary advisors for information regarding animal health requirements and transport legislation",
+      "arrival_head": "VENUE ARRIVAL INFORMATION & FITNESS TO COMPETE",
+      "passports": "PASSPORTS: All Horses competing at the Events must be registered with TEF/FEI. Athletes who do not present a Horse’s Passport or one that is not correctly validated or fail to meet other passport requirements will be subject to Sanctions in accordance with the Veterinary Regulations and may not be allowed to compete.",
+      "passports_nb": "NB for Horses permanently resident in a venue, must have a TEF/FEI passport in compliance with TEF Regulations.",
+      "vaccinations": "VACCINATIONS: Horses competing at the Events must comply with the requirements of the TEF Veterinary Regulations 2026.",
+      "examination": "EXAMINATION ON ARRIVAL: On arrival at an Event venue, all Horses must undergo an examination by a veterinarian to confirm their identification from their passport and microchip (where present), their vaccination status and meet the health requirements to access the Stables Area. To protect all horses attending events, any Horse with a questionable health status concerning vaccination, infectious disease or other concerns, must be stabled within the isolation facilities provided by the Organising Committee pending a decision on entering the venue.",
+      "inspections": "HORSE INSPECTIONS: All Horses will be assessed for their fitness to compete during the Horse Inspection. Any Horse demonstrating questionable fitness may be referred to the Holding Box for further veterinary examination. Horses not deemed fit to compete by the Inspection Panel will not be permitted to compete."
+    },
+    "protest": "To be valid, all Protests and Appeals must be made in writing and accompanied by a deposit of THB 5,000. -",
+    "annex1_head": "ANNEX I THE FEI CODE OF CONDUCT FOR THE WELFARE OF THE HORSE",
+    "annex1_intro": "The FEI requires all those involved in international equestrian sport to adhere to the FEI Code of Conduct and to always acknowledge and accept that the welfare of the Horse must be paramount. Welfare of the horse must never be subordinated to competitive or commercial influences. The following points must be particularly adhered to:",
+    "annex1": [
+      {
+        "h": "General Welfare:",
+        "items": [
+          "a) Good Horse management: Stabling and feeding must be compatible with the best Horse management practices. Clean and good quality forage, feed and water must always be available.",
+          "b) Training methods: Horses must only undergo training that matches their physical capabilities and level of maturity for their respective disciplines. They must not be subjected to methods which are abusive or cause fear.",
+          "c) Farriery and tack: Foot care and shoeing must be of a high standard. Tack must be designed and fitted to avoid the risk of pain or injury.",
+          "d) Transport: During transportation, Horses must be fully protected against injuries and other health risks. Vehicles must be safe, well ventilated, maintained to a high standard, disinfected regularly and driven by competent personnel. Competent handlers must always be available to manage the Horses.",
+          "e) Transit: All journeys must be planned carefully, and Horses allowed regular rest periods with access to food and water in line with current FEI guidelines."
+        ]
+      },
+      {
+        "h": "Fitness to compete:",
+        "items": [
+          "a) Fitness and competence: Participation in Competition must be restricted to fit Horses and Athletes of proven competence. Horses must be allowed suitable rest period between training and competitions; additional rest periods should be allowed following travelling.",
+          "b) Health status: No Horse deemed unfit to compete may compete or continue to compete, veterinary advice must be sought whenever there is any doubt.",
+          "c) Doping and Medication: Any action or intent of doping and illicit use of medication constitutes a serious welfare issue and will not be tolerated. After any veterinary treatment, sufficient time must be allowed for full recovery before Competition.",
+          "d) Surgical procedures: Any surgical procedures that threaten a competing Horse’s welfare or the safety of other Horses and/or Athletes must not be allowed.",
+          "e) Pregnant/recently foaled mares: Mares must not compete after their fourth month of pregnancy or with foal at foot. f) Misuse of aids Abuse of a Horse using natural riding aids or artificial aids (e.g. whips, spurs, etc.) will not be tolerated."
+        ]
+      },
+      {
+        "h": "Events must not prejudice Horse welfare:",
+        "items": [
+          "a) Competition areas: Horses must be trained and compete on suitable and safe surfaces. All obstacles and competition conditions must be designed with the safety of the Horse in mind.",
+          "b) Ground surfaces: All ground surfaces on which Horses walk, train or compete must be designed and maintained to reduce factors that could lead to injury.",
+          "c) Extreme weather: Competitions must not take place in extreme weather conditions that may compromise welfare or safety of the Horse. Provision must be made for cooling conditions and equipment for Horses after competing.",
+          "d) Stabling at Events: Stables must be safe, hygienic, comfortable, well-ventilated and of sufficient size for the type and disposition of the Horse. Washing-down areas and water must always be available."
+        ]
+      },
+      {
+        "h": "Humane treatment of horses:",
+        "items": [
+          "a) Veterinary treatment: Veterinary expertise must always be available at an Event. If a Horse is injured or exhausted during a Competition, the Athlete must stop competing and a veterinary evaluation must be performed.",
+          "b) Referral centres: Wherever necessary, Horses should be collected by ambulance and transported to the nearest relevant treatment centre for further assessment and therapy. Injured Horses must be given full supportive treatment before being transported.",
+          "c) Competition injuries: The incidence of injuries sustained in Competition should be monitored. Ground surface conditions, frequency of Competitions and any other risk factors should be examined carefully to indicate ways to minimise injuries.",
+          "d) Euthanasia: If injuries are sufficiently severe, a Horse may need to be euthanased on humane grounds by a veterinarian as soon as possible, with the sole aim of minimising suffering.",
+          "e) Retirement: Horses must be treated sympathetically and humanely when they retire from Competition."
+        ]
+      },
+      {
+        "h": "Education:",
+        "items": [
+          "The FEI urges all those involved in equestrian sport to attain the highest possible levels of education in areas of expertise relevant to the care and management of the Competition Horse.",
+          "This Code of Conduct for the Welfare of the Horse may be modified from time to time and the views of all are welcomed. Particular attention will be paid to new research findings and the FEI encourages further funding and support for welfare studies."
+        ]
+      }
+    ],
+    "annex2_head": "ANNEX II Primary Article",
+    "annex2": [
+      {
+        "h": "FEI General Regulations, 24th Edition, 1 January 2020, updates effective 1 January 2026",
+        "items": [
+          "Article 140 - Protection of Athletes and Participates Support Personnel (p.28)",
+          "Article 141 - Protection of Horses (p.28)",
+          "Article 142 - Abuse of Horses (p.28)",
+          "Article 143 - Medication Control and Anti-Doping (p.29)",
+          "Article 161 - Protest (p.34)",
+          "Article 162 - Appeal (p.37)"
+        ]
+      },
+      {
+        "h": "FEI Dressage Rules, 27th Edition, 1 January 2027",
+        "items": [
+          "Article 431 - Dress (p.49)",
+          "Article 434 - Saddlery – Equipment (p.52-53)",
+          "Article 439 - Schooling of Horses (p.54)"
+        ]
+      },
+      {
+        "h": "FEI Dressage Tack & Equipment Requirements, Edition: Effective from 1 January 2027",
+        "items": [
+          "1 Dressage saddle (p.2) - อนุญาตให้ใช้อานประเภทอื่นได้ สำหรับการแข่งขันระดับ Preliminary และ Novice",
+          "7 Spurs (p.7) - ให้ปรับใช้ข้อ 7.1 ที่ใช้กับ Children and Pony Competition สำหรับการแข่งขันระดับ Preliminary ด้วย"
+        ]
+      },
+      {
+        "h": "FEI Veterinary Regulations, 15th Edition, 1 January 2023, updates effective 01 January 2026",
+        "items": [
+          "Article 1035 - Presentation of Horses (p.31)"
+        ]
+      }
     ]
-   },
-   {
-    "h": "Fitness to compete:",
-    "items": [
-     "a) Fitness and competence: Participation in Competition must be restricted to fit Horses and Athletes of proven competence. Horses must be allowed suitable rest period between training and competitions; additional rest periods should be allowed following travelling.",
-     "b) Health status: No Horse deemed unfit to compete may compete or continue to compete, veterinary advice must be sought whenever there is any doubt.",
-     "c) Doping and Medication: Any action or intent of doping and illicit use of medication constitutes a serious welfare issue and will not be tolerated. After any veterinary treatment, sufficient time must be allowed for full recovery before Competition.",
-     "d) Surgical procedures: Any surgical procedures that threaten a competing Horse’s welfare or the safety of other Horses and/or Athletes must not be allowed.",
-     "e) Pregnant/recently foaled mares: Mares must not compete after their fourth month of pregnancy or with foal at foot. f) Misuse of aids Abuse of a Horse using natural riding aids or artificial aids (e.g. whips, spurs, etc.) will not be tolerated."
-    ]
-   },
-   {
-    "h": "Events must not prejudice Horse welfare:",
-    "items": [
-     "a) Competition areas: Horses must be trained and compete on suitable and safe surfaces. All obstacles and competition conditions must be designed with the safety of the Horse in mind.",
-     "b) Ground surfaces: All ground surfaces on which Horses walk, train or compete must be designed and maintained to reduce factors that could lead to injury.",
-     "c) Extreme weather: Competitions must not take place in extreme weather conditions that may compromise welfare or safety of the Horse. Provision must be made for cooling conditions and equipment for Horses after competing.",
-     "d) Stabling at Events: Stables must be safe, hygienic, comfortable, well-ventilated and of sufficient size for the type and disposition of the Horse. Washing-down areas and water must always be available."
-    ]
-   },
-   {
-    "h": "Humane treatment of horses:",
-    "items": [
-     "a) Veterinary treatment: Veterinary expertise must always be available at an Event. If a Horse is injured or exhausted during a Competition, the Athlete must stop competing and a veterinary evaluation must be performed.",
-     "b) Referral centres: Wherever necessary, Horses should be collected by ambulance and transported to the nearest relevant treatment centre for further assessment and therapy. Injured Horses must be given full supportive treatment before being transported.",
-     "c) Competition injuries: The incidence of injuries sustained in Competition should be monitored. Ground surface conditions, frequency of Competitions and any other risk factors should be examined carefully to indicate ways to minimise injuries.",
-     "d) Euthanasia: If injuries are sufficiently severe, a Horse may need to be euthanased on humane grounds by a veterinarian as soon as possible, with the sole aim of minimising suffering.",
-     "e) Retirement: Horses must be treated sympathetically and humanely when they retire from Competition."
-    ]
-   },
-   {
-    "h": "Education:",
-    "items": [
-     "The FEI urges all those involved in equestrian sport to attain the highest possible levels of education in areas of expertise relevant to the care and management of the Competition Horse.",
-     "This Code of Conduct for the Welfare of the Horse may be modified from time to time and the views of all are welcomed. Particular attention will be paid to new research findings and the FEI encourages further funding and support for welfare studies."
-    ]
-   }
-  ],
-  "annex2_head": "ANNEX II Primary Article",
-  "annex2": [
-   {
-    "h": "FEI General Regulations, 24th Edition, 1 January 2020, updates effective 1 January 2026",
-    "items": [
-     "Article 140 - Protection of Athletes and Participates Support Personnel (p.28)",
-     "Article 141 - Protection of Horses (p.28)",
-     "Article 142 - Abuse of Horses (p.28)",
-     "Article 143 - Medication Control and Anti-Doping (p.29)",
-     "Article 161 - Protest (p.34)",
-     "Article 162 - Appeal (p.37)"
-    ]
-   },
-   {
-    "h": "FEI Dressage Rules 26th Edition, 1 January 2023, updates effective 01 January 2026",
-    "items": [
-     "Article 431 - Dress (p.44)",
-     "Article 434 - Saddlery – Equipment (p.47)"
-    ]
-   },
-   {
-    "h": "FEI Veterinary Regulations, 15th Edition, 1 January 2023, updates effective 01 January 2026",
-    "items": [
-     "Article 1035 - Presentation of Horses (p.31)"
-    ]
-   }
-  ]
- }
+  }
 };
 let LOCKED = LOCKED_ALL.en; /* this app is Dressage only, which uses the FEI-format handbook */
 const ALL = ['dressage','jumping','eventing'];
