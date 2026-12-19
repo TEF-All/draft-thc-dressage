@@ -1588,6 +1588,7 @@ const F_EN = {
   stable_email:{label:'Stable manager — email', type:'email', mark:'fill', req:true},
   /* 7. TIMETABLE */
   stable_open:{label:'Opening of stables', type:'textnum', mark:'fill', req:true, ph:'e.g. 08:00 on 11 March 2027'},
+  familiarisation:{label:'Familiarisation', type:'textnum', mark:'fill', req:true, ph:'e.g. 14:00-17:00 on 10 March 2027'},
   horse_inspection:{label:'Horse inspection', type:'textnum', mark:'fill', req:true},
   briefing:{label:'Technical briefing / declaration of starters', type:'textnum', mark:'fill', req:true},
   schedule:{label:'Competition schedule', type:'textarea', mark:'fill', req:true, hint:'One class per line: day, time, class, level'},
@@ -1691,6 +1692,7 @@ const B_EN = [
   {p:5, t:'n1', n:'', x:'TIMETABLE AND COMPETITIONS DETAILS', lk:true, ml:48},
   {p:5, t:'lock', k:'timetable_note'},
   {p:5, s:'timetable', t:'kvi', f:'stable_open', d:'Opening of stables'},
+  {p:5, s:'timetable', t:'kvi', f:'familiarisation', d:'Familiarisation'},
   {p:5, s:'timetable', t:'kvi', f:'horse_inspection', d:'Horse Inspection'},
   {p:5, s:'timetable', t:'kvi', f:'briefing', d:'Technical Briefing / Declaration of Starters'},
   {p:5, t:'lock', k:'briefing_note'},
