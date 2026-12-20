@@ -1171,7 +1171,7 @@ body:has(#v-login:not([hidden]) .st-auth) main{width:100%;max-width:none;margin:
 #rail .add,#rail .btn{font-size:13px;font-weight:600;min-height:36px;padding:6px 12px}
 #rail .rm{width:34px;height:36px;font-size:15px}
 /* Adobe Acrobat-style Floating Comment Pop-up */
-.cmt-pop{position:fixed;z-index:80;width:min(340px,calc(100vw - 24px));background:#fff;border:1px solid #b8cfe6;border-top:4px solid var(--blue);border-radius:14px;box-shadow:0 16px 40px #102e5330;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.cmt-pop{max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;position:fixed;z-index:80;width:min(340px,calc(100vw - 24px));background:#fff;border:1px solid #b8cfe6;border-top:4px solid var(--blue);border-radius:14px;box-shadow:0 16px 40px #102e5330;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
 .cmt-pop-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .cmt-pop-head b{font-size:13.5px;color:var(--ink);line-height:1.35}
 .cmt-pop-x{border:0;background:none;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:6px}
@@ -1198,6 +1198,117 @@ main .btn:not(.doc *):not(.bid-paper *){font-size:14px;font-weight:600}
 .top .who select.inp{padding-right:28px}
 .top .tabs{order:3;flex:1 0 100%;margin-left:0;border-top:1px solid #eef3f8;padding:4px 0 0;gap:4px}
 .top .tabs a{padding:9px 14px;font-size:14px;font-weight:600}
+
+@media screen {
+  .top .top-in{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px;min-height:72px;padding-block:0}
+  .top .brand{grid-area:1/1;min-width:0;margin:0;padding-block:10px}
+  .top .tabs{grid-area:2/1/3/3;width:100%;margin:0;display:flex;gap:4px 12px;flex-wrap:wrap;border-top:1px solid #e4ecf6;padding:0}
+  .top .tabs:empty,.top .who:empty{display:none}
+  .top .tabs a{padding:11px 8px;font-size:14px;color:#465e79;text-decoration:none;border-bottom:3px solid transparent;border-radius:0}
+  .top .tabs a[aria-current]{color:#124e94;border-color:currentColor}
+  .top .account-toggle{grid-area:1/2;display:flex;align-items:center;gap:10px;min-height:44px;padding:5px 10px;background:#f1f6fc;border:1px solid #d7e4f4;border-radius:12px;color:#102e53;font:600 14px var(--font-ui,sans-serif);cursor:pointer}
+  .top .account-toggle span{max-width:32vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top .account-toggle::after{content:'⌄';font-size:18px;line-height:1}
+  .top .top-in .who:not(:empty){position:absolute;right:0;top:65px;width:min(340px,100%);display:none;z-index:12;align-items:stretch;flex-direction:column;gap:10px;background:white;border:1px solid #d6e2ef;border-radius:16px;padding:16px;box-shadow:0 14px 36px #102e5326;max-height:calc(100dvh - 90px);overflow:auto;flex-wrap:nowrap}
+  .top .top-in.is-open .who:not(:empty){display:flex}
+  .top .who .av{display:none}
+  .top .top-in .who > *{flex:none;order:0;margin:0}
+  .top .top-in .who > .who-t{order:-1}
+  .top .top-in .who > [data-do="logout"]{order:5;margin:0}
+  .top .top-in .who select.inp{width:100%}
+  .top .account-toggle:focus-visible{outline:2px solid #195594;outline-offset:-3px}
+  .top .account-toggle[hidden]{display:none}
+  .top .who .who-t{order:-1;display:flex;flex-direction:column;overflow-wrap:anywhere}
+  .top .who .who-t small{font-size:13px}
+  .top .who label:is(.act-as,.preview-select){display:grid;gap:5px;font-size:13px;white-space:normal}
+  .top .who :is(.btn,select.inp){min-height:44px;height:auto;justify-content:center;white-space:normal;font-size:14px;line-height:1.4}
+  .top:has(.is-open){z-index:40}
+}
+@media screen and (max-width:800px){
+  .top .top-in{min-height:68px;gap:0 6px}
+  .top .brand b{font-size:14px;line-height:1.3;white-space:normal}
+  .top .brand small{font-size:12px}
+  .top .brand img.seal{height:38px;width:auto}
+  .top .account-toggle span,.top .top-in:not(.is-open) .tabs{display:none}
+  .top .account-toggle::after{content:'☰';font-size:21px}
+  .top .is-open .account-toggle::after{content:'×'}
+  .top .top-in.is-open{max-height:85dvh;overflow:auto;overscroll-behavior:contain}
+  .top .top-in.is-open .tabs:not(:empty){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
+  .top .tabs a{white-space:normal;overflow-wrap:anywhere;line-height:1.5}
+  .top .top-in.is-open .who:not(:empty){position:static;grid-area:3/1/4/3;width:100%;box-shadow:none;margin:6px 0 12px;max-height:none}
+}
+
+@media screen {
+ body{font-size:16px}
+ .st-wf-txt small,.st-wf-num,.cmt-pop-item small{font-size:13px}
+ .st-wf-txt b,.cmt-pop-item{font-size:14px}
+}
+@media screen and (max-width:720px){
+ .st-wf{align-items:stretch}
+ .st-wf-step{padding:8px 5px;gap:5px}
+ .st-wf-txt b{font-size:13px}
+ .st-hero-strip{padding:16px 12px}
+ .st-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .st-stat{padding:10px 7px;display:flex;flex-direction:column;justify-content:space-between}
+ .st-stat b{font-size:23px}
+ .st-stat small{font-size:12px}
+ #v-builder .bar .opts .btn{padding:6px;font-size:14px}
+ #v-builder .bar .opts [data-do="book-pdf"]{grid-column:1/-1}
+}
+/* Shared screen-only instructions. Status is supplied by the application. */
+@media screen {
+  .tef-banner,.guide[open].tef-banner{
+    background:linear-gradient(155deg,#f2f7fc,#d5e6f7);
+    border:1px solid #d4e4f6;border-radius:18px;padding:24px 28px;
+    position:relative;isolation:isolate;color:#102c51;
+  }
+  .tef-banner::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;background:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjUwIDQzMCIgcHJlc2VydmVBc3BlY3RSYXRpbz0ibm9uZSI+CjxkZWZzPgogPGxpbmVhckdyYWRpZW50IGlkPSJtaXN0IiB4Mj0iMCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM4YWE5YzkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNjZGRjZWEiLz48L2xpbmVhckdyYWRpZW50PgogPGxpbmVhckdyYWRpZW50IGlkPSJtZWFkb3ciIHgyPSIwIiB5Mj0iMSI+PHN0b3Agc3RvcC1jb2xvcj0iIzg3YThjNiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2M2ZDhlYSIvPjwvbGluZWFyR3JhZGllbnQ+CiA8cGF0dGVybiBpZD0iZmVuY2UiIHdpZHRoPSI3OSIgaGVpZ2h0PSI1MiIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTTQgNTJWMG0tNCA5aDc5TTAgMzFoNzkiIGZpbGw9Im5vbmUiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iNiIvPjwvcGF0dGVybj4KIDxnIGlkPSJwb3BsYXIiIGZpbGw9ImN1cnJlbnRDb2xvciI+PHBhdGggZD0iTTAgMHEtMy0yMC0xLTMyaDNsMiAzMnoiLz48cGF0aCBkPSJNMC0xMVEtMTItMTUtMTAtMzNsLTItNCAzLTI5IDMtM1EtMy05OCAwLTEwNXE1IDE5IDYgMzZsMyA0cTYgNDYtMiA1MHoiLz48L2c+CiA8ZyBpZD0id29vZCI+PHVzZSBocmVmPSIjcG9wbGFyIiB0cmFuc2Zvcm09InNjYWxlKC42NSkiLz48dXNlIGhyZWY9IiNwb3BsYXIiIHg9IjIwIi8+PHVzZSBocmVmPSIjcG9wbGFyIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzOCAxKXNjYWxlKC43OCkiLz48dXNlIGhyZWY9IiNwb3BsYXIiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUyIDApc2NhbGUoLjUyKSIvPjwvZz4KPC9kZWZzPgo8cGF0aCBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuNTUiIGQ9Ik04MTAgMTE1cTg4LTE5IDE3MC0xNCAyNi0yMyA3OS0yNCA4MC0xIDk0IDE4IDY5IDIgMTE3IDIwem01MTcgMjZxNDgtMTYgMTAyLTEzIDMzLTIyIDc4LTE4IDMzLTI3IDg5LTI1IDM5LTEgNjQgMTB2NDZ6Ii8+CjxwYXRoIGZpbGw9IiNiNGNjZGYiIGQ9Ik0yMTAgMzI2bDI3MS00NCA3Ni0xNiAxMzAtNDAgNDQgNSA3MS0xOSAxMDQgNDMgOTQgNSAxNjItODQgMzQgNiA2NC0zNyAxMjggNTQgMzAtNCA1MS0xMiA1NCAyMSAxMzAtNDl2Mjc1SDIxMHoiLz4KPHBhdGggZmlsbD0idXJsKCNtaXN0KSIgZD0iTTI4MCAzNDhsMjc2LTYzIDU5LTQgNjgtMzEgNjAgMTQgMTExLTI3IDEzNSAyOCAxMjEtNDAgNDItMjIgMjQgNCAyMC04IDEzMSA1MiA5My0zNSAzOSA2IDExOS01NCA4NyAxMXYyNTVIMjgweiIvPgo8cGF0aCBmaWxsPSIjOTRiMmNkIiBkPSJNMCAzNTlxMzU1LTMgNjE1LTU1dDU3NS0xN3E1OS0yIDEzNC0yMHQxMTktMTRxMTIzLTQyIDIyMS0xOXYxOTZIMHoiLz4KPGcgY29sb3I9IiM2YjkxYjEiIG9wYWNpdHk9Ii43OCI+PHVzZSBocmVmPSIjd29vZCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzI1IDMwNilzY2FsZSguNjIpIi8+PHVzZSBocmVmPSIjd29vZCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzg5IDMwOSlzY2FsZSguNDEpIi8+PHVzZSBocmVmPSIjd29vZCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQ4NSAyOTYpc2NhbGUoLjcpIi8+PHVzZSBocmVmPSIjd29vZCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTU3MCAyODgpc2NhbGUoMS4wNSkiLz48dXNlIGhyZWY9IiN3b29kIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNjU0IDI4NClzY2FsZSgxLjQpIi8+PC9nPgo8cGF0aCBmaWxsPSJ1cmwoI21lYWRvdykiIGQ9Ik0wIDM1NFE1NDUgMjgyIDk5MCAzMDlUMTY1MCAyNjNWNDMzSDBaIi8+CjxwYXRoIGQ9Ik01NjAgMzg3IFE4NjcgMzMzIDEyODYgMzUwVDE2NTAgMzA3VjQzMEg1NjB6IiBmaWxsPSIjYWNjNWRjIi8+CjxnIGZpbGw9InVybCgjZmVuY2UpIiBvcGFjaXR5PSIuNyI+PHBhdGggdHJhbnNmb3JtPSJtYXRyaXgoLjc5IC4wNDUgMCAuNzEgNDAgMjkzKSIgZD0iTTQwMCAwaDExODB2NTJINDAweiIvPjxwYXRoIHRyYW5zZm9ybT0ibWF0cml4KDEuMTUgLS4xMSAwIC45MyAxMzE2IDM1MSkiIGQ9Ik0tNjAgMGgzODB2NTJILTYweiIvPjwvZz4KPHBhdGggZD0iTTAgNDIwUTMwOSAzNzcgNjc1IDM4OVQxMzA1IDM5NFQxNjgwIDM1NFY0MzBIMHoiIGZpbGw9IiNkNWU0ZjAiLz4KPC9zdmc+Cg==") right bottom/78% 80% no-repeat;opacity:.3}
+  .tef-banner h1{margin:4px 0 0;color:#102c51}
+  .tef-banner .head-row{margin:0}
+  .tef-banner .eyebrow{color:#124e94}
+  ol.tef-path{
+    list-style:none;counter-reset:phase;display:flex;flex-wrap:wrap;align-items:stretch;
+    gap:12px 32px;margin:16px 0 0;padding:0;container-type:inline-size;width:100%;min-width:0;
+  }
+  ol.tef-path>li{
+    counter-increment:phase;position:relative;display:flex;flex-direction:column;justify-content:center;
+    padding:8px 13px 8px 43px;background:#fffffff0;border:1px solid #cfe0f2;border-radius:11px;
+    color:#102e53;font-size:14px;line-height:1.4;min-height:50px;min-width:0;
+    box-shadow:0 3px 9px #17365909;overflow-wrap:anywhere;
+  }
+  ol.tef-path>li::before{
+    content:counter(phase);display:grid;place-items:center;position:absolute;left:12px;top:50%;
+    transform:translateY(-50%);width:23px;height:23px;border-radius:50%;background:#124e94;
+    color:white;font:700 13px/1 system-ui;
+  }
+  ol.tef-path>li+li::after{content:"";position:absolute;width:16px;height:2px;background:#9db9d6;left:-25px;top:50%}
+  ol.tef-path>li>b{font-weight:700;color:inherit;font-size:14px;line-height:1.4}
+  ol.tef-path>li>small{font-size:13px;color:#506782;font-weight:400;line-height:1.45}
+  ol.tef-path>li[aria-current]{border-color:#155ba7;box-shadow:0 0 0 1px #155ba7;background:#f4f9ff}
+  ol.tef-path>li.complete::before{content:"✓";background:#106b54}
+  ol.tef-path>li.returned{border-color:#b56216;box-shadow:0 0 0 1px #b56216}
+  ol.tef-path>li.returned::before{background:#a24e0e}
+  ol.tef-path.instructions>li{flex:1 1 0;justify-content:flex-start;padding-block:13px}
+  ol.tef-path.instructions>li::before{top:24px}
+  ol.tef-path.instructions small{margin-top:5px;line-height:1.65}
+  #status .tef-path{margin:0}
+  .tef-path .phase-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  @container (max-width:960px){
+    ol.tef-path>li{flex:1 1 calc(50% - 16px)}
+    ol.tef-path>li+li::after{display:none}
+  }
+  @container (max-width:680px){
+    ol.tef-path.instructions>li{flex:1 1 100%}
+  }
+}
+@media screen and (max-width:960px){
+  ol.tef-path{gap:9px}
+  ol.tef-path>li{padding:9px 7px 9px 35px}
+  ol.tef-path>li::before{width:21px;height:21px;left:7px}
+  ol.tef-path>li>b{font-size:13px}
+  .tef-banner,.guide[open].tef-banner{padding:16px 13px}
+}
+
 </style>
 
 <div class="demo-strip gut" id="strip"></div>
@@ -1220,7 +1331,7 @@ main .btn:not(.doc *):not(.bid-paper *){font-size:14px;font-weight:600}
     <button type="button" class="btn" data-go="books">← รายการคู่มือ</button>
     <div class="opts">
       <label class="sw" id="sw-marks"><input type="checkbox" id="opt-marks" checked> แสดงสีแม่แบบ</label>
-      <button type="button" class="btn" data-do="clean-view" id="btn-clean">ฉบับ Clean</button>
+      <button type="button" class="btn" data-do="clean-view" id="btn-clean">ฉบับเผยแพร่</button>
       <button type="button" class="btn" data-do="admin-layout" id="btn-admin-layout" hidden>จัดหน้า (Admin)</button>
       <button type="button" class="btn" data-do="book-docx">ดาวน์โหลด Word (.docx)</button>
       <button type="button" class="btn" data-do="book-print">พิมพ์</button>
@@ -2219,9 +2330,9 @@ function block(b){
       const list = RULES.filter(r => r.only.includes(S.disc));
       const pony = D().pony;
       /* เว้นที่ว่างเท่าไฟล์ต้นฉบับไว้ให้วางไฟล์ภาพลายเซ็นตอนอนุมัติ */
-      const sg = Object.assign({}, d.sigImg || {});
+      const sg = Object.assign({}, d.sigs || {}, d.sigImg || {});
       const sign = (lines, cls, role) => `<div class="d-sign ${cls}">
-        <div class="sigimg" data-sigrole="${role}" title="ช่องลายเซ็น: แนบไฟล์ภาพลายเซ็นตอนอนุมัติ">${sg[role] ? `<img src="${sg[role]}" alt="ลายเซ็น">` : ''}</div>
+        <div class="sigimg" data-sigrole="${role}" title="ช่องลายเซ็น: แนบไฟล์ภาพลายเซ็นตอนอนุมัติ">${validSignature(sg[role]) ? `<img src="${sg[role]}" alt="ลายเซ็น">` : ''}</div>
         ${lines.map(t => `<div>${esc(t)}</div>`).join('')}</div>`;
       return `<div class="lockblk" data-lock="rules">${LOCK_TAG}
         <ul class="d-ul">${list.map(r => `<li${r.prop ? ' class="px" title="Proposed, waiting for TEF to confirm"' : ''}>${esc(r.t)}</li>`).join('')}</ul>
@@ -2694,6 +2805,9 @@ function updateAdminLayoutBar(){
   if (t) t.textContent = AL_SEL !== null ? `บล็อก #${AL_SEL}` : 'คลิกบล็อกบนกระดาษเพื่อจัดหน้า';
   const brkBtn = document.getElementById('al-brk');
   if (brkBtn) brkBtn.classList.toggle('on', !!(ov && ov.brk));
+}
+function validSignature(data){
+  return typeof data === 'string' && /^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/]+=*$/.test(data);
 }
 function toggleAdminLayout(force){
   if (S.role !== 'admin') return;
@@ -3267,7 +3381,7 @@ const REPORTERS = [
 const ST = {
   draft:'ร่าง', returned:'ส่งกลับแก้ไข', review:'รอเลขานุการฝ่ายตรวจทาน', approval:'รอผู้อนุมัติ',
   approved:'อนุมัติแล้ว รอเลขานุการฝ่ายส่งเรื่องประกาศ', ready:'รอ TEF Admin ประกาศ แล้วแจ้งผู้จัด',
-  published:'ประกาศและเปิดรับสมัครแล้ว', announced:'ประกาศและเปิดรับสมัครแล้ว',
+  published:'ประกาศคู่มือแล้ว', announced:'ประกาศคู่มือแล้ว',
   emergency:'แก้ไขฉุกเฉิน ผู้จัดกำลังแก้', emer_check:'รอเลขานุการฝ่าย Final ฉบับแก้ไขฉุกเฉิน'
 };
 
@@ -3543,7 +3657,7 @@ const me = () => {
   const u = S.users.find(x => x.id === S.me) || null;
   return u && CAN_ACT && window.ACT_AS ? {...u, role:window.ACT_AS, name:`${u.name} (ทำแทน${ROLES[window.ACT_AS].th})`} : u;
 };
-const actSelect = () => !CAN_ACT ? '' : `<label class="act-as">ทำแทน <select class="inp" data-actas aria-label="เลือกบทบาทที่จะทำแทน"><option value="">บทบาทของฉัน</option>${['reviewer', 'approver', 'approver_pony'].map(r => `<option value="${r}"${window.ACT_AS === r ? ' selected' : ''}>${ROLES[r].th}</option>`).join('')}</select></label>`;
+const actSelect = () => !CAN_ACT ? '' : `<label class="act-as">ปฏิบัติงานแทน <select class="inp" data-actas aria-label="เลือกบทบาทที่จะทำแทน"><option value="">บทบาทของฉัน</option>${['reviewer', 'approver', 'approver_pony'].map(r => `<option value="${r}"${window.ACT_AS === r ? ' selected' : ''}>${ROLES[r].th}</option>`).join('')}</select></label>`;
 document.addEventListener('change', e => {
   if (!e.target.hasAttribute || !e.target.hasAttribute('data-actas')) return;
   window.ACT_AS = e.target.value; S.view = 'books'; S.flash = null; save(); renderAll();
@@ -3646,19 +3760,19 @@ function act(a, arg){
     if (iss.length) { S.flash = {t:'ส่งไม่ได้: ' + iss.join(' · ')}; renderStatus(); return; }
     if (b.status === 'returned') {
       const to = b.returnTo; b.status = to; b.round = (b.round || 0) + 1;
-      if (to === 'approval') { b.approvals = {}; b.pplOk = {}; }
+      if (to === 'approval') { b.approvals = {}; b.pplOk = {}; b.sigImg = {}; b.sigs = {}; }
       b.rounds = b.rounds || []; b.rounds.push({by:b.returnedBy, at:b.returnedAt, comments:b.comments, back:now()});
       b.due = null; syncComments(b);
       const back = to === 'review' ? holders('reviewer') : to === 'approval' ? needApprovers(b).flatMap(holders) : admins;
       log(b, `ส่งฉบับแก้ไขกลับไปที่${back.map(x => x.name).join(' และ ')}`);
-      sendMail({to:back, cc:admins, subject:`[ฉบับแก้ไข] ${ev}`, body:`${u.name} ส่งฉบับแก้ไขของคู่มือ ${ev} ตามคอมเมนต์แล้ว\n\n${link(b)}`, book:b.id});
+      sendMail({to:back, cc:admins, subject:`[ฉบับแก้ไข] ${ev}`, body:`${u.name} ส่งฉบับแก้ไขของคู่มือ ${ev} ตามข้อคิดเห็นแล้ว\n\n${link(b)}`, book:b.id});
     } else {
       b.status = 'review'; b.submittedAt = now();
       log(b, 'ส่งให้เลขานุการฝ่ายตรวจทาน');
       sendMail({to:holders('reviewer'), cc:admins, subject:`[ส่งตรวจ] ${ev}`, body:`${u.name} ส่งคู่มือการแข่งขัน ${ev} ให้ตรวจทาน\nวันแข่ง: ${td(fmtRange(b.values.event_dates))}\nรุ่นโพนี: ${b.pony ? 'มี' : 'ไม่มี'}\n\n${link(b)}`, book:b.id});
     }
   } else if (a === 'fwd-approve') {
-    b.status = 'approval'; b.approvals = {}; b.pplOk = {};
+    b.status = 'approval'; b.approvals = {}; b.pplOk = {}; b.sigImg = {}; b.sigs = {};
     const ap = needApprovers(b).flatMap(holders);
     log(b, `ตรวจทานแล้ว ส่งให้${ap.map(x => x.name).join(' และ ')}อนุมัติ`);
     sendMail({to:ap, cc:admins, subject:`[ขออนุมัติ] ${ev}`, body:`เลขานุการฝ่ายตรวจทานคู่มือ ${ev} แล้ว ขอเสนออนุมัติ${b.pony ? '\nรายการนี้มีรุ่นโพนี ต้องผ่านผู้อนุมัติและผู้อนุมัติรุ่นโพนี' : ''}\n\n${link(b)}`, book:b.id});
@@ -3666,7 +3780,7 @@ function act(a, arg){
     b.status = 'ready'; b.readyAt = now();
     log(b, 'เลขานุการฝ่ายส่งเรื่องประกาศ');
     sendMail({to:admins, subject:`[ส่งเรื่องประกาศ] ${ev}`, attach:[pdfName(b), b.schedFile && b.schedFile.name].filter(Boolean),
-      body:`คู่มือ ${ev} ผ่านการอนุมัติครบแล้ว เลขานุการฝ่ายส่งเรื่องให้ประกาศถึงสมาชิก พร้อมเปิดรับสมัครนักกีฬาและจองคอก\nเมื่อประกาศแล้ว กด “แจ้งผู้จัดว่าประกาศแล้ว” ในระบบ ระบบจะส่งอีเมลแจ้งผู้จัดและเปิดรับสมัครให้\n\n${link(b)}`, book:b.id});
+      body:`คู่มือ ${ev} ผ่านการอนุมัติครบแล้ว เลขานุการฝ่ายส่งเรื่องให้ประกาศถึงสมาชิก\nเมื่อประกาศแล้ว กด “แจ้งผู้จัดว่าประกาศแล้ว” ในระบบ ระบบจะส่งอีเมลแจ้งผู้จัด\n\n${link(b)}`, book:b.id});
   } else if (a === 'ppl-mark') {
     if (!needApprovers(b).includes(u.role) || b.status !== 'approval') return;
     const [r, k, st] = String(arg).split('|');
@@ -3674,7 +3788,7 @@ function act(a, arg){
     if (!nm) return;
     let note = '';
     if (st === 'no') {
-      note = (prompt(`เหตุผลที่ “${nm}” ไม่ผ่าน (ผู้จัดจะเห็นเป็นคอมเมนต์ให้แก้)`) || '').trim();
+      note = (prompt(`เหตุผลที่ “${nm}” ไม่ผ่าน (ผู้จัดจะเห็นเป็นข้อคิดเห็นให้แก้)`) || '').trim();
       if (!note) return;
     }
     b.pplRev = b.pplRev || {};
@@ -3715,7 +3829,11 @@ function act(a, arg){
     if (!needApprovers(b).includes(u.role) || b.approvals[u.role]) return;
     const savedSig = getRoleSig(u.role);
     if (!savedSig && arg !== 'skip-sig') { dlgMySig(() => act('approve', 'skip-sig')); return; }
-    if (savedSig) { b.sigs = b.sigs || {}; b.sigs[u.role] = savedSig; }
+    if (!savedSig) {
+      if (b.sigImg) delete b.sigImg[u.role];
+      if (b.sigs) delete b.sigs[u.role];
+    }
+    if (savedSig) { b.sigImg = b.sigImg || {}; b.sigImg[u.role] = savedSig; }
     b.approvals[u.role] = now(); log(b, 'อนุมัติ');
     if (needApprovers(b).every(r => b.approvals[r])) finalize(b);
   } else if (a === 'emer-req') {
@@ -3815,7 +3933,7 @@ function dlgPplEmer(b, r, k){
 function dlgBookDel(b){
   const f = document.getElementById('dlg-form'), ev = eventName(b), owner = ownerOf(b);
   f.innerHTML = `<h3>ลบคู่มือ ${esc(ev)}</h3>
-    <p class="hint" style="margin:0">เล่มนี้จะถูกลบออกจากระบบถาวร รวมทั้งคอมเมนต์ ลายเซ็น และไฟล์แนบ ย้อนกลับไม่ได้</p>
+    <p class="hint" style="margin:0">เล่มนี้จะถูกลบออกจากระบบถาวร รวมทั้งข้อคิดเห็น ลายเซ็น และไฟล์แนบ ย้อนกลับไม่ได้</p>
     <label class="bid-l">พิมพ์ <b>ลบ</b> เพื่อยืนยัน<input class="inp" name="ok" placeholder="ลบ" autocomplete="off"></label>
     <label class="bid-l">เหตุผล (แจ้งผู้จัดทางอีเมล)<input class="inp" name="why" placeholder="เช่น สร้างซ้ำ หรือยกเลิกการจัดแข่งขัน"></label>
     <p class="late" id="q-err" hidden>พิมพ์คำว่า ลบ ให้ตรงก่อน</p>
@@ -3851,23 +3969,23 @@ function finalize(b){
   sendMail({to:[owner], cc, attach:[pdfName(b), b.schedFile && b.schedFile.name, xlsxName(b)].filter(Boolean), book:b.id, subject:`[ผ่านการอนุมัติ] ${ev}`,
     body:`เรียน ${owner ? owner.name : 'ผู้จัดการแข่งขัน'}\n\nคู่มือการแข่งขัน ${ev} ผ่านการอนุมัติแล้ว ฉบับ v${b.ver}\nวันแข่ง: ${td(fmtRange(b.values.event_dates))}\n\nเอกสารแนบลงนามอิเล็กทรอนิกส์โดย\n${signers.map(x => `- ${x.name} (${ROLES[x.role].th}) เมื่อ ${fmtTs(b.approvals[x.role])}`).join('\n')}\n\nตรวจทานโดย ${holders('reviewer').map(x => x.name).join(', ')}\n\nสมาคมกีฬาขี่ม้าแห่งประเทศไทย`});
   sendMail({to:holders('reviewer'), cc:holders('admin'), book:b.id, subject:`[อนุมัติครบ รอส่งเรื่อง] ${ev}`,
-    body:`คู่มือ ${ev} ผ่านการอนุมัติครบแล้ว กรุณากด “ส่งเรื่องให้ TEF Admin เปิดระบบ” เพื่อเปิดรับสมัครนักกีฬาและจองคอก\n\n${link(b)}`});
+    body:`คู่มือ ${ev} ผ่านการอนุมัติครบแล้ว กรุณากด “ส่งเรื่องให้ TEF Admin ประกาศคู่มือ” เพื่อแจ้งชมรมและสโมสรสมาชิก\n\n${link(b)}`});
 }
 /* announced: report forms to the three officials and the results (Excel) request to the organizer */
 function publish(b){
   const ev = eventName(b), due = reportDue(b), owner = ownerOf(b);
   b.status = 'announced'; b.publishedAt = b.announcedAt = now(); b.reports = {};
-  log(b, `${me().name} ประกาศถึงสมาชิกและเปิดรับสมัคร ระบบส่งแบบฟอร์มรายงานให้เจ้าหน้าที่`);
+  log(b, `${me().name} ประกาศคู่มือให้สมาชิกทราบ ระบบส่งแบบฟอร์มรายงานให้เจ้าหน้าที่`);
   REPORTERS.forEach(rp => sendReport(b, rp, due));
   sendMail({to:[owner].filter(Boolean), cc:holders('admin').concat(holders('reviewer')), book:b.id,
     attach:[pdfName(b), b.schedFile && b.schedFile.name].filter(Boolean),
-    subject:`[ประกาศแล้ว · เปิดรับสมัคร] ${ev}`,
-    body:`TEF ดำเนินการประกาศการแข่งขัน ${ev} ถึงสมาชิกให้แล้ว และเปิดรับสมัครนักกีฬาและจองคอก\nลิงก์สมัคร: ${entryUrl(b)}\n\n${link(b)}`});
+    subject:`[ประกาศคู่มือแล้ว] ${ev}`,
+    body:`TEF ดำเนินการประกาศการแข่งขัน ${ev} ถึงสมาชิกให้แล้ว โดยจะแจ้งกำหนดการรับสมัครแยกต่างหาก\n\n${link(b)}`});
   const scorer = regFind((b.people.scorer || [])[0]) || regFind((((b.peopleTh || {}).scorer) || [])[0]);
   b.reports.results = {sentAt:now()};
   sendMail({to:[owner], cc:[...holders('admin'), scorer ? `${scorer.name} <${scorer.email}>` : null], book:b.id,
     subject:`[ขอผลการแข่งขัน] ${ev} · ไฟล์ Excel ภายใน ${fmtD(due)}`,
-    body:`คู่มือ ${ev} เปิดระบบรับสมัครแล้ว\nกรุณาส่งผลการแข่งขันเป็นไฟล์ Excel ภายใน 72 ชั่วโมงหลังจบการแข่งขัน (ภายใน ${fmtTs(due)}) ที่ ${INFO}\n\n${link(b)}`});
+    body:`คู่มือ ${ev} ประกาศแล้ว\nกรุณาส่งผลการแข่งขันเป็นไฟล์ Excel ภายใน 72 ชั่วโมงหลังจบการแข่งขัน (ภายใน ${fmtTs(due)}) ที่ ${INFO}\n\n${link(b)}`});
 }
 function sendReport(b, rp, due){
   const ev = eventName(b), name = ((b.people[rp.r] || []).find(x => x && x.trim()) || '').trim(), hit = regFind(name) || regFind(((b.peopleTh || {})[rp.r] || [])[(b.people[rp.r] || []).findIndex(x => x && x.trim())]);
@@ -3888,7 +4006,7 @@ function openReturn(preset){
   const b0 = D(), open0 = notesOf(b0).filter(n => n.state === 'open');
   const row = () => `<div class="crow"><select class="inp" name="key">${opts}</select><textarea class="inp" name="text" rows="2" placeholder="สิ่งที่ต้องแก้"></textarea></div>`;
   const f = document.getElementById('dlg-form');
-  f.innerHTML = `<h3>ส่งกลับให้ผู้จัดแก้ไข</h3><p class="hint" style="margin:0">ผู้จัดการแข่งขันมีเวลา 3 วันในการส่งฉบับแก้ไข ต้องมีคอมเมนต์ที่รอแก้อย่างน้อย 1 ข้อ</p>${open0.length ? `<div><b>คอมเมนต์ที่รอแก้ ${td(open0.length)} ข้อ จะส่งไปด้วย</b><ul class="cmts" style="margin-top:6px">${open0.map(n => `<li><b>${esc(n.label)}:</b> ${esc(n.text)}<small>${esc(n.by)}</small></li>`).join('')}</ul></div>` : ''}<div id="crows">${row()}</div><button type="button" class="add" id="c-add">+ เพิ่มคอมเมนต์</button><p class="late" id="c-err" hidden>ใส่คอมเมนต์อย่างน้อย 1 ข้อ</p><div class="dlg-acts"><button type="button" class="btn" value="cancel" id="c-cancel">ยกเลิก</button><button type="submit" class="btn primary" value="ok">ส่งกลับแก้ไข</button></div>`;
+  f.innerHTML = `<h3>ส่งกลับให้ผู้จัดแก้ไข</h3><p class="hint" style="margin:0">ผู้จัดการแข่งขันมีเวลา 3 วันในการส่งฉบับแก้ไข ต้องมีข้อคิดเห็นที่รอแก้อย่างน้อย 1 ข้อ</p>${open0.length ? `<div><b>ข้อคิดเห็นที่รอแก้ ${td(open0.length)} ข้อ จะส่งไปด้วย</b><ul class="cmts" style="margin-top:6px">${open0.map(n => `<li><b>${esc(n.label)}:</b> ${esc(n.text)}<small>${esc(n.by)}</small></li>`).join('')}</ul></div>` : ''}<div id="crows">${row()}</div><button type="button" class="add" id="c-add">+ บันทึกข้อคิดเห็น</button><p class="late" id="c-err" hidden>ใส่ข้อคิดเห็นอย่างน้อย 1 ข้อ</p><div class="dlg-acts"><button type="button" class="btn" value="cancel" id="c-cancel">ยกเลิก</button><button type="submit" class="btn primary" value="ok">ส่งกลับแก้ไข</button></div>`;
   document.getElementById('c-add').onclick = () => document.getElementById('crows').insertAdjacentHTML('beforeend', row());
   document.getElementById('c-cancel').onclick = () => dlg.close();
   f.onsubmit = e => {
@@ -3927,26 +4045,26 @@ function tick(){
 /* ---------- handbook page: status bar and workflow panel ---------- */
 function renderStatus(){
   const b = D(), st = b.status, u = me(); if (!b.id || !u) return;
-  const steps = ['ผู้จัดกรอก','ตรวจทาน','อนุมัติ','ส่งเรื่องประกาศ','ประกาศถึงสมาชิก'];
+  const steps = ['ผู้จัดการแข่งขัน','เลขานุการฝ่าย','ผู้อนุมัติ','เลขานุการฝ่าย','TEF Admin'];
+  const descriptions = ['จัดทำคู่มือ','ตรวจทาน',b.pony?'รวมผู้อนุมัติรุ่นโพนี':'พิจารณาอนุมัติ','ส่งเรื่องประกาศ','ประกาศถึงสมาชิก'];
   const idx = {draft:0, returned:0, review:1, approval:2, approved:3, ready:4, published:5, announced:5, emergency:5, emer_check:5}[st];
   const track = steps.map((s, i) => {
-    let c = i < idx ? 'done' : i === idx ? 'cur' : '', label = s;
-    if (i === 0 && st === 'returned') { c = 'ret'; label = 'ส่งกลับแก้ไข'; }
-    return `${i ? '<span class="ln"></span>' : ''}<span class="st ${c}"><i>${c === 'done' ? '✓' : td(i + 1)}</i>${label}</span>`;
+    const returned = i===0 && st==='returned';
+    return `<li class="${i<idx?'complete':returned?'returned':''}"${i===idx?' aria-current="step"':''}><b>${s}</b><small>${returned?'ส่งกลับแก้ไข':descriptions[i]}</small></li>`;
   }).join('');
   const btn = (a, t, k = 'primary') => `<button type="button" class="btn ${k}" data-act="${a}">${t}</button>`;
   const wait = rs => rs.map(r => `<span class="wait">รอ${esc(roleName(r, b))}</span>${ONLINE ? '' : `<button type="button" class="btn sim" data-as="${r}">สลับเป็น${esc(roleName(r, b))}</button>`}`).join('');
   const w = waitingFor(b), mine = isMine(b), back = btn('return', 'ส่งกลับแก้ไข', '');
   let acts = '';
   const del = canDelBook(b) ? `<button type="button" class="btn danger" data-act="book-del">ลบคู่มือ</button>` : '';
-  if (st === 'draft' || st === 'returned') acts = mine ? btn('submit', st === 'returned' ? 'ส่งฉบับแก้ไข' : 'ส่งให้ฝ่ายเลขานุการตรวจ') : wait(w);
+  if (st === 'draft' || st === 'returned') acts = mine ? btn('submit', st === 'returned' ? 'ส่งฉบับแก้ไข' : 'ส่งให้เลขานุการฝ่ายตรวจ') : wait(w);
   else if (st === 'review') acts = mine ? back + btn('fwd-approve', b.pony ? 'ตรวจทานแล้ว ส่งคณะอนุกรรมการอนุมัติทั้งสองท่าน' : 'ตรวจทานแล้ว ส่งคณะอนุกรรมการอนุมัติ') : wait(w);
   else if (st === 'approval') acts = mine ? back + ((b.pplOk || {})[u.role] ? btn('approve', 'อนุมัติเล่ม') : btn('ppl-ok', 'อนุมัติรายชื่อกรรมการ')) : wait(w);
   else if (st === 'approved') acts = mine ? back + btn('to-admin', 'ส่งเรื่องประกาศ') : wait(w);
   else if (st === 'ready') acts = mine ? btn('publish', 'แจ้งผู้จัดว่าประกาศแล้ว') : wait(w);
-  else acts = emerActs(b, u, mine, w) || `<span class="wait">ประกาศและเปิดรับสมัครแล้วเมื่อ ${fmtTs(b.announcedAt || b.publishedAt)}</span>`;
+  else acts = emerActs(b, u, mine, w) || `<span class="wait">ประกาศคู่มือแล้วเมื่อ ${fmtTs(b.announcedAt || b.publishedAt)}</span>`;
   acts += del;
-  document.getElementById('status').innerHTML = `<div class="track">${track}</div><div class="acts">${acts}</div>${emerBanner(b)}`;
+  document.getElementById('status').innerHTML = `<ol class="tef-path" aria-label="สถานะคู่มือ">${track}</ol><div class="acts">${acts}</div>${emerBanner(b)}`;
   markNotes();
   renderFlow();
 }
@@ -4013,7 +4131,7 @@ function pplPanel(b, u){
   const thSmall = (r, k) => { const t = String((((b.peopleTh || {})[r]) || [])[k] || '').trim(); return t ? ` <small class="muted">${esc(t)}</small>` : ''; };
   const okd = needApprovers(b).filter(r => (b.pplOk || {})[r]);
   const isApprover = needApprovers(b).includes(u.role);
-  /* ผู้อนุมัติตรวจทีละชื่อ: ผ่าน / ไม่ผ่านพร้อมเหตุผล (กลายเป็นคอมเมนต์ถึงผู้จัด) / ตัดออก
+  /* ผู้อนุมัติตรวจทีละชื่อ: ผ่าน / ไม่ผ่านพร้อมเหตุผล (กลายเป็นข้อคิดเห็นถึงผู้จัด) / ตัดออก
      TEF Admin เปลี่ยนตัวฉุกเฉินได้ทุกเวลาทุกรายการ เช่น ประกาศแล้วแต่กรรมการมาไม่ได้ */
   const canRev = isApprover && b.status === 'approval';
   const canEmer = u.role === 'admin' && !['draft', 'returned'].includes(b.status);
@@ -4030,11 +4148,11 @@ function pplPanel(b, u){
             : `<span class="pr no" title="${esc(m.note || '')}">✗ ${esc(roleName(m.role, b))}: ${esc(m.note || '')}</span>`).join('');
           const btns = canRev
             ? `<button type="button" class="pb ok${mine && mine.st === 'ok' ? ' on' : ''}" data-do="ppl-mark" data-arg="${x.r}|${k}|ok" title="ผ่าน">✓</button>`
-              + `<button type="button" class="pb no${mine && mine.st === 'no' ? ' on' : ''}" data-do="ppl-mark" data-arg="${x.r}|${k}|no" title="ไม่ผ่าน ส่งคอมเมนต์ให้ผู้จัดแก้">✗</button>`
+              + `<button type="button" class="pb no${mine && mine.st === 'no' ? ' on' : ''}" data-do="ppl-mark" data-arg="${x.r}|${k}|no" title="ไม่ผ่าน ส่งข้อคิดเห็นให้ผู้จัดแก้">✗</button>`
               + `<button type="button" class="rm" data-do="ppl-cut" data-arg="${x.r}:${k}" title="ลบชื่อนี้ออกจากเล่ม" aria-label="ลบ ${esc(n)}">×</button>`
             : '';
           const emer = canEmer ? `<button type="button" class="add warn" data-do="ppl-emer" data-arg="${x.r}|${k}">เปลี่ยนตัวฉุกเฉิน</button>` : '';
-          /* อีเมลติดต่อเห็นเฉพาะในการ์ดนี้ ไม่อยู่ในเล่ม ฉบับ Clean หรือ PDF */
+          /* อีเมลติดต่อเห็นเฉพาะในการ์ดนี้ ไม่อยู่ในเล่ม ฉบับเผยแพร่ หรือ PDF */
           return `<div class="ppl-row"><span class="ppl-n">${esc(n)}${thSmall(x.r, k)}</span>${em ? `<span class="ppl-em" title="อีเมลติดต่อ ใช้ภายใน ไม่แสดงในคู่มือ">${esc(em)}</span>` : ''}${btns}${emer}${tags}</div>`;
         }).join('')
       : '<span class="late">ยังไม่กรอก</span>';
@@ -4069,7 +4187,7 @@ function pplPanel(b, u){
     ? `<div class="row-acts" style="margin-top:8px"><button type="button" class="btn" data-do="sig-up">${(b.sigImg || {})[u.role] ? 'เปลี่ยนไฟล์ลายเซ็นของฉัน' : 'แนบไฟล์ลายเซ็นของฉัน (รูปภาพ)'}</button>${(b.sigImg || {})[u.role] ? '<span class="okc">แนบลายเซ็นแล้ว ขึ้นในช่องเซ็นหน้า GENERAL CONDITIONS</span>' : '<span class="hint">ลายเซ็นจะไปอยู่ในช่องว่างเหนือชื่อท่านในเล่ม</span>'}</div>` : '';
   return `<div class="panel"><div class="head-row"><div><div class="eyebrow">รายชื่อคนทำงานในเล่มนี้</div><h3 style="margin:2px 0 0">กรรมการและเจ้าหน้าที่</h3></div><span>${state}</span></div>
     <div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>ตำแหน่ง</th><th>ชื่อ</th></tr></thead><tbody>${list}${cmRows}</tbody></table></div>
-    <p class="hint" style="margin:8px 0 0">ผู้อนุมัติกด ✓ ผ่าน หรือ ✗ ไม่ผ่านทีละชื่อ ชื่อที่ไม่ผ่านจะเป็นคอมเมนต์ถึงผู้จัดให้แก้ · TEF Admin เปลี่ยนตัวฉุกเฉินได้ทุกเวลา</p>${acts}${emerLog}${sigBtn}</div>`;
+    <p class="hint" style="margin:8px 0 0">ผู้อนุมัติกด ✓ ผ่าน หรือ ✗ ไม่ผ่านทีละชื่อ ชื่อที่ไม่ผ่านจะเป็นข้อคิดเห็นถึงผู้จัดให้แก้ · TEF Admin เปลี่ยนตัวฉุกเฉินได้ทุกเวลา</p>${acts}${emerLog}${sigBtn}</div>`;
 }
 function renderFlow(){
   const b = D(), u = me(), out = [];
@@ -4138,7 +4256,9 @@ function coded(b){
   return classList(b).map((c, i) => ({c, i})).sort((x, y) => (x.c.date || '9').localeCompare(y.c.date || '9') || x.i - y.i)
     .map(({c, i}) => Object.assign({code: c.level ? `D${c.level}/${seen[c.level] = (seen[c.level] || 0) + 1}` : '', idx:i}, c));
 }
+const noteBlocks = () => [...document.querySelectorAll('#doc .page :is(p,h1,h2,h3,td,li)')];
 function cmtLabel(k){
+  if (k && /^block:[0-9]+$/.test(k)) return 'ข้อความลำดับที่ ' + (Number(k.slice(6))+1);
   if (!k) return 'ภาพรวม';
   if (EXTRA_KEYS[k]) return EXTRA_KEYS[k];
   const it = items().find(i => (i.kind === 'r' ? 'r:' + i.key : i.key) === k);
@@ -4180,16 +4300,16 @@ function fileUrl(f){
 }
 const kb = n => n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
 
-const SHOW_ENTRY_TAB = false;
+// การตั้งค่าการแข่งขันแยกจากการเปิดรับใบสมัครบนเว็บไซต์ Entry
 function renderDocTabs(){
   const b = D(), cl = classList(b), f = b.schedFile;
-  const tabs = SHOW_ENTRY_TAB ? DOC_TABS : DOC_TABS.filter(k => k !== 'entry');
+  const tabs = DOC_TABS;
   if (!tabs.includes(S.tab)) S.tab = 'handbook';
-  const lab = {handbook:['1 คู่มือ', 'Technical Handbook'], sched:['2 ตารางการแข่งขัน', f ? `ไฟล์ v${td(f.ver)}` : 'ยังไม่อัปโหลด'], entry:['3 ตั้งค่ารับสมัคร', cl.length ? `${td(cl.length)} คลาส` : 'ยังไม่มีคลาส']};
+  const lab = {handbook:['1 คู่มือ', 'Technical Handbook'], sched:['2 ตารางการแข่งขัน', f ? `ไฟล์ v${td(f.ver)}` : 'ยังไม่อัปโหลด'], entry:['3 ตั้งค่าการแข่งขัน', cl.length ? `${td(cl.length)} คลาส` : 'ยังไม่มีคลาส']};
   document.getElementById('doc-tabs').innerHTML = tabs.map(k => `<button type="button" data-tab="${k}" aria-pressed="${S.tab === k}">${esc(lab[k][0])}<small>${esc(lab[k][1])}</small></button>`).join('');
   DOC_TABS.forEach(k => { document.getElementById('tab-' + k).hidden = !tabs.includes(k) || S.tab !== k; });
   if (S.tab === 'sched') renderSched();
-  else if (SHOW_ENTRY_TAB && S.tab === 'entry') renderEntry();
+  else if (S.tab === 'entry') renderEntry();
 }
 function tabComments(){ return ''; } /* the thread above the tabs already shows these, filtered by the box's target */
 function renderSched(){
@@ -4204,10 +4324,10 @@ function renderSched(){
   const acts = [];
   if (ed) acts.push(`<button type="button" class="btn primary" data-do="sched-up">${f ? 'อัปโหลดฉบับใหม่' : 'อัปโหลดตารางการแข่งขัน'}</button>`);
   if (f && f.data) acts.push(`<a class="btn" href="${fileUrl(f)}" target="_blank" rel="noopener">เปิดไฟล์</a><a class="btn" href="${fileUrl(f)}" download="${esc(f.name)}">ดาวน์โหลด</a>`);
-  if (canRet) acts.push(`<button type="button" class="btn" data-do="ret-sched">ส่งกลับแก้ไข พร้อมคอมเมนต์ตาราง</button>`);
+  if (canRet) acts.push(`<button type="button" class="btn" data-do="ret-sched">ส่งกลับแก้ไข พร้อมข้อคิดเห็นตาราง</button>`);
   const hist = (b.schedHist || []).slice().reverse().map(h => `<li><time>${fmtTs(h.at)}</time>v${td(h.ver)} · ${esc(h.name)} (${kb(h.size)})</li>`).join('');
   document.getElementById('tab-sched').innerHTML = `
-    <div class="head-row"><div><div class="eyebrow">ไฟล์จากผู้จัดการแข่งขัน · TEF ตรวจและคอมเมนต์</div><h2 style="margin:0">ตารางการแข่งขัน</h2>
+    <div class="head-row"><div><div class="eyebrow">ไฟล์จากผู้จัดการแข่งขัน · TEF ตรวจและข้อคิดเห็น</div><h2 style="margin:0">ตารางการแข่งขัน</h2>
       <p class="hint" style="margin:4px 0 0">${f ? `v${td(f.ver)} · ${esc(f.name)} · ${kb(f.size)} · อัปโหลด ${fmtTs(f.at)}` : 'รับไฟล์ PDF, Excel, JPG หรือ PNG'}</p></div><div class="row-acts">${acts.join('')}</div></div>
     ${tabComments(b, 'sched')}
     ${view}
@@ -4233,7 +4353,7 @@ function renderEntry(){
   const iss = packageIssues(b).filter(x => !x.includes('ตาราง'));
   const sumFee = cc.reduce((a, c) => a + (numOf(c.fee) || 0), 0);
   document.getElementById('tab-entry').innerHTML = `${lists}
-    <div class="head-row"><div><div class="eyebrow">ระบบสร้างไฟล์ Excel จากข้อมูลด้านล่างและคู่มือ</div><h2 style="margin:0">ตั้งค่าคลาสและการรับสมัคร</h2>
+    <div class="head-row"><div><div class="eyebrow">ตั้งค่าสำหรับคู่มือและไฟล์ Excel · ยังไม่เปิดรับสมัครออนไลน์</div><h2 style="margin:0">คลาสแข่งขันและกำหนดการรับสมัคร</h2>
       <p class="hint" style="margin:4px 0 0">ไฟล์มี 3 แผ่น: ใบสมัคร (Entry) · จองคอก (Stable) · ค่าที่ใช้ในสูตร (Settings) ชื่อรายการ วันที่ สถานที่ บัญชี และค่าคอก ดึงจากคู่มือ</p></div>
       <div class="row-acts"><button type="button" class="btn primary" id="xl-btn" data-do="xlsx"${cc.length ? '' : ' disabled'}>ดาวน์โหลดใบสมัครและจองคอก (Excel)</button></div></div>
     ${tabComments(b, 'entry')}
@@ -4241,7 +4361,7 @@ function renderEntry(){
     <div class="panel"><div class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
       <label>วันปิดรับสมัคร<input class="inp" type="date" data-ent="deadline" value="${esc(e.deadline)}"${dis}></label>
       <label>ค่าสมัครเริ่มต้นต่อคลาส (บาท) ใช้กับคลาสที่เพิ่มใหม่<input class="inp" inputmode="numeric" data-ent="fee" value="${esc(e.fee)}"${dis}></label>
-      <label>วันเปิดรับสมัคร (ว่าง = เปิดทันทีที่ประกาศคู่มือ)<input class="inp" type="date" data-ent="opens" value="${esc(e.opens || '')}"${dis}></label><span></span></div></div>
+      <label>วันเปิดรับสมัคร (หากกำหนดแล้ว)<input class="inp" type="date" data-ent="opens" value="${esc(e.opens || '')}"${dis}></label><span></span></div></div>
     <div class="panel"><h3 style="margin:0 0 4px">คอกม้า</h3>
       <p class="hint" style="margin:0 0 10px">กำหนดจำนวนคอกที่รับได้ และช่วงวันที่เข้า-ออกคอก เว็บรับสมัครจะไม่ให้จองเกินจำนวนหรือนอกช่วงวัน ราคาคอกดึงจากคู่มือ</p>
       <div class="form-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
@@ -4499,7 +4619,7 @@ function noteItem(b, n){
   const acts = [];
   if (n.key) acts.push(`<button type="button" class="add" data-jump="${esc(n.key)}">ไปที่ช่อง →</button>`);
   if (owner && n.state === 'open') acts.push(`<input class="inp" data-reply="${n.id}" placeholder="ตอบกลับ (ไม่บังคับ)" style="max-width:260px"><button type="button" class="btn" data-do="note-fixed" data-arg="${n.id}">แก้แล้ว</button>`);
-  if (mine && n.state !== 'closed') acts.push(`<button type="button" class="btn" data-do="note-close" data-arg="${n.id}">ปิดคอมเมนต์</button>`);
+  if (mine && n.state !== 'closed') acts.push(`<button type="button" class="btn" data-do="note-close" data-arg="${n.id}">ปิดข้อคิดเห็น</button>`);
   if (mine && n.state !== 'open') acts.push(`<button type="button" class="add" data-do="note-reopen" data-arg="${n.id}">เปิดใหม่</button>`);
   return `<li class="note n-${n.state}"><div><b>${esc(n.label)}:</b> ${esc(n.text)}</div>
     <small>${esc(n.by)}${n.role && ROLES[n.role] ? ' · ' + esc(ROLES[n.role].th) : ''} · ${fmtTs(n.at)} · <span class="ns">${NOTE_STATE[n.state]}</span>${n.closedBy ? ' โดย ' + esc(n.closedBy) : ''}</small>
@@ -4513,11 +4633,11 @@ function notesPanel(b, onlyKey){
   if (!all.length && !canComment(b)) return '';
   const key = onlyKey !== undefined ? onlyKey : (S.noteKey ?? (S.tab === 'sched' || S.tab === 'entry' ? S.tab : ''));
   const composer = canComment(b) ? `<div class="composer">
-      <textarea class="inp" id="note-text" rows="2" placeholder="พิมพ์คอมเมนต์ภาพรวม (หรือคลิกตรงจุดที่ต้องการบนเอกสาร A4 เพื่อปักหมุดคอมเมนต์แบบป๊อปอัพ)"></textarea>
-      <div class="row-acts"><button type="button" class="btn primary" data-do="note-add" data-arg="${onlyKey !== undefined ? esc(onlyKey) : ''}">เพิ่มคอมเมนต์</button><span class="hint">คลิกที่ข้อความหรือช่องบนเอกสาร A4 เพื่อเปิดป๊อปอัพคอมเมนต์ตรงจุดนั้นทันที</span></div></div>` : '';
-  return `<div class="panel" id="notes"><div class="head-row"><h3 style="margin:0">คอมเมนต์${onlyKey !== undefined ? 'ของ' + esc(cmtLabel(onlyKey)) : ''}</h3><span class="hint">รอแก้ ${td(nOpen)} · แก้แล้วรอตรวจ ${td(nFixed)} · ปิดแล้ว ${td(closed.length)}</span></div>
-    ${live.length ? `<ul class="cmts">${live.map(n => noteItem(b, n)).join('')}</ul>` : '<p class="hint" style="margin:6px 0">ยังไม่มีคอมเมนต์ที่เปิดอยู่</p>'}
-    ${closed.length ? `<details class="more" style="margin-top:6px"><summary>คอมเมนต์ที่ปิดแล้ว (${td(closed.length)})</summary><ul class="cmts" style="margin-top:6px">${closed.map(n => noteItem(b, n)).join('')}</ul></details>` : ''}
+      <textarea class="inp" id="note-text" rows="2" placeholder="พิมพ์ข้อคิดเห็นภาพรวม (หรือคลิกตรงจุดที่ต้องการบนเอกสาร A4 เพื่อปักหมุดข้อคิดเห็นแบบป๊อปอัพ)"></textarea>
+      <div class="row-acts"><button type="button" class="btn primary" data-do="note-add" data-arg="${onlyKey !== undefined ? esc(onlyKey) : ''}">บันทึกข้อคิดเห็น</button><span class="hint">คลิกที่ข้อความหรือช่องบนเอกสาร A4 เพื่อเปิดป๊อปอัพข้อคิดเห็นตรงจุดนั้นทันที</span></div></div>` : '';
+  return `<div class="panel" id="notes"><div class="head-row"><h3 style="margin:0">ข้อคิดเห็น${onlyKey !== undefined ? 'ของ' + esc(cmtLabel(onlyKey)) : ''}</h3><span class="hint">รอแก้ ${td(nOpen)} · แก้แล้วรอตรวจ ${td(nFixed)} · ปิดแล้ว ${td(closed.length)}</span></div>
+    ${live.length ? `<ul class="cmts">${live.map(n => noteItem(b, n)).join('')}</ul>` : '<p class="hint" style="margin:6px 0">ยังไม่มีข้อคิดเห็นที่เปิดอยู่</p>'}
+    ${closed.length ? `<details class="more" style="margin-top:6px"><summary>ข้อคิดเห็นที่ปิดแล้ว (${td(closed.length)})</summary><ul class="cmts" style="margin-top:6px">${closed.map(n => noteItem(b, n)).join('')}</ul></details>` : ''}
     ${composer}</div>`;
 }
 /* fields with comments get an orange ring on the paper */
@@ -4525,7 +4645,8 @@ function markNotes(){
   const b = D(); if (!b.id) return;
   document.querySelectorAll('#doc .noted').forEach(x => x.classList.remove('noted'));
   notesOf(b).filter(n => n.state !== 'closed' && n.key && !TAB_KEYS[n.key]).forEach(n => {
-    const sel = n.key === 'cover' ? '[data-cover]' : n.key.startsWith('r:') ? `[data-r="${n.key.slice(2)}"]` : `[data-f="${n.key}"]`;
+    if (/^block:[0-9]+$/.test(n.key)) { noteBlocks()[Number(n.key.slice(6))]?.classList.add('noted'); return; }
+    const sel = n.key === 'cover' ? '[data-cover]' : n.key.startsWith('r:') ? `[data-r="${CSS.escape(n.key.slice(2))}"]` : `[data-f="${CSS.escape(n.key)}"]`;
     document.querySelectorAll('#doc .v' + sel).forEach(x => x.classList.add('noted'));
   });
 }
@@ -4588,7 +4709,7 @@ function entriesPanel(b){
   const rows = es.map(x => `<tr><td class="code">${esc(x.no)}${x.source === 'excel' ? '<br><small class="muted">Excel</small>' : ''}</td><td>${esc(x.club)}<br><small class="muted">${esc(x.contact)} · ${esc(x.email)}</small>${flag(x)}</td><td>${td(x.riders.length)}</td><td>${td(x.fees.entries)}</td><td>${td(fmtMoney(String(x.fees.classes)))}</td><td>${td(fmtMoney(String(x.fees.stable + x.fees.tack)))}</td><td><b>${td(fmtMoney(String(x.fees.total)))}</b></td><td>${x.slip ? (x.slip.has ? `<button type="button" class="add" data-do="entry-slip" data-arg="${esc(x.id)}" title="${esc(x.slip.name)}">ดูสลิป</button>` : `${esc(x.slip.name)}<br><small class="muted">ไม่มีไฟล์แนบมา</small>`) : '<span class="muted">ยังไม่แนบ</span>'}</td><td>${fmtTs(x.at)}</td>${canDel ? `<td><button type="button" class="add" data-do="entry-del" data-arg="${esc(x.id)}">ลบ</button></td>` : ''}</tr>`).join('');
   return `<div class="panel st-accent-blue"><div class="head-row"><h3 style="margin:0">ใบสมัครที่ได้รับ (${td(es.length)})${cap ? ` · คอกม้าจองแล้ว ${td(stallsOn)} / ${td(cap)}` : ''}</h3>
       <div class="row-acts"><button type="button" class="btn" disabled title="ระบบรับสมัครยังไม่เปิดทำการ">เว็บรับสมัคร (ระบบยังไม่เปิดทำการ)</button>${canImp ? '<button type="button" class="btn" data-do="entries-import">นำเข้าไฟล์ Excel ที่ชมรมกรอก</button>' : ''}${es.length ? '<button type="button" class="btn primary" data-do="entries-xlsx" id="ex-btn">ดาวน์โหลดใบสมัครทั้งหมด (Excel)</button>' : ''}</div></div>
-    <p class="hint" style="margin:6px 0 10px">ข้อมูลของรายการนี้แยกจากรายการอื่น · เว็บรับสมัครและจองคอก (เว็บแยก ไม่ต้องล็อกอิน) เปิดอัตโนมัติ${entryCfg(b).opens ? ` ตั้งแต่ ${td(fmtDate(entryCfg(b).opens))}` : ' เมื่อประกาศคู่มือ'}${entryCfg(b).deadline ? ` ถึง ${td(fmtDate(entryCfg(b).deadline))}` : ''}: <input class="inp" readonly value="${esc(ONLINE ? entryUrl(b) : 'ลิงก์จะสร้างเมื่อเชื่อมต่อฐานข้อมูล')}" style="margin-top:4px" onclick="this.select()"></p>
+    <p class="hint" style="margin:6px 0 10px">ข้อมูลของรายการนี้แยกจากรายการอื่น · ระบบรับสมัครนักกีฬาและจองคอกม้าออนไลน์ยังไม่เปิดให้บริการ</p>
     ${es.length ? `<div class="tbl-wrap"><table><thead><tr><th>เลขที่</th><th>ชมรม / ผู้ติดต่อ</th><th>คู่ (คน-ม้า)</th><th>คลาส</th><th>ค่าสมัคร</th><th>ค่าคอก</th><th>รวม</th><th>สลิป</th><th>ส่งเมื่อ</th>${canDel ? '<th></th>' : ''}</tr></thead><tbody>${rows}
       <tr><td colspan="3"><b>รวม</b></td><td><b>${td(sum('entries'))}</b></td><td><b>${td(fmtMoney(String(sum('classes'))))}</b></td><td><b>${td(fmtMoney(String(sum('stable') + sum('tack'))))}</b></td><td><b>${td(fmtMoney(String(sum('total'))))}</b></td><td colspan="${canDel ? 3 : 2}"></td></tr></tbody></table></div>
       <div class="chips" style="margin-top:10px">${cls.map(c => `<span class="chip">${esc(c.code)} · ${td(count[c.id] || 0)} คู่</span>`).join('')}</div>` : '<p class="hint">ยังไม่มีใบสมัคร</p>'}</div>`;
@@ -4696,7 +4817,7 @@ function docsPanel(b){
     <p class="hint" style="margin:6px 0 10px">โฟลเดอร์: <b>THC dressage 2027 / ${esc(ev)}</b> · เจ้าของ: บัญชี TEF Admin · แชร์แบบทุกคนที่มีลิงก์ดูและดาวน์โหลดได้</p>
     ${stale ? `<div class="flash">คู่มือแก้ไขฉุกเฉินเป็น v${td(b.ver)} แล้ว ${admin ? 'บันทึก PDF ฉบับใหม่แทนไฟล์เดิมในโฟลเดอร์ แล้วกด “อัปเดตไฟล์ในลิงก์แล้ว” ที่แถบสถานะ' : 'รอ TEF Admin อัปเดตไฟล์ในลิงก์'}</div>` : ''}
     <div class="tbl-wrap"><table><tbody>
-      ${row(1, 'คู่มือการแข่งขัน (PDF ฉบับ Clean)', `v${td(b.ver)} · ไม่มีไฮไลต์ พร้อมแจก`, '<button type="button" class="btn" data-do="book-pdf">บันทึก PDF</button>')}
+      ${row(1, 'คู่มือการแข่งขัน (PDF ฉบับเผยแพร่)', `v${td(b.ver)} · ไม่มีไฮไลต์ พร้อมแจก`, '<button type="button" class="btn" data-do="book-pdf">บันทึก PDF</button>')}
       ${row(2, 'ตารางการแข่งขัน', f ? `${esc(f.name)} · v${td(f.ver)} · ${kb(f.size)}` : '<span class="late">ยังไม่ได้อัปโหลด</span>', f && f.data ? `<a class="btn" href="${fileUrl(f)}" download="${esc(f.name)}">ดาวน์โหลด</a>` : '')}
       ${row(3, 'ใบสมัครและจองคอก (Excel) / ลิงก์เว็บรับสมัคร', 'ราคา ชื่อรายการ และคอกม้าดึงจากคู่มือเล่มนี้ · แนบทุกรายการ', `<button type="button" class="btn" data-do="xlsx">ดาวน์โหลด Excel</button> <button type="button" class="btn" disabled title="ระบบรับสมัครยังไม่เปิดทำการ">เว็บรับสมัคร (ระบบยังไม่เปิดทำการ)</button>`)}
       ${row(4, `ข้อกำหนดทางสัตวแพทย์ ${td(VET_REQ.year || 2027)}`, VET_REQ.url ? 'แนบทุกรายการ' : '<span class="muted">รอ TEF อัปเดตไฟล์ (แนบทุกรายการ)</span>', VET_REQ.url ? `<a class="btn" href="${esc(VET_REQ.url)}" target="_blank" rel="noopener">เปิดไฟล์ ↗</a>` : '')}
@@ -4731,20 +4852,20 @@ function renderBooks(){
     const sch = b.schedFile ? `<span class="okc">ตาราง v${td(b.schedFile.ver)}</span>` : '<span class="muted">ยังไม่แนบตาราง</span>';
     const cls = (b.classes || []).length ? `${td(b.classes.length)} คลาส` : 'ยังไม่ตั้งค่าคลาส';
     const due = dueCell(b);
-    return `<article class="st-book${prio ? ' priority' : ''}"><div class="st-book-main"><div class="st-book-head"><h3>${esc(eventName(b))}</h3>${b.pony ? '<span class="chip">Pony</span>' : ''}${pill(b)}</div><div class="st-book-meta"><span>วันแข่ง: ${dt}</span><span>ผู้จัด: ${esc(roleName('owner', b))}</span><span>${sch}</span>${SHOW_ENTRY_TAB ? `<span>ใบสมัคร: ${cls}</span>` : ''}${due ? `<span>${due}</span>` : ''}</div></div><div class="st-book-acts"><button type="button" class="btn${prio ? ' primary' : ''}" data-open="${b.id}">เปิดคู่มือ</button>${canDelBook(b) ? `<button type="button" class="btn danger" data-do="book-del" data-arg="${b.id}">ลบ</button>` : ''}</div></article>`;
+    return `<article class="st-book${prio ? ' priority' : ''}"><div class="st-book-main"><div class="st-book-head"><h3>${esc(eventName(b))}</h3>${b.pony ? '<span class="chip">Pony</span>' : ''}${pill(b)}</div><div class="st-book-meta"><span>วันแข่ง: ${dt}</span><span>ผู้จัด: ${esc(roleName('owner', b))}</span><span>${sch}</span><span>${cls}</span>${due ? `<span>${due}</span>` : ''}</div></div><div class="st-book-acts"><button type="button" class="btn${prio ? ' primary' : ''}" data-open="${b.id}">เปิดคู่มือ</button>${canDelBook(b) ? `<button type="button" class="btn danger" data-do="book-del" data-arg="${b.id}">ลบ</button>` : ''}</div></article>`;
   }).join('')}</div>`;
   const pend = holders('pending').length;
-  let html = `<div class="head-row st-hero-strip"><div><div class="eyebrow">${esc(ROLES[u.role].th)}</div><h1>${u.role === 'organizer' ? 'คู่มือของฉัน' : 'คู่มือการแข่งขัน Dressage'}</h1>
+  let html = `<div class="head-row st-hero-strip"><div style="min-width:0;flex:1 1 760px"><div class="eyebrow">${esc(ROLES[u.role].th)}</div><h1>${u.role === 'organizer' ? 'คู่มือของฉัน' : 'คู่มือการแข่งขัน Dressage'}</h1>
     ${u.role === 'organizer'
-      ? '<p class="lead">สร้างคู่มือการแข่งขันให้ครบถ้วน แล้วส่งให้ TEF ตรวจ ถ้าถูกส่งกลับ มีเวลาแก้ไข 3 วัน</p>'
-      : '<div class="st-wf" aria-label="ขั้นตอนการพิจารณาคู่มือ"><div class="st-wf-step"><span class="st-wf-num">1</span><span class="st-wf-txt"><b>เลขานุการฝ่าย</b><small>ตรวจทาน</small></span></div><span class="st-wf-line" aria-hidden="true"></span><div class="st-wf-step"><span class="st-wf-num">2</span><span class="st-wf-txt"><b>ผู้อนุมัติ</b><small>และผู้อนุมัติรุ่นโพนี</small></span></div><span class="st-wf-line" aria-hidden="true"></span><div class="st-wf-step"><span class="st-wf-num">3</span><span class="st-wf-txt"><b>เลขานุการฝ่าย</b><small>ส่งเรื่องประกาศ</small></span></div><span class="st-wf-line" aria-hidden="true"></span><div class="st-wf-step"><span class="st-wf-num">4</span><span class="st-wf-txt"><b>TEF Admin</b><small>ประกาศถึงชมรม/สโมสรสมาชิก</small></span></div></div>'
+      ? '<ol class="tef-path" aria-label="ขั้นตอนของผู้จัด"><li><b>จัดทำคู่มือ</b><small>กรอกข้อมูลและแนบตาราง</small></li><li><b>ตั้งค่าการแข่งขัน</b><small>คลาสและวันปิดรับสมัคร</small></li><li><b>ส่งตรวจ</b><small>ติดตามผลการพิจารณา</small></li><li><b>แก้ไขเมื่อส่งกลับ</b><small>ส่งใหม่ภายใน 3 วัน</small></li></ol>'
+      : `<div class="st-wf" aria-label="ขั้นตอนการพิจารณาคู่มือ"><div class="st-wf-step"><span class="st-wf-num">1</span><span class="st-wf-txt"><b>เลขานุการฝ่าย</b><small>ตรวจทาน</small></span></div><span class="st-wf-line" aria-hidden="true"></span><div class="st-wf-step"><span class="st-wf-num">2</span><span class="st-wf-txt"><b>ผู้อนุมัติ</b><small>${all.some(book => book.pony) ? 'รวมรุ่นโพนีถ้ามี' : 'พิจารณาอนุมัติ'}</small></span></div><span class="st-wf-line" aria-hidden="true"></span><div class="st-wf-step"><span class="st-wf-num">3</span><span class="st-wf-txt"><b>เลขานุการฝ่าย</b><small>ส่งเรื่องประกาศ</small></span></div><span class="st-wf-line" aria-hidden="true"></span><div class="st-wf-step"><span class="st-wf-num">4</span><span class="st-wf-txt"><b>TEF Admin</b><small>แจ้งชมรมและสโมสรสมาชิก</small></span></div></div>`
     }</div>
     ${u.role === 'organizer' ? `<button type="button" class="btn primary" data-do="new">+ สร้างคู่มือ Dressage ใหม่</button>` : ''}</div>`;
   if (all.length) {
     html += `<div class="st-stats" aria-label="สรุปสถานะคู่มือ">
       <div class="st-stat"><small>คู่มือทั้งหมด</small><b>${td(all.length)}</b></div>
       <div class="st-stat is-blue"><small>รอคุณดำเนินการ</small><b>${td(mine.length)}</b></div>
-      <div class="st-stat is-ok"><small>ประกาศและเปิดรับสมัครแล้ว</small><b>${td(pubN)}</b></div>
+      <div class="st-stat is-ok"><small>ประกาศคู่มือแล้ว</small><b>${td(pubN)}</b></div>
     </div>`;
   }
   if (u.role === 'organizer' && !bidOk()) {
@@ -4908,11 +5029,11 @@ function renderLogin(){
     <div class="st-auth-brand">${seal ? `<img src="${seal}" alt="ตราสมาคมกีฬาขี่ม้าแห่งประเทศไทย ในพระบรมราชูปถัมภ์">` : ''}<div><b>Technical Handbook · Dressage</b><small>สมาคมกีฬาขี่ม้าแห่งประเทศไทย ในพระบรมราชูปถัมภ์</small></div></div>
     <span class="st-auth-chip">Technical Handbook · Dressage 2570</span>
     <h1 lang="en">Handbook Portal</h1>
-    <p class="st-lead">จัดทำคู่มือการแข่งขันประเภทศิลปะบังคับม้า ตรวจสอบข้อความมาตรฐาน ส่งตรวจอนุมัติ และเปิดระบบรับสมัครออนไลน์ครบในที่เดียว</p>
+    <p class="st-lead">จัดทำคู่มือการแข่งขันประเภทศิลปะบังคับม้า ตรวจสอบข้อความมาตรฐาน ส่งตรวจอนุมัติ และประกาศคู่มือ</p>
     <ul class="st-chk">
       <li><i>✓</i><div><strong>พรีวิวเอกสารขนาด A4 แบบเรียลไทม์</strong><span>กรอกข้อมูลในฟอร์มและเห็นหน้าเอกสารทั้งภาษาไทยและอังกฤษทันที</span></div></li>
       <li><i>✓</i><div><strong>ระบบล็อกข้อความมาตรฐานจาก TEF</strong><span>ป้องกันการแก้ไขคลาดเคลื่อน พร้อมส่งตรวจและอนุมัติตามขั้นตอน</span></div></li>
-      <li><i>✓</i><div><strong>ส่งออก PDF / Word (.docx) และเปิดรับสมัคร</strong><span>เชื่อมโยงระบบรับสมัครนักกีฬาและจองคอกม้าอัตโนมัติหลังประกาศ</span></div></li>
+      <li><i>✓</i><div><strong>ส่งออกเอกสาร PDF และ Word (.docx)</strong><span>ระบบรับสมัครจะเปิดให้บริการตามประกาศของสมาคมฯ</span></div></li>
     </ul>
     <div class="st-auth-foot">THC Online · Dressage 2570 · Thailand Equestrian Federation</div>
   </section>`;
@@ -5043,7 +5164,7 @@ function bidProblems(q){
   if (q.mode === 'e') {
     if (!q.sign.applicant) out.push('ผู้ขอจัดการแข่งขัน (OC) ยังไม่ลงนาม');
     if (!String(d.applicant || '').trim()) out.push('ยังไม่กรอกชื่อ-นามสกุลผู้ขอ ชื่อนี้จะไปอยู่ใต้ลายเซ็น');
-    if (!q.stampNone && !q.stamp) out.push('ยังไม่แนบตราประทับ ถ้าไม่มีให้ติ๊ก “ไม่มีตราประทับ”');
+    if (!q.stampNone && !q.stamp) out.push('ยังไม่แนบตราประทับ ถ้าไม่มีโปรดเลือก “ไม่มีตราประทับ”');
   } else if (!q.files.length) out.push('ยังไม่อัปโหลดแบบฟอร์มที่เซ็นแล้ว');
   return out;
 }
@@ -5135,14 +5256,12 @@ function bidSignBlock(q){
     <p class="hint" style="margin:8px 0 0">เซ็นบนหน้าจอด้วยเมาส์หรือนิ้ว หรือแนบไฟล์รูปลายเซ็นก็ได้ ระบบบันทึกชื่อผู้ลงนาม เวลา และบัญชีที่ใช้ไว้เป็นหลักฐาน · ผู้ลงนามต้องเป็นประธานชมรม/สโมสร หรือผู้จัดการเท่านั้น</p>
     <div class="bid-ck-row" style="margin-top:10px">
       <label class="bid-ck"><input type="checkbox" data-do="bid-nostamp"${q.stampNone ? ' checked' : ''}${dis ? '' : ' disabled'}> ไม่มีตราประทับ</label></div>
-    <p class="hint" style="margin:6px 0 0">รูปตราประทับรับไฟล์ภาพทุกสกุล (PNG, JPG, GIF, WEBP, HEIC, SVG ฯลฯ) ถ้าชมรมไม่มีตรา ให้ติ๊ก “ไม่มีตราประทับ” แล้วส่งตรวจได้เลย</p>`;
+    <p class="hint" style="margin:6px 0 0">รูปตราประทับรับไฟล์ภาพทุกสกุล (PNG, JPG, GIF, WEBP, HEIC, SVG ฯลฯ) ถ้าชมรมไม่มีตรา โปรดเลือก “ไม่มีตราประทับ” แล้วส่งตรวจได้เลย</p>`;
 }
 function bidUpBlock(q){
   const dis = ['draft', 'returned'].includes(q.status);
   return `<fieldset class="bid-fs"><legend>พิมพ์ไปลงนามด้วยปากกา แล้วอัปโหลดกลับ</legend>
-    <ol class="bid-steps"><li>กด <b>พิมพ์แบบฟอร์มที่กรอกแล้ว</b> ระบบพิมพ์หน้าเดียวกับไฟล์ของสมาคม พร้อมข้อมูลที่กรอกไว้</li>
-      <li>ให้ผู้ขอและประธานชมรม/สโมสร (หรือผู้จัดการ) ลงนามด้วยปากกา และประทับตรา ถ้าไม่มีตราให้ติ๊กช่อง “ไม่มี” ในแบบฟอร์ม</li>
-      <li>สแกนหรือถ่ายรูป แล้วอัปโหลดกลับมาที่นี่</li></ol>
+    <ol class="tef-path instructions" aria-label="การยื่นแบบลงนามด้วยปากกา"><li><b>พิมพ์แบบฟอร์ม</b><small>เลือก “พิมพ์แบบฟอร์มที่กรอกแล้ว” และตรวจข้อมูล</small></li><li><b>ลงนามและประทับตรา</b><small>ผู้ขอและประธานชมรมหรือผู้จัดการลงนาม หากไม่มีตราให้เลือก “ไม่มี” ในแบบฟอร์ม</small></li><li><b>อัปโหลดเอกสาร</b><small>สแกนหรือถ่ายภาพแบบฟอร์มที่ลงนามแล้ว</small></li></ol>
     <div class="row-acts" style="margin-top:8px"><button type="button" class="btn" data-do="bid-print">พิมพ์แบบฟอร์มที่กรอกแล้ว</button>
       ${dis ? '<button type="button" class="btn primary" data-do="bid-up" data-arg="file">อัปโหลดไฟล์ที่เซ็นแล้ว</button>' : ''}</div>
     ${q.files.length ? `<ul class="bid-files">${q.files.map((f, i) => `<li><span class="okc">${esc(f.name)}</span> <small class="muted">${fmtTs(f.at)}</small>${dis ? ` <button type="button" class="rm" data-do="bid-rmfile" data-arg="${i}" aria-label="ลบ">×</button>` : ''}</li>`).join('')}</ul>` : '<p class="hint" style="margin:8px 0 0">ยังไม่มีไฟล์</p>'}</fieldset>`;
@@ -5208,7 +5327,7 @@ function bidPaper(q){
   </div>`;
 }
 /* ---- the three cards an applicant sees ---- */
-/* หมุดคอมเมนต์ที่ปักไว้บนเอกสาร ตำแหน่งเก็บเป็นเปอร์เซ็นต์ จึงเลื่อนตามขนาดจอ */
+/* หมุดข้อคิดเห็นที่ปักไว้บนเอกสาร ตำแหน่งเก็บเป็นเปอร์เซ็นต์ จึงเลื่อนตามขนาดจอ */
 function bidPins(q){
   const cs = q.cmts || [];
   if (!cs.length) return '';
@@ -5228,12 +5347,12 @@ function bidActs(q, u){
     out.push(b('bid-del', 'ลบคำขอ', 'danger'));
   } else if (u.role === 'reviewer') {
     if (['draft', 'returned', 'check'].includes(q.status)) out.push(b('bid-pass', 'เอกสารครบ เสนอผู้อนุมัติ', 'primary'));
-    if (q.status === 'final') out.push(b('bid-final', 'กด Final ให้เป็นผู้จัดการแข่งขัน', 'primary'));
+    if (q.status === 'final') out.push(b('bid-final', 'กด ยืนยันผลการแข่งขัน', 'primary'));
     out.push(b('bid-back', 'ส่งกลับให้ชมรมแก้'));
     out.push(b('bid-del', 'ลบคำขอ', 'danger'));
   } else if (['approver', 'approver_pony'].includes(u.role) && q.status === 'approve') {
     if (!q.approvals[u.role]) out.push(b('bid-ok', 'อนุมัติ', 'primary'));
-    out.push(b('bid-cmt-mode', 'คอมเมนต์ในเอกสาร'));
+    out.push(b('bid-cmt-mode', 'ข้อคิดเห็นในเอกสาร'));
     out.push(b('bid-to-reviewer', 'ส่งกลับให้เลขานุการฝ่าย'));
     out.push(b('bid-back', 'ส่ง OC แก้ไข'));
     out.push(b('bid-del', 'ลบคำขอ', 'danger'));
@@ -5243,12 +5362,12 @@ function bidActs(q, u){
     ? `<label class="bid-ck" style="margin-right:auto"><input type="checkbox" data-do="bid-pony" data-arg="${q.id}"${q.pony ? ' checked' : ''}> รายการนี้มีรุ่นโพนี ต้องผ่านผู้อนุมัติรุ่นโพนีด้วย</label>` : '';
   return `<div class="row-acts" style="margin-top:10px">${pony}${out.join('')}</div>`;
 }
-/* คอมเมนต์ที่ผู้อนุมัติปักไว้บนเอกสาร */
+/* ข้อคิดเห็นที่ผู้อนุมัติปักไว้บนเอกสาร */
 function bidCmtList(q, u){
   const cs = q.cmts || [];
   if (!cs.length) return '';
   const canDone = ['approver', 'approver_pony', 'admin'].includes(u.role);
-  return `<div class="cmt-list"><b>คอมเมนต์ในเอกสาร (${td(cs.length)})</b>
+  return `<div class="cmt-list"><b>ข้อคิดเห็นในเอกสาร (${td(cs.length)})</b>
     <ol>${cs.map((c, i) => `<li class="${c.done ? 'done' : ''}"><span class="no">${td(i + 1)}</span>
       <div><p>${esc(c.text)}</p><small>${esc(c.by)} · ${fmtTs(c.at)}${c.done ? ' · แก้แล้ว' : ''}</small></div>
       ${canDone ? `<button type="button" class="add" data-do="bid-cmt-done" data-arg="${q.id}:${i}">${c.done ? 'เปิดใหม่' : 'ทำเสร็จ'}</button>` : ''}
@@ -5257,10 +5376,10 @@ function bidCmtList(q, u){
 function bidStatusCard(q){
   const need = q.pony ? ['approver', 'approver_pony'] : ['approver'];
   const line = need.map(r => `${esc(roleName(r, {}))} ${q.approvals[r] ? `<span class="okc">✓ อนุมัติ ${fmtD(q.approvals[r])}</span>` : '<span class="muted">รอ</span>'}`).join(' · ');
-  const steps = [['ยื่นแบบ', q.submittedAt], ['ตรวจเอกสาร', q.checkedAt], ['อนุมัติ', q.approvedAt], ['Final ให้เป็นผู้จัด', q.finalAt]];
+  const steps = [['ยื่นแบบ', q.submittedAt], ['ตรวจเอกสาร', q.checkedAt], ['อนุมัติ', q.approvedAt], ['ยืนยันผล', q.finalAt]];
   return `<div class="panel"><div class="head-row"><div><div class="eyebrow">สถานะคำขอ</div><h3 style="margin:2px 0 0">${esc(BID_ST[q.status])}</h3></div>
       <span class="pill s-${bidPill(q.status)}">${esc(BID_ST[q.status])}</span></div>
-    <div class="bid-track">${steps.map(([t, at]) => `<span class="st ${at ? 'done' : ''}"><i>${at ? '✓' : '·'}</i>${t}${at ? `<small>${fmtD(at)}</small>` : ''}</span>`).join('')}</div>
+    <ol class="tef-path" aria-label="สถานะคำขอ">${steps.map(([t,at])=>`<li class="${at?'complete':''}"><b>${t}</b><small>${at?fmtD(at):'รอดำเนินการ'}</small></li>`).join('')}</ol>
     ${['approve', 'final', 'announced'].includes(q.status) ? `<p class="hint" style="margin:8px 0 0">ผู้อนุมัติ: ${line}</p>` : ''}
     ${q.why ? `<div class="flash" style="margin-top:8px"><b>ส่งกลับแก้ไข:</b> ${esc(q.why)}</div>` : ''}
     ${q.dueAt && q.status === 'returned' ? `<p class="bid-due"><b>กำหนดส่งกลับมาตรวจใหม่ภายใน ${fmtD(q.dueAt)}</b></p>` : ''}
@@ -5272,8 +5391,8 @@ function renderBid(){
   if (u.role === 'organizer') {
     const q = myBid();
     if (!q) {
-      el.innerHTML = `<div><div class="eyebrow">ขั้นที่ 1 ก่อนสร้างคู่มือ</div><h1>แบบแจ้งความประสงค์ขอเป็นผู้จัดการแข่งขัน</h1>
-        <p class="lead">ชมรม/สโมสรต้องยื่นแบบนี้และได้รับอนุมัติก่อน จึงจะสร้างคู่มือการแข่งขันได้ เลขานุการฝ่ายตรวจเอกสาร แล้วเสนอผู้อนุมัติ ถ้ารายการมีรุ่นโพนีต้องผ่านผู้อนุมัติรุ่นโพนีด้วย</p></div>
+      el.innerHTML = `<div class="tef-banner"><div class="eyebrow">ขั้นที่ 1 ก่อนสร้างคู่มือ</div><h1>แบบแจ้งความประสงค์ขอเป็นผู้จัดการแข่งขัน</h1>
+        <ol class="tef-path" aria-label="วิธียื่นคำขอ"><li><b>เลือกวิธียื่น</b><small>ออนไลน์หรือพิมพ์แบบฟอร์ม</small></li><li><b>กรอกข้อมูล</b><small>ระบุวันและสถานที่</small></li><li><b>ลงนาม</b><small>แนบเอกสารและยื่นคำขอ</small></li><li><b>ติดตามผล</b><small>ตรวจสถานะและอีเมล</small></li></ol></div>
         <div class="panel"><h3 style="margin:0 0 8px">เลือกวิธียื่น</h3>
           <div class="bid-modes">
             <button type="button" class="rcard" data-do="bid-new" data-arg="e"><b>แบบที่ 1 ลงนามอิเล็กทรอนิกส์</b><small>กรอกในเว็บแล้วลงนามในจอ แนบรูปตราประทับหรือติ๊กว่าไม่มี ส่งได้ทันที</small></button>
@@ -5305,15 +5424,15 @@ function renderBid(){
         <p class="hint" style="margin:3px 0 0">ห้วงวันที่ ${q.d.from ? td(fmtD(Date.parse(q.d.from + 'T00:00:00'))) : '—'}${q.d.to ? ' – ' + td(fmtD(Date.parse(q.d.to + 'T00:00:00'))) : ''} · ยื่นเมื่อ ${q.submittedAt ? fmtTs(q.submittedAt) : '—'}${q.pony ? ' · <b>มีรุ่นโพนี</b>' : ''} · ${q.mode === 'e' ? 'ลงนามอิเล็กทรอนิกส์' : 'เซ็นด้วยปากกาแล้วอัปโหลด'}</p></div>
         <span class="pill s-${bidPill(q.status)}">${esc(BID_ST[q.status])}</span></div>
       <details class="more"${CMT_ON === q.id ? ' open' : ''} style="margin-top:8px"><summary>ดูแบบฟอร์มทั้งใบ</summary>
-        ${CMT_ON === q.id ? '<p class="cmt-tip">โหมดคอมเมนต์เปิดอยู่ · คลิกตรงจุดไหนก็ได้บนเอกสารเพื่อเขียนคอมเมนต์ กดปุ่ม “คอมเมนต์ในเอกสาร” อีกครั้งเพื่อปิด</p>' : ''}
+        ${CMT_ON === q.id ? '<p class="cmt-tip">โหมดข้อคิดเห็นเปิดอยู่ · คลิกตรงจุดไหนก็ได้บนเอกสารเพื่อเขียนข้อคิดเห็น กดปุ่ม “ข้อคิดเห็นในเอกสาร” อีกครั้งเพื่อปิด</p>' : ''}
         <div class="cmt-wrap${CMT_ON === q.id ? ' on' : ''}" data-cmt="${q.id}">${bidPaper(q)}${bidPins(q)}</div>
         ${q.files.length ? `<div style="margin-top:8px">ไฟล์ที่อัปโหลด: ${q.files.map(f => `<span class="att">${esc(f.name)}</span>`).join('')}</div>` : ''}
         ${q.d.consent ? `<div style="margin-top:6px">หนังสือยินยอมจากเจ้าของสถานที่: <span class="att">${esc(q.d.consent)}</span></div>` : ''}</details>
       ${bidCmtList(q, u)}
       ${bidActs(q, u)}</div>`;
   };
-  el.innerHTML = `<div><div class="eyebrow">${esc(ROLES[u.role].th)}</div><h1>คำขอจัดการแข่งขัน</h1>
-      <p class="lead">ชมรม/สโมสรยื่นแบบแจ้งความประสงค์นี้เพื่อขอเป็นผู้จัดการแข่งขัน ผลการพิจารณาจะแจ้งกลับทางอีเมล</p></div>
+  el.innerHTML = `<div class="tef-banner"><div class="eyebrow">${esc(ROLES[u.role].th)}</div><h1>คำขอจัดการแข่งขัน</h1>
+      <ol class="tef-path" aria-label="การพิจารณาคำขอ"><li><b>ชมรมหรือสโมสร</b><small>ยื่นคำขอ</small></li><li><b>เลขานุการฝ่าย</b><small>ตรวจเอกสาร</small></li><li><b>ผู้อนุมัติ</b><small>พิจารณา รวมรุ่นโพนีถ้ามี</small></li><li><b>เลขานุการฝ่าย</b><small>ยืนยันและแจ้งผล</small></li></ol></div>
     <div><h2>รอคุณดำเนินการ (${td(mine.length)})</h2>${mine.length ? mine.map(card).join('') : '<div class="panel empty">ไม่มีคำขอที่รอคุณ</div>'}</div>
     ${rest.length ? `<div><h2>ทั้งหมด (${td(rest.length)})</h2>${rest.map(card).join('')}</div>` : ''}`;
 }
@@ -5349,12 +5468,12 @@ function bidAct(d, arg){
     q.status = 'check'; q.approvals = {};
     bidLog(q, 'ผู้อนุมัติส่งกลับให้เลขานุการฝ่ายตรวจทานอีกครั้ง');
     sendMail({to:holders('reviewer'), cc:holders('admin'), subject:`[ส่งกลับตรวจทาน] ${q.d.club || ''}`,
-      body:`${me().name} ส่งคำขอของ ${bidOwner(q).name} (${q.d.club || '—'}) กลับมาให้ตรวจทานอีกครั้ง${(q.cmts || []).length ? `\nมีคอมเมนต์ในเอกสาร ${(q.cmts || []).length} จุด` : ''}`});
+      body:`${me().name} ส่งคำขอของ ${bidOwner(q).name} (${q.d.club || '—'}) กลับมาให้ตรวจทานอีกครั้ง${(q.cmts || []).length ? `\nมีข้อคิดเห็นในเอกสาร ${(q.cmts || []).length} จุด` : ''}`});
     save(); renderAll(); return true;
   }
   if (d === 'bid-final') {
     q.status = 'announced'; q.finalAt = now(); q.announcedAt = now();
-    bidLog(q, 'เลขานุการฝ่ายกด Final ให้เป็นผู้จัดการแข่งขัน');
+    bidLog(q, 'เลขานุการฝ่ายกด ยืนยันผลการแข่งขัน');
     sendMail({to:[bidOwner(q)], cc:holders('admin').concat(holders('reviewer')),
       subject:'[อนุมัติให้เป็นผู้จัดการแข่งขัน]',
       body:`เรียน ${bidOwner(q).name}\n\nสมาคมอนุมัติให้ ${q.d.club || 'ชมรมของท่าน'} เป็นผู้จัดการแข่งขันแล้ว สร้างคู่มือการแข่งขันได้ที่หน้า “คู่มือของฉัน”\n\nอย่าลืมชำระค่าธรรมเนียมลงตารางแข่งขันภายใน 7 วัน ติดต่อเจ้าหน้าที่ประสานงานของสมาคม (ช่องทางตามหนังสือแจ้งอนุมัติ)`});
@@ -5392,7 +5511,7 @@ function dlgBidBack(q){
   const cs = (q.cmts || []).filter(c => !c.done);
   f.innerHTML = `<h3>ส่งกลับให้ ${esc(bidOwner(q).name)} แก้</h3>
     <p class="hint" style="margin:0">ชมรมจะกลับมาแก้แบบแจ้งความประสงค์ได้อีกครั้ง และยื่นใหม่ได้ทันที</p>
-    ${cs.length ? `<p class="hint" style="margin:0">มีคอมเมนต์ในเอกสารที่ยังไม่ได้แก้ ${td(cs.length)} จุด จะแนบไปกับอีเมลให้ด้วย</p>` : ''}
+    ${cs.length ? `<p class="hint" style="margin:0">มีข้อคิดเห็นในเอกสารที่ยังไม่ได้แก้ ${td(cs.length)} จุด จะแนบไปกับอีเมลให้ด้วย</p>` : ''}
     <label class="bid-l">สิ่งที่ต้องแก้<textarea class="inp" name="why" rows="3" placeholder="เช่น ขนาดสนามไม่ครบ หรือยังไม่แนบหนังสือยินยอมจากเจ้าของสถานที่"></textarea></label>
     <label class="bid-l">กำหนดส่งกลับมาตรวจใหม่ภายใน<input class="inp" type="date" name="due" value="${d14}"></label>
     <p class="late" id="q-err" hidden>ใส่สิ่งที่ต้องแก้ก่อน</p>
@@ -5407,7 +5526,7 @@ function dlgBidBack(q){
     q.status = 'returned'; q.why = why; q.approvals = {};
     q.dueAt = due ? Date.parse(due + 'T23:59:59') : null;
     bidLog(q, 'ส่งกลับให้แก้: ' + why + (due ? ' · ภายใน ' + fmtD(q.dueAt) : ''));
-    const list = cs.length ? '\n\nคอมเมนต์ในเอกสารที่ต้องแก้\n' + cs.map((c, i) => `${i + 1}. ${c.text}`).join('\n') : '';
+    const list = cs.length ? '\n\nข้อคิดเห็นในเอกสารที่ต้องแก้\n' + cs.map((c, i) => `${i + 1}. ${c.text}`).join('\n') : '';
     sendMail({to:[bidOwner(q)], cc:holders('admin').concat(holders('reviewer')), subject:'[ส่งกลับแก้ไข] แบบแจ้งความประสงค์',
       body:`เรียน ${bidOwner(q).name}\n\nแบบแจ้งความประสงค์ของท่านถูกส่งกลับให้แก้ไข\n\nสิ่งที่ต้องแก้: ${why}${list}${due ? `\n\nกรุณาส่งกลับมาตรวจใหม่ภายในวันที่ ${fmtD(q.dueAt)}` : ''}\n\nแก้แล้วกดยื่นใหม่ได้ที่หน้า “แจ้งความประสงค์”`});
     save(); renderAll();
@@ -5418,7 +5537,7 @@ function dlgBidBack(q){
 function dlgBidDel(q){
   const f = document.getElementById('dlg-form');
   f.innerHTML = `<h3>ลบคำขอของ ${esc(bidOwner(q).name)}</h3>
-    <p class="hint" style="margin:0">คำขอนี้จะถูกลบออกจากระบบถาวร รวมทั้งลายเซ็น ตราประทับ และคอมเมนต์ทั้งหมด ย้อนกลับไม่ได้</p>
+    <p class="hint" style="margin:0">คำขอนี้จะถูกลบออกจากระบบถาวร รวมทั้งลายเซ็น ตราประทับ และข้อคิดเห็นทั้งหมด ย้อนกลับไม่ได้</p>
     <label class="bid-l">พิมพ์ <b>ลบ</b> เพื่อยืนยัน<input class="inp" name="ok" placeholder="ลบ" autocomplete="off"></label>
     <label class="bid-l">เหตุผล (บันทึกไว้ในประวัติระบบ)<input class="inp" name="why" placeholder="เช่น ชมรมยื่นซ้ำ หรือรับมาผิดรายการ"></label>
     <p class="late" id="q-err" hidden>พิมพ์คำว่า ลบ ให้ตรงก่อน</p>
@@ -5552,7 +5671,7 @@ function trimSig(cv){
   out.getContext('2d').drawImage(cv, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
   return out.toDataURL('image/png');
 }
-/* คลิกบนเอกสารตอนเปิดโหมดคอมเมนต์ เพื่อปักหมุดตรงจุดที่คลิก */
+/* คลิกบนเอกสารตอนเปิดโหมดข้อคิดเห็น เพื่อปักหมุดตรงจุดที่คลิก */
 document.addEventListener('click', e => {
   if (!CMT_ON) return;
   const wrap = e.target.closest('.cmt-wrap.on');
@@ -5566,15 +5685,15 @@ document.addEventListener('click', e => {
   e.preventDefault();
   dlgCmt(q, {x:+x.toFixed(2), y:+y.toFixed(2)});
 });
-/* กล่องเขียนคอมเมนต์ ใช้ทั้งตอนปักใหม่และตอนเปิดอ่านหมุดเดิม */
+/* กล่องเขียนข้อคิดเห็น ใช้ทั้งตอนปักใหม่และตอนเปิดอ่านหมุดเดิม */
 function dlgCmt(q, pos, idx){
   const cur = idx == null ? null : (q.cmts || [])[idx];
   const f = document.getElementById('dlg-form');
-  f.innerHTML = `<h3>${cur ? 'คอมเมนต์ที่ ' + td(idx + 1) : 'เขียนคอมเมนต์ตรงจุดนี้'}</h3>
+  f.innerHTML = `<h3>${cur ? 'ข้อคิดเห็นที่ ' + td(idx + 1) : 'เขียนข้อคิดเห็นตรงจุดนี้'}</h3>
     ${cur ? `<p class="hint" style="margin:0">${esc(cur.by)} · ${fmtTs(cur.at)}</p>` : ''}
     <label class="bid-l">ข้อความ<textarea class="inp" name="t" rows="3" placeholder="เช่น ขนาดสนามไม่ตรงกับที่แจ้ง หรือขอเอกสารยินยอมเพิ่ม">${cur ? esc(cur.text) : ''}</textarea></label>
     <p class="late" id="q-err" hidden>พิมพ์ข้อความก่อน</p>
-    <div class="dlg-acts">${cur ? '<button type="button" class="btn danger" id="q-del">ลบคอมเมนต์</button>' : ''}
+    <div class="dlg-acts">${cur ? '<button type="button" class="btn danger" id="q-del">ลบข้อคิดเห็น</button>' : ''}
       <button type="button" class="btn" id="q-cancel">ยกเลิก</button><button type="submit" class="btn primary">บันทึก</button></div>`;
   document.getElementById('q-cancel').onclick = () => dlg.close();
   const del = document.getElementById('q-del');
@@ -5588,7 +5707,7 @@ function dlgCmt(q, pos, idx){
     else {
       q.cmts = q.cmts || [];
       q.cmts.push({x:pos.x, y:pos.y, text:t, by:me().name, at:now(), done:false});
-      bidLog(q, 'เพิ่มคอมเมนต์ในเอกสาร');
+      bidLog(q, 'บันทึกข้อคิดเห็นในเอกสาร');
     }
     save(); renderAll();
   };
@@ -5806,7 +5925,34 @@ function sponsShrink(file){
 const VIEWS = {login:'v-login', pending:'v-pending', books:'v-books', bid:'v-bid', edit:'v-builder', users:'v-users', staff:'v-staff', locked:'v-locked', spons:'v-spons', mail:'v-mail'};
 function hdrHeight(){ const h = document.querySelector('.top'); if (h) document.documentElement.style.setProperty('--hdr', (h.offsetHeight + 8) + 'px'); }
 window.addEventListener('resize', hdrHeight);
+
+const headerRoot = document.querySelector('.top .top-in');
+const menuButton = document.createElement('button');
+menuButton.type = 'button';
+menuButton.className = 'account-toggle';
+menuButton.setAttribute('aria-label','เมนูและบัญชีผู้ใช้');
+menuButton.setAttribute('aria-controls','nav who');
+menuButton.append(document.createElement('span'));
+headerRoot.insertBefore(menuButton,document.getElementById('nav'));
+function menuOpen(open){
+  headerRoot.classList.toggle('is-open',open);
+  menuButton.setAttribute('aria-expanded',String(open));
+}
+menuButton.onclick = () => menuOpen(!headerRoot.classList.contains('is-open'));
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && headerRoot.classList.contains('is-open')){menuOpen(false);menuButton.focus();}
+});
+document.addEventListener('click',e=>{
+  if(!headerRoot.contains(e.target) || e.target.closest('#nav a,#who button,#who a')) menuOpen(false);
+},true);
 function renderHeader(v){
+  drawHeader(v);
+  const u=me();
+  menuButton.hidden=!u;
+  menuButton.firstChild.textContent=u ? u.name : '';
+  menuOpen(false);
+}
+function drawHeader(v){
   const u = me(), nav = document.getElementById('nav'), who = document.getElementById('who');
   if (!u || ['pending','rejected'].includes(u.role)) { nav.innerHTML = ''; who.innerHTML = u ? `<span class="btn other-site off" aria-disabled="true">ไปเว็บผู้จัดการแข่งขัน (รออนุมัติสิทธิ์)</span><button type="button" class="btn" data-do="logout">ออกจากระบบ</button>` : ''; return; }
   const tabs = [['books', u.role === 'organizer' ? 'คู่มือของฉัน' : 'คู่มือ']];
@@ -5820,11 +5966,11 @@ function renderHeader(v){
 }
 /* ข้อความแจ้งผลสั้นๆ มุมล่างขวา หายเองใน 3 วินาที */
 let TOAST_T = 0;
-/* ฉบับ Clean: ซ่อนไฮไลต์ ตัวแดง แบบฟอร์มด้านซ้าย และปุ่มขั้นตอน เหลือแต่หน้าคู่มือแบบที่จะพิมพ์ */
+/* ฉบับเผยแพร่: ซ่อนไฮไลต์ ตัวแดง แบบฟอร์มด้านซ้าย และปุ่มขั้นตอน เหลือแต่หน้าคู่มือแบบที่จะพิมพ์ */
 function setClean(on){
   CLEAN = !!on;
   document.body.classList.toggle('clean-view', CLEAN);
-  const b = document.getElementById('btn-clean'); if (b) { b.textContent = CLEAN ? 'กลับโหมดแก้ไข' : 'ฉบับ Clean'; b.setAttribute('aria-pressed', CLEAN); }
+  const b = document.getElementById('btn-clean'); if (b) { b.textContent = CLEAN ? 'กลับโหมดแก้ไข' : 'ฉบับเผยแพร่'; b.setAttribute('aria-pressed', CLEAN); }
   const m = document.getElementById('sw-marks'); if (m) m.hidden = CLEAN;
   if (CLEAN && S.tab && S.tab !== 'handbook') { S.tab = 'handbook'; renderAll(); } else renderDoc();
 }
@@ -5875,7 +6021,10 @@ function openBook(id){ if (!S.books.some(b => b.id === id)) return; S.cur = id; 
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-go],[data-open],[data-do],[data-tab],[data-jump]'); if (!t) return;
   if (t.dataset.tab) { S.tab = t.dataset.tab; save(); renderAll(); if (t.closest('#doc-tabs')) window.scrollTo({top:0, behavior:'smooth'}); return; }
-  if (t.dataset.jump) { if (t.closest('#rail')) return; if (TAB_KEYS[t.dataset.jump]) { S.tab = t.dataset.jump; renderAll(); } else { S.tab = 'handbook'; renderAll(); focusField(t.dataset.jump); } return; }
+  if (t.dataset.jump) { if (t.closest('#rail')) return; if (TAB_KEYS[t.dataset.jump]) { S.tab = t.dataset.jump; renderAll(); } else { S.tab = 'handbook'; renderAll();
+    const k=t.dataset.jump;
+    if (/^block:[0-9]+$/.test(k)) noteBlocks()[Number(k.slice(6))]?.scrollIntoView({block:'center'});
+    else focusField(k); } return; }
   if (t.dataset.go) { e.preventDefault(); if (CLEAN) setClean(false); go(t.dataset.go); return; }
   if (t.dataset.open) { openBook(t.dataset.open); return; }
   const d = t.dataset.do, arg = t.dataset.arg, b = D(), u = me();
@@ -5888,13 +6037,13 @@ document.addEventListener('click', e => {
   else if (d === 'note-add') {
     const txt = document.getElementById('note-text'), nk = document.getElementById('note-key'), key = arg !== undefined && arg !== '' ? arg : (nk ? nk.value : (S.noteKey || ''));
     if (!txt || !txt.value.trim() || !canComment(b)) { if (txt) txt.focus(); return; }
-    addNote(b, key, txt.value.trim()); log(b, `คอมเมนต์ ${cmtLabel(key)}`); S.noteKey = key; save(); renderAll();
+    addNote(b, key, txt.value.trim()); log(b, `ข้อคิดเห็น ${cmtLabel(key)}`); S.noteKey = key; save(); renderAll();
   }
   else if (d === 'note-fixed' || d === 'note-close' || d === 'note-reopen') {
     const n = notesOf(b).find(x => x.id === arg); if (!n) return;
-    if (d === 'note-fixed' && editable()) { const r = document.querySelector(`[data-reply="${arg}"]`); n.state = 'fixed'; n.reply = r ? r.value.trim() : ''; n.replyAt = now(); log(b, `ผู้จัดแก้คอมเมนต์ ${n.label}`); }
-    else if (d === 'note-close' && canComment(b)) { n.state = 'closed'; n.closedBy = u.name; log(b, `ปิดคอมเมนต์ ${n.label}`); }
-    else if (d === 'note-reopen' && canComment(b)) { n.state = 'open'; n.closedBy = ''; log(b, `เปิดคอมเมนต์ ${n.label} ใหม่`); }
+    if (d === 'note-fixed' && editable()) { const r = document.querySelector(`[data-reply="${arg}"]`); n.state = 'fixed'; n.reply = r ? r.value.trim() : ''; n.replyAt = now(); log(b, `ผู้จัดแก้ข้อคิดเห็น ${n.label}`); }
+    else if (d === 'note-close' && canComment(b)) { n.state = 'closed'; n.closedBy = u.name; log(b, `ปิดข้อคิดเห็น ${n.label}`); }
+    else if (d === 'note-reopen' && canComment(b)) { n.state = 'open'; n.closedBy = ''; log(b, `เปิดข้อคิดเห็น ${n.label} ใหม่`); }
     else return;
     syncComments(b); save(); renderAll();
   }
@@ -5990,13 +6139,28 @@ document.addEventListener('change', e => {
   else if (t.id === 'xlsx-file' && t.files[0]) { const b = D(); b.reports.results = Object.assign({}, b.reports.results, {receivedAt:now(), file:t.files[0].name}); log(b, `ได้รับผลการแข่งขัน ${t.files[0].name}`); save(); renderStatus(); }
 });
 /* ---- Approver E-Signature (upload/draw) & Adobe-style Floating Comment Pop-up ---- */
-function getRoleSig(role){ try { return localStorage.getItem('tef-sig-' + (role || 'approver')) || ''; } catch (e) { return ''; } }
-function setRoleSig(role, dataUrl){ try { if (dataUrl) localStorage.setItem('tef-sig-' + (role || 'approver'), dataUrl); else localStorage.removeItem('tef-sig-' + (role || 'approver')); } catch (e) {} }
+function sigKey(role){
+  return 'tef-sig-v2:' + encodeURIComponent(S.me) + ':' + role;
+}
+function getRoleSig(role){
+  try {
+    const data = S.me && localStorage.getItem(sigKey(role));
+    return validSignature(data) ? data : '';
+  } catch { return ''; }
+}
+function setRoleSig(role, data){
+  if (!S.me || (data && !validSignature(data))) return false;
+  try {
+    if (data) localStorage.setItem(sigKey(role),data);
+    else localStorage.removeItem(sigKey(role));
+    return localStorage.getItem(sigKey(role)) === (data || null);
+  } catch { return false; }
+}
 function dlgMySig(onApprove){
   const u = me(); if (!u) return;
   const role = u.role, cur = getRoleSig(role), f = document.getElementById('dlg-form');
   f.innerHTML = `<h3>${onApprove ? 'ลงนามอิเล็กทรอนิกส์เพื่ออนุมัติเล่ม' : 'ตั้งค่าลายเซ็นอิเล็กทรอนิกส์'}</h3>
-    <p class="hint" style="margin:0">บทบาท: <b>${esc(ROLES[role].th)}</b> · อัปโหลดไฟล์ลายเซ็น (PNG/JPG) หรือวาดด้านล่าง ระบบจะจำไว้และประทับอัตโนมัติทุกครั้งที่กดอนุมัติ</p>
+    <p class="hint" style="margin:0">บทบาท: <b>${esc(ROLES[role].th)}</b> · อัปโหลดไฟล์ลายเซ็น (PNG/JPG) หรือวาดด้านล่าง ระบบจะบันทึกไว้สำหรับบัญชีนี้บนอุปกรณ์นี้และประทับอัตโนมัติทุกครั้งที่กดอนุมัติ</p>
     <div id="ms-prev" class="sigbox${cur ? ' has' : ''}">${cur ? `<img src="${cur}" alt="ลายเซ็น">` : 'ยังไม่มีลายเซ็น'}</div>
     <div class="row-acts">
       <label class="btn" style="cursor:pointer">อัปโหลดไฟล์ลายเซ็น (PNG/JPG)<input type="file" id="ms-file" accept="image/png,image/jpeg,image/webp" hidden></label>
@@ -6006,7 +6170,7 @@ function dlgMySig(onApprove){
     <span class="hint" style="margin:-4px 0 0">หรือวาดลายเซ็นในกรอบด้านบนแล้วกดบันทึก</span>
     <div class="dlg-acts">
       <button type="button" class="btn" id="ms-cancel">ยกเลิก</button>
-      ${onApprove ? '<button type="button" class="btn" id="ms-skip">อนุมัติโดยยังไม่ใส่รูป</button>' : ''}
+      ${onApprove ? '<button type="button" class="btn" id="ms-skip">อนุมัติโดยไม่แนบภาพลายเซ็น</button>' : ''}
       <button type="submit" class="btn primary">${onApprove ? 'บันทึกลายเซ็นและอนุมัติเล่ม' : 'บันทึกลายเซ็น'}</button>
     </div>`;
   let imgData = cur, drew = false;
@@ -6042,7 +6206,12 @@ function dlgMySig(onApprove){
   f.onsubmit = e => {
     e.preventDefault();
     const finalSig = drew ? cv.toDataURL('image/png') : imgData;
-    setRoleSig(role, finalSig);
+    if ((onApprove && !finalSig) || !setRoleSig(role, finalSig)) {
+      let err = f.querySelector('[role="alert"]');
+      if (!err) { err = document.createElement('p'); err.setAttribute('role','alert'); f.append(err); }
+      err.textContent = !finalSig && onApprove ? 'กรุณาลงลายมือชื่อ หรือเลือกอนุมัติโดยไม่แนบภาพลายเซ็น' : 'บันทึกลายเซ็นไม่ได้ กรุณาตรวจสอบพื้นที่จัดเก็บของเบราว์เซอร์';
+      return;
+    }
     dlg.close();
     renderAll();
     flash(finalSig ? 'บันทึกลายเซ็นเรียบร้อยแล้ว' : 'ล้างลายเซ็นแล้ว');
@@ -6059,8 +6228,8 @@ function openCmtPop(key, rect){
   const pop = document.createElement('div'); pop.className = 'cmt-pop'; pop.setAttribute('role', 'dialog');
   pop.innerHTML = `<div class="cmt-pop-head"><b>💬 ${esc(cmtLabel(key))}</b><button type="button" class="cmt-pop-x" aria-label="ปิด">×</button></div>
     ${open.length ? `<div class="cmt-pop-list">${open.map(n => `<div class="cmt-pop-item">${esc(n.text)}<small>${esc(n.by)}</small></div>`).join('')}</div>` : ''}
-    <textarea placeholder="พิมพ์คอมเมนต์ตรงจุดนี้..."></textarea>
-    <div class="row-acts" style="justify-content:flex-end"><button type="button" class="btn cmt-cancel">ปิด</button><button type="button" class="btn primary cmt-save">เพิ่มคอมเมนต์</button></div>`;
+    <textarea placeholder="ระบุข้อคิดเห็น ณ จุดนี้"></textarea>
+    <div class="row-acts" style="justify-content:flex-end"><button type="button" class="btn cmt-cancel">ปิด</button><button type="button" class="btn primary cmt-save">บันทึกข้อคิดเห็น</button></div>`;
   document.body.appendChild(pop);
   const pw = pop.offsetWidth || 340, ph = pop.offsetHeight || 200;
   const left = Math.max(12, Math.min(window.innerWidth - pw - 12, rect.right + 10 > window.innerWidth - pw ? rect.left : rect.right + 10));
@@ -6071,7 +6240,7 @@ function openCmtPop(key, rect){
   pop.querySelector('.cmt-pop-x').onclick = pop.querySelector('.cmt-cancel').onclick = closeCmtPop;
   pop.querySelector('.cmt-save').onclick = () => {
     const val = ta.value.trim(); if (!val) { ta.focus(); return; }
-    addNote(b, key, val); log(b, `คอมเมนต์ ${cmtLabel(key)}`); S.noteKey = key; closeCmtPop(); save(); renderAll();
+    addNote(b, key, val); log(b, `ข้อคิดเห็น ${cmtLabel(key)}`); S.noteKey = key; closeCmtPop(); save(); renderAll();
   };
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCmtPop(); });
@@ -6081,7 +6250,8 @@ document.getElementById('doc').addEventListener('click', e => {
   if (!v) return;
   if (editable() && !e.altKey && v.classList.contains('v')) return;
   e.stopPropagation();
-  const key = v.dataset.cover ? 'cover' : v.dataset.f ? v.dataset.f : v.dataset.r ? 'r:' + v.dataset.r : '';
+  const key = v.hasAttribute('data-cover') ? 'cover' : v.dataset.f ? v.dataset.f : v.dataset.r ? 'r:' + v.dataset.r : 'block:' + noteBlocks().indexOf(v.closest('p,h1,h2,h3,td,li'));
+  if(key==='block:-1') return;
   S.noteKey = key;
   openCmtPop(key, v.getBoundingClientRect());
 }, true);
