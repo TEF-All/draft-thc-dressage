@@ -4132,14 +4132,16 @@ function fileUrl(f){
 }
 const kb = n => n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
 
+const SHOW_ENTRY_TAB = false;
 function renderDocTabs(){
   const b = D(), cl = classList(b), f = b.schedFile;
-  if (!DOC_TABS.includes(S.tab)) S.tab = 'handbook';
+  const tabs = SHOW_ENTRY_TAB ? DOC_TABS : DOC_TABS.filter(k => k !== 'entry');
+  if (!tabs.includes(S.tab)) S.tab = 'handbook';
   const lab = {handbook:['1 คู่มือ', 'Technical Handbook'], sched:['2 ตารางการแข่งขัน', f ? `ไฟล์ v${td(f.ver)}` : 'ยังไม่อัปโหลด'], entry:['3 ตั้งค่ารับสมัคร', cl.length ? `${td(cl.length)} คลาส` : 'ยังไม่มีคลาส']};
-  document.getElementById('doc-tabs').innerHTML = DOC_TABS.map(k => `<button type="button" data-tab="${k}" aria-pressed="${S.tab === k}">${esc(lab[k][0])}<small>${esc(lab[k][1])}</small></button>`).join('');
-  DOC_TABS.forEach(k => { document.getElementById('tab-' + k).hidden = S.tab !== k; });
+  document.getElementById('doc-tabs').innerHTML = tabs.map(k => `<button type="button" data-tab="${k}" aria-pressed="${S.tab === k}">${esc(lab[k][0])}<small>${esc(lab[k][1])}</small></button>`).join('');
+  DOC_TABS.forEach(k => { document.getElementById('tab-' + k).hidden = !tabs.includes(k) || S.tab !== k; });
   if (S.tab === 'sched') renderSched();
-  else if (S.tab === 'entry') renderEntry();
+  else if (SHOW_ENTRY_TAB && S.tab === 'entry') renderEntry();
 }
 function tabComments(){ return ''; } /* the thread above the tabs already shows these, filtered by the box's target */
 function renderSched(){
@@ -4681,7 +4683,7 @@ function renderBooks(){
     const sch = b.schedFile ? `<span class="okc">ตาราง v${td(b.schedFile.ver)}</span>` : '<span class="muted">ยังไม่แนบตาราง</span>';
     const cls = (b.classes || []).length ? `${td(b.classes.length)} คลาส` : 'ยังไม่ตั้งค่าคลาส';
     const due = dueCell(b);
-    return `<article class="st-book${prio ? ' priority' : ''}"><div class="st-book-main"><div class="st-book-head"><h3>${esc(eventName(b))}</h3>${b.pony ? '<span class="chip">Pony</span>' : ''}${pill(b)}</div><div class="st-book-meta"><span>วันแข่ง: ${dt}</span><span>ผู้จัด: ${esc(roleName('owner', b))}</span><span>${sch}</span><span>ใบสมัคร: ${cls}</span>${due ? `<span>${due}</span>` : ''}</div></div><div class="st-book-acts"><button type="button" class="btn${prio ? ' primary' : ''}" data-open="${b.id}">เปิดคู่มือ</button>${canDelBook(b) ? `<button type="button" class="btn danger" data-do="book-del" data-arg="${b.id}">ลบ</button>` : ''}</div></article>`;
+    return `<article class="st-book${prio ? ' priority' : ''}"><div class="st-book-main"><div class="st-book-head"><h3>${esc(eventName(b))}</h3>${b.pony ? '<span class="chip">Pony</span>' : ''}${pill(b)}</div><div class="st-book-meta"><span>วันแข่ง: ${dt}</span><span>ผู้จัด: ${esc(roleName('owner', b))}</span><span>${sch}</span>${SHOW_ENTRY_TAB ? `<span>ใบสมัคร: ${cls}</span>` : ''}${due ? `<span>${due}</span>` : ''}</div></div><div class="st-book-acts"><button type="button" class="btn${prio ? ' primary' : ''}" data-open="${b.id}">เปิดคู่มือ</button>${canDelBook(b) ? `<button type="button" class="btn danger" data-do="book-del" data-arg="${b.id}">ลบ</button>` : ''}</div></article>`;
   }).join('')}</div>`;
   const pend = holders('pending').length;
   let html = `<div class="head-row st-hero-strip"><div><div class="eyebrow">${esc(ROLES[u.role].th)}</div><h1>${u.role === 'organizer' ? 'คู่มือของฉัน' : 'คู่มือการแข่งขัน Dressage'}</h1>
