@@ -1181,6 +1181,14 @@ main .eyebrow:not(.doc *):not(.bid-paper *){font-size:12px;font-weight:700;lette
 main :is(.inp,.sel,textarea.inp):not(.doc *):not(.bid-paper *){font-size:14px;font-weight:400;line-height:1.45}
 main .hint:not(.doc *):not(.bid-paper *){font-size:12.5px;font-weight:400;line-height:1.5}
 main .btn:not(.doc *):not(.bid-paper *){font-size:14px;font-weight:600}
+/* Clean 2-Row Editorial Header Layout (Brand+Controls Row 1, Full-Width Nav Row 2) */
+.top-in{min-height:auto;padding-block:12px 0;gap:10px 16px;align-items:center}
+.top .brand{order:1;margin-right:auto}
+.top .who{order:2;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.top .who .btn,.top .who select.inp{min-height:36px;height:36px;padding:0 12px;font-size:13px;line-height:1}
+.top .who select.inp{padding-right:28px}
+.top .tabs{order:3;flex:1 0 100%;margin-left:0;border-top:1px solid #eef3f8;padding:4px 0 0;gap:4px}
+.top .tabs a{padding:9px 14px;font-size:14px;font-weight:600}
 </style>
 
 <div class="demo-strip gut" id="strip"></div>
