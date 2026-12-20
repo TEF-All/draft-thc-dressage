@@ -1161,6 +1161,17 @@ body:has(#v-login:not([hidden]) .st-auth) main{width:100%;max-width:none;margin:
 #rail .hint{font-size:12.5px;font-weight:400;color:var(--muted);line-height:1.5}
 #rail .add,#rail .btn{font-size:13px;font-weight:600;min-height:36px;padding:6px 12px}
 #rail .rm{width:34px;height:36px;font-size:15px}
+/* Adobe Acrobat-style Floating Comment Pop-up */
+.cmt-pop{position:fixed;z-index:80;width:min(340px,calc(100vw - 24px));background:#fff;border:1px solid #b8cfe6;border-top:4px solid var(--blue);border-radius:14px;box-shadow:0 16px 40px #102e5330;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.cmt-pop-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cmt-pop-head b{font-size:13.5px;color:var(--ink);line-height:1.35}
+.cmt-pop-x{border:0;background:none;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:6px}
+.cmt-pop-x:hover{background:var(--soft);color:var(--ink)}
+.cmt-pop textarea{width:100%;min-height:72px;padding:8px 10px;border:1px solid #aabed3;border-radius:8px;font:13.5px/1.5 var(--font-ui);resize:vertical}
+.cmt-pop-list{max-height:120px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.cmt-pop-item{background:var(--warn-soft);border-radius:8px;padding:6px 9px;font-size:12.5px;line-height:1.45}
+.cmt-pop-item small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.sign-img{display:block;max-height:54px;max-width:170px;margin:0 auto 4px;object-fit:contain}
 </style>
 
 <div class="demo-strip gut" id="strip"></div>
@@ -3676,6 +3687,9 @@ function act(a, arg){
     S.flash = {ok:true, t:'อนุมัติรายชื่อกรรมการแล้ว กดอนุมัติเล่มได้เลย'};
   } else if (a === 'approve') {
     if (!needApprovers(b).includes(u.role) || b.approvals[u.role]) return;
+    const savedSig = getRoleSig(u.role);
+    if (!savedSig && arg !== 'skip-sig') { dlgMySig(() => act('approve', 'skip-sig')); return; }
+    if (savedSig) { b.sigs = b.sigs || {}; b.sigs[u.role] = savedSig; }
     b.approvals[u.role] = now(); log(b, 'อนุมัติ');
     if (needApprovers(b).every(r => b.approvals[r])) finalize(b);
   } else if (a === 'emer-req') {
@@ -5772,7 +5786,8 @@ function renderHeader(v){
   if (u.role === 'admin') tabs.push(['users', 'ผู้ใช้' + (holders('pending').length ? `<span class="badge">${td(holders('pending').length)}</span>` : '')], ['staff', 'ทะเบียนคนทำงาน'], ['locked', 'ข้อความล็อก'], ['spons', 'ผู้สนับสนุน']);
   tabs.push(['mail', 'อีเมล']);
   nav.innerHTML = tabs.map(([k, t]) => `<a href="#" data-go="${k}"${(v === k || (v === 'edit' && k === 'books')) ? ' aria-current="page"' : ''}>${t}</a>`).join('');
-  who.innerHTML = actSelect() + `<a class="btn other-site" href="https://tef-all.github.io/tef-thc-dressage-oc/">ไปเว็บผู้จัดการแข่งขัน ↗</a><div class="av" aria-hidden="true">${esc(u.name.replace(/^คุณ/, '').trim().charAt(0))}</div><div class="who-t"><b>${esc(u.name)}</b><small>${esc(ROLES[u.role].th)}</small></div><button type="button" class="btn" data-do="logout">ออกจากระบบ</button>`;
+  const sigBtn = ['admin', 'approver', 'approver_pony'].includes(u.role) ? `<button type="button" class="btn" data-do="my-sig">${getRoleSig(u.role) ? 'ลายเซ็น ✓' : 'ตั้งค่าลายเซ็น'}</button>` : '';
+  who.innerHTML = actSelect() + sigBtn + `<a class="btn other-site" href="https://tef-all.github.io/tef-thc-dressage-oc/">ไปเว็บผู้จัดการแข่งขัน ↗</a><div class="av" aria-hidden="true">${esc(u.name.replace(/^คุณ/, '').trim().charAt(0))}</div><div class="who-t"><b>${esc(u.name)}</b><small>${esc(ROLES[u.role].th)}</small></div><button type="button" class="btn" data-do="logout">ออกจากระบบ</button>`;
 }
 /* ข้อความแจ้งผลสั้นๆ มุมล่างขวา หายเองใน 3 วินาที */
 let TOAST_T = 0;
@@ -5836,6 +5851,7 @@ document.addEventListener('click', e => {
   if (t.dataset.open) { openBook(t.dataset.open); return; }
   const d = t.dataset.do, arg = t.dataset.arg, b = D(), u = me();
   if (d === 'google') googleDialog();
+  else if (d === 'my-sig') dlgMySig();
   else if (d === 'entries-xlsx') downloadEntries();
   else if (d === 'entries-import') document.getElementById('imp-file').click();
   else if (d === 'entry-del') delEntry(arg);
@@ -5944,14 +5960,99 @@ document.addEventListener('change', e => {
   else if (t.dataset.email) { const x = S.users.find(y => y.id === t.dataset.email); if (x) { x.email = t.value.trim(); save(); } }
   else if (t.id === 'xlsx-file' && t.files[0]) { const b = D(); b.reports.results = Object.assign({}, b.reports.results, {receivedAt:now(), file:t.files[0].name}); log(b, `ได้รับผลการแข่งขัน ${t.files[0].name}`); save(); renderStatus(); }
 });
+/* ---- Approver E-Signature (upload/draw) & Adobe-style Floating Comment Pop-up ---- */
+function getRoleSig(role){ try { return localStorage.getItem('tef-sig-' + (role || 'approver')) || ''; } catch (e) { return ''; } }
+function setRoleSig(role, dataUrl){ try { if (dataUrl) localStorage.setItem('tef-sig-' + (role || 'approver'), dataUrl); else localStorage.removeItem('tef-sig-' + (role || 'approver')); } catch (e) {} }
+function dlgMySig(onApprove){
+  const u = me(); if (!u) return;
+  const role = u.role, cur = getRoleSig(role), f = document.getElementById('dlg-form');
+  f.innerHTML = `<h3>${onApprove ? 'ลงนามอิเล็กทรอนิกส์เพื่ออนุมัติเล่ม' : 'ตั้งค่าลายเซ็นอิเล็กทรอนิกส์'}</h3>
+    <p class="hint" style="margin:0">บทบาท: <b>${esc(ROLES[role].th)}</b> · อัปโหลดไฟล์ลายเซ็น (PNG/JPG) หรือวาดด้านล่าง ระบบจะจำไว้และประทับอัตโนมัติทุกครั้งที่กดอนุมัติ</p>
+    <div id="ms-prev" class="sigbox${cur ? ' has' : ''}">${cur ? `<img src="${cur}" alt="ลายเซ็น">` : 'ยังไม่มีลายเซ็น'}</div>
+    <div class="row-acts">
+      <label class="btn" style="cursor:pointer">อัปโหลดไฟล์ลายเซ็น (PNG/JPG)<input type="file" id="ms-file" accept="image/png,image/jpeg,image/webp" hidden></label>
+      <button type="button" class="btn" id="ms-clear">ล้างลายเซ็น</button>
+    </div>
+    <div class="sigpad-wrap"><canvas id="ms-pad" width="480" height="140" style="width:100%;height:140px;display:block;touch-action:none;cursor:crosshair"></canvas></div>
+    <span class="hint" style="margin:-4px 0 0">หรือวาดลายเซ็นในกรอบด้านบนแล้วกดบันทึก</span>
+    <div class="dlg-acts">
+      <button type="button" class="btn" id="ms-cancel">ยกเลิก</button>
+      ${onApprove ? '<button type="button" class="btn" id="ms-skip">อนุมัติโดยยังไม่ใส่รูป</button>' : ''}
+      <button type="submit" class="btn primary">${onApprove ? 'บันทึกลายเซ็นและอนุมัติเล่ม' : 'บันทึกลายเซ็น'}</button>
+    </div>`;
+  let imgData = cur, drew = false;
+  const cv = document.getElementById('ms-pad'), ctx = cv.getContext('2d');
+  ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.strokeStyle = '#102e53';
+  let down = false;
+  const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+  cv.onpointerdown = e => { down = true; drew = true; cv.setPointerCapture(e.pointerId); const [x, y] = pt(e); ctx.beginPath(); ctx.moveTo(x, y); };
+  cv.onpointermove = e => { if (!down) return; const [x, y] = pt(e); ctx.lineTo(x, y); ctx.stroke(); };
+  cv.onpointerup = cv.onpointercancel = () => { down = false; };
+  document.getElementById('ms-file').onchange = e => {
+    const file = e.target.files[0]; if (!file) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const sc = Math.min(420 / im.width, 160 / im.height, 1);
+        const c2 = document.createElement('canvas'); c2.width = Math.round(im.width * sc); c2.height = Math.round(im.height * sc);
+        c2.getContext('2d').drawImage(im, 0, 0, c2.width, c2.height);
+        imgData = c2.toDataURL('image/png'); drew = false;
+        const pv = document.getElementById('ms-prev'); pv.classList.add('has'); pv.innerHTML = `<img src="${imgData}" alt="ลายเซ็น">`;
+      };
+      im.src = rd.result;
+    };
+    rd.readAsDataURL(file);
+  };
+  document.getElementById('ms-clear').onclick = () => {
+    imgData = ''; drew = false; ctx.clearRect(0, 0, cv.width, cv.height);
+    const pv = document.getElementById('ms-prev'); pv.classList.remove('has'); pv.textContent = 'ยังไม่มีลายเซ็น';
+  };
+  document.getElementById('ms-cancel').onclick = () => dlg.close();
+  if (onApprove) document.getElementById('ms-skip').onclick = () => { dlg.close(); onApprove(); };
+  f.onsubmit = e => {
+    e.preventDefault();
+    const finalSig = drew ? cv.toDataURL('image/png') : imgData;
+    setRoleSig(role, finalSig);
+    dlg.close();
+    renderAll();
+    flash(finalSig ? 'บันทึกลายเซ็นเรียบร้อยแล้ว' : 'ล้างลายเซ็นแล้ว');
+    if (onApprove) onApprove();
+  };
+  dlg.showModal();
+}
+let CMT_POP = null;
+function closeCmtPop(){ if (CMT_POP) { CMT_POP.remove(); CMT_POP = null; } }
+function openCmtPop(key, rect){
+  closeCmtPop();
+  const b = D(); if (!b || !canComment(b)) return;
+  const open = notesOf(b).filter(n => n.state !== 'closed' && n.key === key);
+  const pop = document.createElement('div'); pop.className = 'cmt-pop'; pop.setAttribute('role', 'dialog');
+  pop.innerHTML = `<div class="cmt-pop-head"><b>💬 ${esc(cmtLabel(key))}</b><button type="button" class="cmt-pop-x" aria-label="ปิด">×</button></div>
+    ${open.length ? `<div class="cmt-pop-list">${open.map(n => `<div class="cmt-pop-item">${esc(n.text)}<small>${esc(n.by)}</small></div>`).join('')}</div>` : ''}
+    <textarea placeholder="พิมพ์คอมเมนต์ตรงจุดนี้..."></textarea>
+    <div class="row-acts" style="justify-content:flex-end"><button type="button" class="btn cmt-cancel">ปิด</button><button type="button" class="btn primary cmt-save">เพิ่มคอมเมนต์</button></div>`;
+  document.body.appendChild(pop);
+  const pw = pop.offsetWidth || 340, ph = pop.offsetHeight || 200;
+  const left = Math.max(12, Math.min(window.innerWidth - pw - 12, rect.right + 10 > window.innerWidth - pw ? rect.left : rect.right + 10));
+  const top = Math.max(12, Math.min(window.innerHeight - ph - 12, rect.top));
+  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  CMT_POP = pop;
+  const ta = pop.querySelector('textarea'); ta.focus();
+  pop.querySelector('.cmt-pop-x').onclick = pop.querySelector('.cmt-cancel').onclick = closeCmtPop;
+  pop.querySelector('.cmt-save').onclick = () => {
+    const val = ta.value.trim(); if (!val) { ta.focus(); return; }
+    addNote(b, key, val); log(b, `คอมเมนต์ ${cmtLabel(key)}`); S.noteKey = key; closeCmtPop(); save(); renderAll();
+  };
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCmtPop(); });
 document.getElementById('doc').addEventListener('click', e => {
   const b = D(); if (!canComment(b) || editable()) return;
   const v = e.target.closest('.v'); if (!v) return;
   e.stopPropagation();
-  S.noteKey = v.dataset.cover ? 'cover' : v.dataset.f ? v.dataset.f : v.dataset.r ? 'r:' + v.dataset.r : '';
-  renderFlow();
-  const box = document.getElementById('notes'); if (box) box.scrollIntoView({block:'center', behavior:'smooth'});
-  setTimeout(() => { const t = document.getElementById('note-text'); if (t) t.focus({preventScroll:true}); }, 300);
+  const key = v.dataset.cover ? 'cover' : v.dataset.f ? v.dataset.f : v.dataset.r ? 'r:' + v.dataset.r : '';
+  S.noteKey = key;
+  openCmtPop(key, v.getBoundingClientRect());
 }, true);
 /* links in emails use #<handbook id> */
 legacyApplyLink();
