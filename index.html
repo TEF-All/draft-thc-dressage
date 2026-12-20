@@ -4718,7 +4718,7 @@ function renderBooks(){
   }).join('')}</div>`;
   const pend = holders('pending').length;
   let html = `<div class="head-row st-hero-strip"><div><div class="eyebrow">${esc(ROLES[u.role].th)}</div><h1>${u.role === 'organizer' ? 'คู่มือของฉัน' : 'คู่มือการแข่งขัน Dressage'}</h1>
-    <p class="lead">${u.role === 'organizer' ? 'สร้างคู่มือการแข่งขันให้ครบถ้วน แล้วส่งให้ TEF ตรวจ ถ้าถูกส่งกลับ มีเวลาแก้ไข 3 วัน' : 'คู่มือผ่านเลขานุการฝ่าย (ตรวจทาน) → ผู้อนุมัติ (และผู้อนุมัติรุ่นโพนีถ้ามี) → เลขานุการฝ่ายส่งเรื่อง → TEF Admin ประกาศคู่มือ'}</p></div>
+    <p class="lead">${u.role === 'organizer' ? 'สร้างคู่มือการแข่งขันให้ครบถ้วน แล้วส่งให้ TEF ตรวจ ถ้าถูกส่งกลับ มีเวลาแก้ไข 3 วัน' : 'คู่มือผ่านเลขานุการฝ่าย (ตรวจทาน) → ผู้อนุมัติ (และผู้อนุมัติรุ่นโพนีถ้ามี) → เลขานุการฝ่ายส่งเรื่อง → TEF Admin ประกาศถึงชมรม/สโมสรสมาชิก'}</p></div>
     ${u.role === 'organizer' ? `<button type="button" class="btn primary" data-do="new">+ สร้างคู่มือ Dressage ใหม่</button>` : ''}</div>`;
   if (all.length) {
     html += `<div class="st-stats" aria-label="สรุปสถานะคู่มือ">
