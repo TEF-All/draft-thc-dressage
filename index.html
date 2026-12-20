@@ -4234,7 +4234,7 @@ const LEVELS = [
 const AGES = [['Children',0,14,'อายุไม่เกิน 14 ปี'],['Junior',14,18,'อายุ 14–18 ปี'],['Young Rider',16,21,'อายุ 16–21 ปี'],['Senior',16,99,'อายุ 16 ปีขึ้นไป']];
 const MAXFILE = 1.5e6; /* prototype keeps uploads in browser storage; the real system stores files */
 /* ตั้งค่ารับสมัครโดยผู้จัด ส่วนฟอร์มสมัครของชมรมอยู่เว็บ entry-site แยกต่างหาก */
-const ENTRY_TAB_ENABLED = true;
+const ENTRY_TAB_ENABLED = false; // พักหน้าและเงื่อนไขข้อมูลรับสมัครไว้ก่อน
 const DOC_TABS = ENTRY_TAB_ENABLED ? ['handbook','sched','entry'] : ['handbook','sched'];
 const EXTRA_KEYS = {sched:'ตารางการแข่งขัน (ไฟล์)', entry:'ใบสมัคร / รายการคลาส', cover:'บรรทัดบนหน้าปก'};
 const TAB_KEYS = {sched:1, entry:1};
@@ -4268,6 +4268,7 @@ function cmtLabel(k){
 function packageIssues(b){
   const out = [], e = entryCfg(b), cl = classList(b), s = startMs(b);
   if (!b.schedFile) out.push('ยังไม่ได้อัปโหลดไฟล์ตารางการแข่งขัน');
+  if (!ENTRY_TAB_ENABLED) return out;
   if (!cl.length) out.push('ยังไม่มีรายการคลาสในใบสมัคร');
   cl.forEach((c, i) => { if (!c.date || !c.level || !String(c.test || '').trim() || numOf(c.fee) === null) out.push(`คลาสแถวที่ ${td(i + 1)} กรอกไม่ครบ`); });
   cl.forEach((c, i) => {
@@ -4307,7 +4308,7 @@ function renderDocTabs(){
   if (!tabs.includes(S.tab)) S.tab = 'handbook';
   const lab = {handbook:['1 คู่มือ', 'Technical Handbook'], sched:['2 ตารางการแข่งขัน', f ? `ไฟล์ v${td(f.ver)}` : 'ยังไม่อัปโหลด'], entry:['3 ตั้งค่าการแข่งขัน', cl.length ? `${td(cl.length)} คลาส` : 'ยังไม่มีคลาส']};
   document.getElementById('doc-tabs').innerHTML = tabs.map(k => `<button type="button" data-tab="${k}" aria-pressed="${S.tab === k}">${esc(lab[k][0])}<small>${esc(lab[k][1])}</small></button>`).join('');
-  DOC_TABS.forEach(k => { document.getElementById('tab-' + k).hidden = !tabs.includes(k) || S.tab !== k; });
+  ['handbook','sched','entry'].forEach(k => { document.getElementById('tab-' + k).hidden = !tabs.includes(k) || S.tab !== k; });
   if (S.tab === 'sched') renderSched();
   else if (S.tab === 'entry') renderEntry();
 }
@@ -5177,9 +5178,11 @@ function bidForm(q){
   const arenas = d.arenas.map((a, i) => `<tr><td>สนาม ${td(i + 1)}</td>
     <td>${bidIn(q, 'arenas.' + i + '.w', 'กว้าง', dis)}</td><td>${bidIn(q, 'arenas.' + i + '.l', 'ยาว', dis)}</td>
     <td>${bidIn(q, 'arenas.' + i + '.surf', 'พื้นผิว', dis)}</td><td>${bidIn(q, 'arenas.' + i + '.use', 'เช่น แข่งขัน, ซ้อม, 10 min Arena, ตีวง', dis)}</td></tr>`).join('');
-  const boxRows = (key, label) => `<tr><td rowspan="2">${label}</td><td rowspan="2">${bidIn(q, key + 'Total', 'รวมทั้งหมด', dis)}</td>
-      <td>${bidIn(q, key + '.0.size', 'ขนาด ม. x ม.', dis)}</td><td>${bidIn(q, key + '.0.n', 'จำนวน', dis)}</td></tr>
-    <tr><td>${bidIn(q, key + '.1.size', 'ขนาด ม. x ม.', dis)}</td><td>${bidIn(q, key + '.1.n', 'จำนวน', dis)}</td></tr>`;
+  const boxRows = (key, label) => `<tr><td>${label}</td><td>${bidIn(q, key + 'Total', 'รวมทั้งหมด', dis)}</td>
+      <td>${bidIn(q, key + '.0.size', 'ขนาด ม. × ม.', dis)}</td><td>${bidIn(q, key + '.0.n', 'จำนวน', dis)}</td></tr>`;
+  const oldBoxRow = (key, label) => getP(d, key + '.1.size') || getP(d, key + '.1.n')
+    ? `<tr><td>${label}</td><td>${bidIn(q, key + '.1.size', 'ขนาด ม. × ม.', dis)}</td><td>${bidIn(q, key + '.1.n', 'จำนวน', dis)}</td></tr>` : '';
+  const oldBoxRows = oldBoxRow('perm', 'คอกถาวร') + oldBoxRow('temp', 'คอกชั่วคราว');
   const fac = BID_FAC.map((f, i) => `<label class="bid-ck"><input type="checkbox" data-b="fac.${i}"${d.fac[i] ? ' checked' : ''}${dis}> ${esc(f)}</label>`).join('');
   return `<fieldset class="bid-fs"${dis}><legend>รายละเอียดผู้ขอจัดการแข่งขัน</legend>
       <div class="bid-grid">
@@ -5205,6 +5208,7 @@ function bidForm(q){
       <div class="tbl-wrap"><table class="bid-t"><thead><tr><th></th><th>กว้าง (ม.)</th><th>ยาว (ม.)</th><th>พื้นผิว</th><th>ใช้สำหรับ</th></tr></thead><tbody>${arenas}</tbody></table></div>
       <h4 style="margin:12px 0 4px">จำนวนคอก</h4>
       <div class="tbl-wrap"><table class="bid-t"><thead><tr><th></th><th>รวมทั้งหมด</th><th>ขนาด</th><th>จำนวน</th></tr></thead><tbody>${boxRows('perm', 'คอกถาวร')}${boxRows('temp', 'คอกชั่วคราว')}</tbody></table></div>
+      ${oldBoxRows ? `<details style="margin-top:8px"><summary>ข้อมูลขนาดคอกเพิ่มเติมจากคำขอเดิม</summary><div class="tbl-wrap"><table class="bid-t"><thead><tr><th>ประเภทคอก</th><th>ขนาด</th><th>จำนวน</th></tr></thead><tbody>${oldBoxRows}</tbody></table></div></details>` : ''}
       <h4 style="margin:12px 0 4px">อาคาร / สิ่งอำนวยความสะดวก</h4>
       <div class="bid-ck-row">${fac}</div>
       <div class="bid-grid" style="margin-top:6px">
@@ -5279,7 +5283,7 @@ function bidPaper(q){
   const dt = x => x ? td(fmtD(Date.parse(x + 'T00:00:00'))) : '';
   const arenas = d.arenas.map((a, i) => (a && (a.w || a.l || a.surf || a.use))
     ? `<li>สนามที่ ${td(i + 1)} &nbsp;ขนาด ${v(a.w) || '—'} × ${v(a.l) || '—'} เมตร &nbsp;พื้นผิว ${v(a.surf) || '—'} &nbsp;ใช้สำหรับ ${v(a.use) || '—'}</li>` : '').join('');
-  const box = (n, label) => `<li>${label} รวมทั้งหมด ${v(d[n + 'Total']) || '—'} คอก &nbsp;·&nbsp; ขนาด ${v(getP(d, n + '.0.size')) || '—'} จำนวน ${v(getP(d, n + '.0.n')) || '—'} &nbsp;·&nbsp; ขนาด ${v(getP(d, n + '.1.size')) || '—'} จำนวน ${v(getP(d, n + '.1.n')) || '—'}</li>`;
+  const box = (n, label) => `<li>${label} รวมทั้งหมด ${v(d[n + 'Total']) || '—'} คอก &nbsp;·&nbsp; ขนาด ${v(getP(d, n + '.0.size')) || '—'} จำนวน ${v(getP(d, n + '.0.n')) || '—'}${getP(d, n + '.1.size') || getP(d, n + '.1.n') ? ` &nbsp;·&nbsp; ขนาดเพิ่มเติม ${v(getP(d, n + '.1.size')) || '—'} จำนวน ${v(getP(d, n + '.1.n')) || '—'}` : ''}</li>`;
 
   return `<div class="bid-paper">
     <img class="tef-seal" src="${TEF_LOGO}" alt="ตราสมาคมกีฬาขี่ม้าแห่งประเทศไทย ในพระบรมราชูปถัมภ์">
