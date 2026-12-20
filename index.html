@@ -1172,6 +1172,15 @@ body:has(#v-login:not([hidden]) .st-auth) main{width:100%;max-width:none;margin:
 .cmt-pop-item{background:var(--warn-soft);border-radius:8px;padding:6px 9px;font-size:12.5px;line-height:1.45}
 .cmt-pop-item small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
 .sign-img{display:block;max-height:54px;max-width:170px;margin:0 auto 4px;object-fit:contain}
+/* Unified App-Chrome Typography Scale (A4 paper .doc & .bid-paper untouched) */
+main :is(h1):not(.doc *):not(.bid-paper *):not(.st-auth-side *){font-size:clamp(24px,2.4vw,30px);font-weight:700;line-height:1.3}
+main :is(h2):not(.doc *):not(.bid-paper *):not(.st-auth-card *){font-size:18px;font-weight:700;line-height:1.35}
+main :is(h3):not(.doc *):not(.bid-paper *){font-size:15.5px;font-weight:700;line-height:1.4}
+main .lead:not(.doc *):not(.bid-paper *){font-size:14.5px;font-weight:400;line-height:1.6}
+main .eyebrow:not(.doc *):not(.bid-paper *){font-size:12px;font-weight:700;letter-spacing:.06em}
+main :is(.inp,.sel,textarea.inp):not(.doc *):not(.bid-paper *){font-size:14px;font-weight:400;line-height:1.45}
+main .hint:not(.doc *):not(.bid-paper *){font-size:12.5px;font-weight:400;line-height:1.5}
+main .btn:not(.doc *):not(.bid-paper *){font-size:14px;font-weight:600}
 </style>
 
 <div class="demo-strip gut" id="strip"></div>
@@ -4486,9 +4495,9 @@ function notesPanel(b, onlyKey){
   const nOpen = live.filter(n => n.state === 'open').length, nFixed = live.length - nOpen;
   if (!all.length && !canComment(b)) return '';
   const key = onlyKey !== undefined ? onlyKey : (S.noteKey ?? (S.tab === 'sched' || S.tab === 'entry' ? S.tab : ''));
-  const composer = canComment(b) ? `<div class="composer"><select class="inp" id="note-key"${onlyKey !== undefined ? ' disabled' : ''}>${noteTargets().map(([k, t]) => `<option value="${esc(k)}"${k === key ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>
-      <textarea class="inp" id="note-text" rows="2" placeholder="พิมพ์คอมเมนต์ถึงผู้จัด หรือถึงทีม TEF"></textarea>
-      <div class="row-acts"><button type="button" class="btn primary" data-do="note-add" data-arg="${onlyKey !== undefined ? esc(onlyKey) : ''}">เพิ่มคอมเมนต์</button><span class="hint">${S.tab === 'handbook' ? 'คลิกช่องในหน้าเอกสารเพื่อคอมเมนต์ที่ช่องนั้น · ' : ''}คอมเมนต์ถึงผู้จัดพร้อมกำหนดแก้ 3 วันเมื่อกด “ส่งกลับแก้ไข”</span></div></div>` : '';
+  const composer = canComment(b) ? `<div class="composer">
+      <textarea class="inp" id="note-text" rows="2" placeholder="พิมพ์คอมเมนต์ภาพรวม (หรือคลิกตรงจุดที่ต้องการบนเอกสาร A4 เพื่อปักหมุดคอมเมนต์แบบป๊อปอัพ)"></textarea>
+      <div class="row-acts"><button type="button" class="btn primary" data-do="note-add" data-arg="${onlyKey !== undefined ? esc(onlyKey) : ''}">เพิ่มคอมเมนต์</button><span class="hint">คลิกที่ข้อความหรือช่องบนเอกสาร A4 เพื่อเปิดป๊อปอัพคอมเมนต์ตรงจุดนั้นทันที</span></div></div>` : '';
   return `<div class="panel" id="notes"><div class="head-row"><h3 style="margin:0">คอมเมนต์${onlyKey !== undefined ? 'ของ' + esc(cmtLabel(onlyKey)) : ''}</h3><span class="hint">รอแก้ ${td(nOpen)} · แก้แล้วรอตรวจ ${td(nFixed)} · ปิดแล้ว ${td(closed.length)}</span></div>
     ${live.length ? `<ul class="cmts">${live.map(n => noteItem(b, n)).join('')}</ul>` : '<p class="hint" style="margin:6px 0">ยังไม่มีคอมเมนต์ที่เปิดอยู่</p>'}
     ${closed.length ? `<details class="more" style="margin-top:6px"><summary>คอมเมนต์ที่ปิดแล้ว (${td(closed.length)})</summary><ul class="cmts" style="margin-top:6px">${closed.map(n => noteItem(b, n)).join('')}</ul></details>` : ''}
@@ -5857,7 +5866,7 @@ document.addEventListener('click', e => {
   else if (d === 'entry-del') delEntry(arg);
   else if (d === 'entry-slip') downloadSlip(arg);
   else if (d === 'note-add') {
-    const txt = document.getElementById('note-text'), key = arg !== undefined && arg !== '' ? arg : document.getElementById('note-key').value;
+    const txt = document.getElementById('note-text'), nk = document.getElementById('note-key'), key = arg !== undefined && arg !== '' ? arg : (nk ? nk.value : (S.noteKey || ''));
     if (!txt || !txt.value.trim() || !canComment(b)) { if (txt) txt.focus(); return; }
     addNote(b, key, txt.value.trim()); log(b, `คอมเมนต์ ${cmtLabel(key)}`); S.noteKey = key; save(); renderAll();
   }
@@ -6047,8 +6056,10 @@ function openCmtPop(key, rect){
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCmtPop(); });
 document.getElementById('doc').addEventListener('click', e => {
-  const b = D(); if (!canComment(b) || editable()) return;
-  const v = e.target.closest('.v'); if (!v) return;
+  const b = D(); if (!canComment(b) || (typeof ADMIN_LAY !== 'undefined' && ADMIN_LAY)) return;
+  const v = e.target.closest('.v') || e.target.closest('.page p, .page h1, .page h2, .page h3, .page td, .page li');
+  if (!v) return;
+  if (editable() && !e.altKey && v.classList.contains('v')) return;
   e.stopPropagation();
   const key = v.dataset.cover ? 'cover' : v.dataset.f ? v.dataset.f : v.dataset.r ? 'r:' + v.dataset.r : '';
   S.noteKey = key;
