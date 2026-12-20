@@ -3910,7 +3910,7 @@ function tick(){
 /* ---------- handbook page: status bar and workflow panel ---------- */
 function renderStatus(){
   const b = D(), st = b.status, u = me(); if (!b.id || !u) return;
-  const steps = ['ผู้จัดกรอก','ตรวจทาน','อนุมัติ','ส่งเรื่องประกาศ','ประกาศถึงสมาชิกพร้อมเปิดรับสมัคร'];
+  const steps = ['ผู้จัดกรอก','ตรวจทาน','อนุมัติ','ส่งเรื่องประกาศ','ประกาศถึงสมาชิก'];
   const idx = {draft:0, returned:0, review:1, approval:2, approved:3, ready:4, published:5, announced:5, emergency:5, emer_check:5}[st];
   const track = steps.map((s, i) => {
     let c = i < idx ? 'done' : i === idx ? 'cur' : '', label = s;
@@ -4718,7 +4718,7 @@ function renderBooks(){
   }).join('')}</div>`;
   const pend = holders('pending').length;
   let html = `<div class="head-row st-hero-strip"><div><div class="eyebrow">${esc(ROLES[u.role].th)}</div><h1>${u.role === 'organizer' ? 'คู่มือของฉัน' : 'คู่มือการแข่งขัน Dressage'}</h1>
-    <p class="lead">${u.role === 'organizer' ? 'สร้างคู่มือการแข่งขันให้ครบถ้วน แล้วส่งให้ TEF ตรวจ ถ้าถูกส่งกลับ มีเวลาแก้ไข 3 วัน' : 'คู่มือผ่านเลขานุการฝ่าย (ตรวจทาน) → ผู้อนุมัติ (และผู้อนุมัติรุ่นโพนีถ้ามี) → เลขานุการฝ่ายส่งเรื่อง → TEF Admin เปิดระบบรับสมัคร'}</p></div>
+    <p class="lead">${u.role === 'organizer' ? 'สร้างคู่มือการแข่งขันให้ครบถ้วน แล้วส่งให้ TEF ตรวจ ถ้าถูกส่งกลับ มีเวลาแก้ไข 3 วัน' : 'คู่มือผ่านเลขานุการฝ่าย (ตรวจทาน) → ผู้อนุมัติ (และผู้อนุมัติรุ่นโพนีถ้ามี) → เลขานุการฝ่ายส่งเรื่อง → TEF Admin ประกาศคู่มือ'}</p></div>
     ${u.role === 'organizer' ? `<button type="button" class="btn primary" data-do="new">+ สร้างคู่มือ Dressage ใหม่</button>` : ''}</div>`;
   if (all.length) {
     html += `<div class="st-stats" aria-label="สรุปสถานะคู่มือ">
@@ -5794,7 +5794,7 @@ function renderHeader(v){
   if (S.bids.length) tabs.push(['bid', (u.role === 'organizer' ? 'แจ้งความประสงค์' : 'คำขอจัดการแข่งขัน') + (bidWait ? `<span class="badge">${td(bidWait)}</span>` : '')]);
   if (u.role === 'admin') tabs.push(['users', 'ผู้ใช้' + (holders('pending').length ? `<span class="badge">${td(holders('pending').length)}</span>` : '')], ['staff', 'ทะเบียนคนทำงาน'], ['locked', 'ข้อความล็อก'], ['spons', 'ผู้สนับสนุน']);
   tabs.push(['mail', 'อีเมล']);
-  nav.innerHTML = tabs.map(([k, t]) => `<a href="#" data-go="${k}"${(v === k || (v === 'edit' && k === 'books')) ? ' aria-current="page"' : ''}>${t}</a>`).join('');
+  nav.innerHTML = `<a href="https://tef-all.github.io/draft-thc-main/">หน้าแรก</a>` + tabs.map(([k, t]) => `<a href="#" data-go="${k}"${(v === k || (v === 'edit' && k === 'books')) ? ' aria-current="page"' : ''}>${t}</a>`).join('');
   const sigBtn = ['admin', 'approver', 'approver_pony'].includes(u.role) ? `<button type="button" class="btn" data-do="my-sig">${getRoleSig(u.role) ? 'ลายเซ็น ✓' : 'ตั้งค่าลายเซ็น'}</button>` : '';
   who.innerHTML = actSelect() + sigBtn + `<a class="btn other-site" href="https://tef-all.github.io/tef-thc-dressage-oc/">ไปเว็บผู้จัดการแข่งขัน ↗</a><div class="av" aria-hidden="true">${esc(u.name.replace(/^คุณ/, '').trim().charAt(0))}</div><div class="who-t"><b>${esc(u.name)}</b><small>${esc(ROLES[u.role].th)}</small></div><button type="button" class="btn" data-do="logout">ออกจากระบบ</button>`;
 }
