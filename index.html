@@ -1153,6 +1153,15 @@ body:has(#v-login:not([hidden]) .st-auth) main{width:100%;max-width:none;margin:
 .st-hero-strip>*{position:relative;z-index:1}
 .st-hero-strip h1{color:#102c51}
 .st-hero-strip .lead{color:#2c4764}
+/* Clean Editorial 4-Step Workflow Stepper inside Hero Banner */
+.st-wf{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}
+.st-wf-step{display:inline-flex;align-items:center;gap:8px;background:#ffffffd9;border:1px solid #cfe0f2;border-radius:10px;padding:6px 12px;box-shadow:0 2px 6px #1736590a}
+.st-wf-num{width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;font-size:11.5px;font-weight:700;display:grid;place-items:center;flex:none}
+.st-wf-txt{line-height:1.25}
+.st-wf-txt b{display:block;font-size:12.5px;color:var(--ink)}
+.st-wf-txt small{display:block;font-size:11px;color:var(--muted)}
+.st-wf-line{width:16px;height:1.5px;background:#9db9d6;flex:none}
+@media(max-width:720px){.st-wf-line{display:none}.st-wf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
 /* Unified Editorial Typography Scale for Form Sidebar (#rail only — A4 paper untouched) */
 #rail details>summary{font-size:14.5px;font-weight:600;color:var(--ink)}
 #rail .fld>label,#rail .lbl{font-size:13.5px;font-weight:600;color:var(--ink)}
@@ -4726,7 +4735,10 @@ function renderBooks(){
   }).join('')}</div>`;
   const pend = holders('pending').length;
   let html = `<div class="head-row st-hero-strip"><div><div class="eyebrow">${esc(ROLES[u.role].th)}</div><h1>${u.role === 'organizer' ? 'คู่มือของฉัน' : 'คู่มือการแข่งขัน Dressage'}</h1>
-    <p class="lead">${u.role === 'organizer' ? 'สร้างคู่มือการแข่งขันให้ครบถ้วน แล้วส่งให้ TEF ตรวจ ถ้าถูกส่งกลับ มีเวลาแก้ไข 3 วัน' : 'คู่มือผ่านเลขานุการฝ่าย (ตรวจทาน) → ผู้อนุมัติ (และผู้อนุมัติรุ่นโพนีถ้ามี) → เลขานุการฝ่ายส่งเรื่อง → TEF Admin ประกาศถึงชมรม/สโมสรสมาชิก'}</p></div>
+    ${u.role === 'organizer'
+      ? '<p class="lead">สร้างคู่มือการแข่งขันให้ครบถ้วน แล้วส่งให้ TEF ตรวจ ถ้าถูกส่งกลับ มีเวลาแก้ไข 3 วัน</p>'
+      : '<div class="st-wf" aria-label="ขั้นตอนการพิจารณาคู่มือ"><div class="st-wf-step"><span class="st-wf-num">1</span><span class="st-wf-txt"><b>เลขานุการฝ่าย</b><small>ตรวจทาน</small></span></div><span class="st-wf-line" aria-hidden="true"></span><div class="st-wf-step"><span class="st-wf-num">2</span><span class="st-wf-txt"><b>ผู้อนุมัติ</b><small>และผู้อนุมัติรุ่นโพนี</small></span></div><span class="st-wf-line" aria-hidden="true"></span><div class="st-wf-step"><span class="st-wf-num">3</span><span class="st-wf-txt"><b>เลขานุการฝ่าย</b><small>ส่งเรื่องประกาศ</small></span></div><span class="st-wf-line" aria-hidden="true"></span><div class="st-wf-step"><span class="st-wf-num">4</span><span class="st-wf-txt"><b>TEF Admin</b><small>ประกาศถึงชมรม/สโมสรสมาชิก</small></span></div></div>'
+    }</div>
     ${u.role === 'organizer' ? `<button type="button" class="btn primary" data-do="new">+ สร้างคู่มือ Dressage ใหม่</button>` : ''}</div>`;
   if (all.length) {
     html += `<div class="st-stats" aria-label="สรุปสถานะคู่มือ">
