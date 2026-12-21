@@ -3653,11 +3653,15 @@ const EMPTY = {id:'', status:'draft', ver:'0.1', values:{}, people:{}, comments:
 const D = () => S.books.find(b => b.id === S.cur) || EMPTY;
 const vis = b => !b.only || b.only.includes('dressage');
 let CAN_ACT = false;
+const proxyRoles = () => {
+  const own = S.users.find(x => x.id === S.me);
+  return !CAN_ACT ? [] : own && own.role === 'admin' ? ['reviewer', 'approver', 'approver_pony'] : ['approver', 'approver_pony'];
+};
 const me = () => {
   const u = S.users.find(x => x.id === S.me) || null;
-  return u && CAN_ACT && window.ACT_AS ? {...u, role:window.ACT_AS, name:`${u.name} (ทำแทน${ROLES[window.ACT_AS].th})`} : u;
+  return u && proxyRoles().includes(window.ACT_AS) ? {...u, role:window.ACT_AS, name:`${u.name} (ทำแทน${ROLES[window.ACT_AS].th})`} : u;
 };
-const actSelect = () => !CAN_ACT ? '' : `<label class="act-as">ปฏิบัติงานแทน <select class="inp" data-actas aria-label="เลือกบทบาทที่จะทำแทน"><option value="">บทบาทของฉัน</option>${['reviewer', 'approver', 'approver_pony'].map(r => `<option value="${r}"${window.ACT_AS === r ? ' selected' : ''}>${ROLES[r].th}</option>`).join('')}</select></label>`;
+const actSelect = () => !CAN_ACT ? '' : `<label class="act-as">ปฏิบัติงานแทน <select class="inp" data-actas aria-label="เลือกบทบาทที่จะทำแทน"><option value="">บทบาทของฉัน</option>${proxyRoles().map(r => `<option value="${r}"${window.ACT_AS === r ? ' selected' : ''}>${ROLES[r].th}</option>`).join('')}</select></label>`;
 document.addEventListener('change', e => {
   if (!e.target.hasAttribute || !e.target.hasAttribute('data-actas')) return;
   window.ACT_AS = e.target.value; S.view = 'books'; S.flash = null; save(); renderAll();
@@ -3827,6 +3831,8 @@ function act(a, arg){
     S.flash = {ok:true, t:'อนุมัติรายชื่อกรรมการแล้ว กดอนุมัติเล่มได้เลย'};
   } else if (a === 'approve') {
     if (!needApprovers(b).includes(u.role) || b.approvals[u.role]) return;
+    const delegated = proxyRoles().includes(window.ACT_AS) && ['approver', 'approver_pony'].includes(u.role);
+    if (delegated && arg !== 'sig-ready') { dlgMySig(() => act('approve', 'sig-ready')); return; }
     const savedSig = getRoleSig(u.role);
     if (!savedSig && arg !== 'skip-sig') { dlgMySig(() => act('approve', 'skip-sig')); return; }
     if (!savedSig) {
@@ -6162,22 +6168,23 @@ function setRoleSig(role, data){
 }
 function dlgMySig(onApprove){
   const u = me(); if (!u) return;
-  const role = u.role, cur = getRoleSig(role), f = document.getElementById('dlg-form');
+  const role = u.role, delegated = !!onApprove && proxyRoles().includes(window.ACT_AS) && ['approver', 'approver_pony'].includes(role);
+  const cur = delegated ? '' : getRoleSig(role), f = document.getElementById('dlg-form');
   f.innerHTML = `<h3>${onApprove ? 'ลงนามอิเล็กทรอนิกส์เพื่ออนุมัติเล่ม' : 'ตั้งค่าลายเซ็นอิเล็กทรอนิกส์'}</h3>
-    <p class="hint" style="margin:0">บทบาท: <b>${esc(ROLES[role].th)}</b> · อัปโหลดไฟล์ลายเซ็น (PNG/JPG) หรือวาดด้านล่าง ระบบจะบันทึกไว้สำหรับบัญชีนี้บนอุปกรณ์นี้และประทับอัตโนมัติทุกครั้งที่กดอนุมัติ</p>
+    <p class="hint" style="margin:0">บทบาท: <b>${esc(ROLES[role].th)}</b> · ${delegated ? `กรุณาอัปโหลดภาพลายเซ็นที่ได้รับอนุญาตจาก${role === 'approver' ? SIGNER : 'คุณวีระพงษ์'}สำหรับการอนุมัติครั้งนี้` : 'อัปโหลดไฟล์ลายเซ็น (PNG/JPG) หรือวาดด้านล่าง ระบบจะบันทึกไว้สำหรับบัญชีนี้บนอุปกรณ์นี้และประทับอัตโนมัติทุกครั้งที่กดอนุมัติ'}</p>
     <div id="ms-prev" class="sigbox${cur ? ' has' : ''}">${cur ? `<img src="${cur}" alt="ลายเซ็น">` : 'ยังไม่มีลายเซ็น'}</div>
     <div class="row-acts">
       <label class="btn" style="cursor:pointer">อัปโหลดไฟล์ลายเซ็น (PNG/JPG)<input type="file" id="ms-file" accept="image/png,image/jpeg,image/webp" hidden></label>
       <button type="button" class="btn" id="ms-clear">ล้างลายเซ็น</button>
     </div>
-    <div class="sigpad-wrap"><canvas id="ms-pad" width="480" height="140" style="width:100%;height:140px;display:block;touch-action:none;cursor:crosshair"></canvas></div>
-    <span class="hint" style="margin:-4px 0 0">หรือวาดลายเซ็นในกรอบด้านบนแล้วกดบันทึก</span>
+    <div class="sigpad-wrap"${delegated ? ' style="display:none"' : ''}><canvas id="ms-pad" width="480" height="140" style="width:100%;height:140px;display:block;touch-action:none;cursor:crosshair"></canvas></div>
+    ${delegated ? '' : '<span class="hint" style="margin:-4px 0 0">หรือวาดลายเซ็นในกรอบด้านบนแล้วกดบันทึก</span>'}
     <div class="dlg-acts">
       <button type="button" class="btn" id="ms-cancel">ยกเลิก</button>
-      ${onApprove ? '<button type="button" class="btn" id="ms-skip">อนุมัติโดยไม่แนบภาพลายเซ็น</button>' : ''}
+      ${onApprove && !delegated ? '<button type="button" class="btn" id="ms-skip">อนุมัติโดยไม่แนบภาพลายเซ็น</button>' : ''}
       <button type="submit" class="btn primary">${onApprove ? 'บันทึกลายเซ็นและอนุมัติเล่ม' : 'บันทึกลายเซ็น'}</button>
     </div>`;
-  let imgData = cur, drew = false;
+  let imgData = cur, drew = false, uploaded = false;
   const cv = document.getElementById('ms-pad'), ctx = cv.getContext('2d');
   ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.strokeStyle = '#102e53';
   let down = false;
@@ -6194,7 +6201,7 @@ function dlgMySig(onApprove){
         const sc = Math.min(420 / im.width, 160 / im.height, 1);
         const c2 = document.createElement('canvas'); c2.width = Math.round(im.width * sc); c2.height = Math.round(im.height * sc);
         c2.getContext('2d').drawImage(im, 0, 0, c2.width, c2.height);
-        imgData = c2.toDataURL('image/png'); drew = false;
+        imgData = c2.toDataURL('image/png'); drew = false; uploaded = true;
         const pv = document.getElementById('ms-prev'); pv.classList.add('has'); pv.innerHTML = `<img src="${imgData}" alt="ลายเซ็น">`;
       };
       im.src = rd.result;
@@ -6202,18 +6209,18 @@ function dlgMySig(onApprove){
     rd.readAsDataURL(file);
   };
   document.getElementById('ms-clear').onclick = () => {
-    imgData = ''; drew = false; ctx.clearRect(0, 0, cv.width, cv.height);
+    imgData = ''; drew = false; uploaded = false; ctx.clearRect(0, 0, cv.width, cv.height);
     const pv = document.getElementById('ms-prev'); pv.classList.remove('has'); pv.textContent = 'ยังไม่มีลายเซ็น';
   };
   document.getElementById('ms-cancel').onclick = () => dlg.close();
-  if (onApprove) document.getElementById('ms-skip').onclick = () => { dlg.close(); onApprove(); };
+  if (onApprove && !delegated) document.getElementById('ms-skip').onclick = () => { dlg.close(); onApprove(); };
   f.onsubmit = e => {
     e.preventDefault();
     const finalSig = drew ? cv.toDataURL('image/png') : imgData;
-    if ((onApprove && !finalSig) || !setRoleSig(role, finalSig)) {
+    if ((delegated && !uploaded) || (onApprove && !finalSig) || !setRoleSig(role, finalSig)) {
       let err = f.querySelector('[role="alert"]');
       if (!err) { err = document.createElement('p'); err.setAttribute('role','alert'); f.append(err); }
-      err.textContent = !finalSig && onApprove ? 'กรุณาลงลายมือชื่อ หรือเลือกอนุมัติโดยไม่แนบภาพลายเซ็น' : 'บันทึกลายเซ็นไม่ได้ กรุณาตรวจสอบพื้นที่จัดเก็บของเบราว์เซอร์';
+      err.textContent = delegated && !uploaded ? 'กรุณาอัปโหลดภาพลายเซ็นที่ได้รับอนุญาตก่อนอนุมัติ' : !finalSig && onApprove ? 'กรุณาลงลายมือชื่อ หรือเลือกอนุมัติโดยไม่แนบภาพลายเซ็น' : 'บันทึกลายเซ็นไม่ได้ กรุณาตรวจสอบพื้นที่จัดเก็บของเบราว์เซอร์';
       return;
     }
     dlg.close();
