@@ -1309,6 +1309,14 @@ main .btn:not(.doc *):not(.bid-paper *){font-size:14px;font-weight:600}
   .tef-banner,.guide[open].tef-banner{padding:16px 13px}
 }
 
+.delegate-card{border:1px solid var(--line,#d7e0ec);border-radius:12px;background:#f4f8fc;padding:15px 17px;margin-top:12px;display:grid;gap:8px;max-width:680px}
+.delegate-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.delegate-card b{color:var(--ink)}.delegate-card p{margin:0;color:var(--muted);line-height:1.6}
+.delegate-pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.3}
+.delegate-pill.warn{background:#fff2df;border:1px solid #edd3ad;color:#894609}
+.delegate-pill.ok{background:#e4f4ed;border:1px solid #b7e2d1;color:#126851}
+.delegate-pill.err{background:#fdeceb;border:1px solid #f3c4be;color:#9d3423}
+.delegate-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
 </style>
 
 <div class="demo-strip gut" id="strip"></div>
@@ -3460,6 +3468,7 @@ async function reloadEntries(){ if (!ONLINE || !S.me) return; const {data, error
 const entriesOf = b => ONLINE ? (SRV_ENTRIES[b.id] || []) : (b.entries || []);
 let CLIENT_ID = '', BOOTED = false, NETMSG = '', BIDS_OK = true, CMT_ON = '', TIPS_OK = true;
 let REV = {}, SNAP = {}, MAILED = new Set(), pushing = false, dirty = false, pushTimer = 0;
+let DELEGATE_STATUS = [];
 
 let S;
 if (!ONLINE) {
@@ -3483,7 +3492,7 @@ function netErr(e){
   console.error(e);
 }
 async function pull(){
-  const [prof, bks, ml, rg, lk, bd, sp, tp, en, vr] = await Promise.all([
+  const [prof, bks, ml, rg, lk, bd, sp, tp, en, vr, da] = await Promise.all([
     sb.from('profiles').select('id,name,email,role,requested_at,decided_at').order('requested_at'),
     sb.from('handbooks').select('id,rev,data').order('created_at', {ascending:false}),
     sb.from('mail_log').select('id,book,recipients,data,send_state,send_note').order('at', {ascending:false}).limit(300),
@@ -3493,7 +3502,8 @@ async function pull(){
     sb.from('app_docs').select('data').eq('key', 'sponsors').maybeSingle(),
     sb.from('app_docs').select('data').eq('key', 'ppl_tips').maybeSingle(),
     sb.from('entries_light').select('id,book,no,club,source,data,created_at').order('created_at', {ascending:true}).limit(3000),
-    sb.from('app_docs').select('data').eq('key', 'vet_req').maybeSingle()
+    sb.from('app_docs').select('data').eq('key', 'vet_req').maybeSingle(),
+    sb.rpc('delegated_approval_statuses')
   ]);
   for (const r of [prof, bks, ml, rg]) if (r.error) throw r.error;
   /* ข้อความล็อกชุดที่ TEF Admin แก้ไว้ ถ้ายังไม่ได้รันสคริปต์ 0002 ตารางจะไม่มีคีย์นี้ ใช้ชุดที่มากับหน้าเว็บแทน */
@@ -3506,6 +3516,7 @@ async function pull(){
   S.users.forEach(u => { SNAP['u:' + u.id] = u.role; });
   S.books = (bks.data || []).map(r => { REV[r.id] = r.rev; SNAP[r.id] = JSON.stringify(r.data); return r.data; });
   S.mail = (ml.data || []).map(r => Object.assign({}, r.data, {id:r.id, book:r.book, ids:r.recipients || [], sst:r.send_state || '', snote:r.send_note || ''}));
+  DELEGATE_STATUS = da && !da.error ? (da.data || []) : [];
   MAILED = new Set(S.mail.map(m => m.id));
   S.reg = (rg.data && rg.data.data) || [];
   SNAP.reg = JSON.stringify(S.reg);
@@ -3745,6 +3756,43 @@ function sendMail(m){
   S.mail.unshift({id:rid('m'), at:now(), subject:m.subject, body:m.body, attach:m.attach || [], book:m.book || null,
     to:to.map(addr), cc:cc.map(addr), ids:[...to, ...cc].filter(x => typeof x !== 'string').map(x => x.id)});
 }
+function delegatedRequest(b, role){
+  return DELEGATE_STATUS.find(r => r.book_id === b.id && r.role === role && r.book_rev === REV[b.id] &&
+    !r.used_at && new Date(r.expires_at).getTime() > Date.now());
+}
+async function refreshDelegatedApproval(){
+  try { await pull(); renderAll(); }
+  catch(e) { netErr(e); renderAll(); }
+}
+let requestingDelegate = false;
+async function requestDelegatedApproval(){
+  if (requestingDelegate) return;
+  const b = D(), u = me(), role = u && u.role;
+  if (!ONLINE || !b.id || b.status !== 'approval' || !['approver','approver_pony'].includes(role)
+    || !proxyRoles().includes(window.ACT_AS) || !(b.pplOk || {})[role]) return;
+  const prev = delegatedRequest(b, role);
+  if (prev && prev.send_state === 'sent' && !prev.confirmed_at && !confirm('เคยส่งอีเมลคำขอไปแล้ว ต้องการยกเลิกลิงก์เดิมและส่งคำขอใหม่ใช่หรือไม่?')) return;
+  requestingDelegate = true;
+  renderStatus();
+  try {
+    clearTimeout(pushTimer);
+    for (let i=0; pushing && i<40; i++) await new Promise(r => setTimeout(r, 100));
+    if (pushing) throw new Error('กำลังบันทึกคู่มือ โปรดลองอีกครั้ง');
+    if (dirty) await pushNow();
+    if (dirty) throw new Error('บันทึกคู่มือไม่สำเร็จ โปรดลองอีกครั้ง');
+    const {data:mailId, error} = await sb.rpc('request_delegated_approval', {p_book:b.id, p_role:role});
+    if (error) throw error;
+    const {data:{session}} = await sb.auth.getSession();
+    if (!session) throw new Error('กรุณาเข้าสู่ระบบอีกครั้ง');
+    const response = await fetch(SUPA.url + '/functions/v1/send-mail', {method:'POST',
+      headers:{'Content-Type':'application/json', apikey:SUPA.key, Authorization:'Bearer ' + session.access_token},
+      body:JSON.stringify({ids:[mailId]})});
+    const result = await response.json();
+    if (!response.ok || result.sent !== 1) throw new Error('ส่งอีเมลไม่สำเร็จ กรุณาตรวจการตั้งค่าอีเมลแล้วส่งคำขอใหม่');
+    await refreshDelegatedApproval();
+  } catch(e) { alert(e.message || String(e)); await refreshDelegatedApproval(); }
+  finally { requestingDelegate = false; renderStatus(); }
+}
 function log(b, text){ const u = me(); b.hist.unshift({at:now(), by:u ? u.name : 'ระบบ', text}); }
 /* รายชื่อในคู่มืออาจมีข้อมูล FEI ต่อท้าย (ชื่อ, FEI ID, Level, NF) จึงเทียบเฉพาะส่วนชื่อ */
 const regFind = name => { const n = feiSplit(name || '')[0]; return n ? S.reg.find(r => feiSplit(r.name)[0] === n) : null; };
@@ -3754,6 +3802,8 @@ const link = b => `เปิดคู่มือในระบบ: ${location.
 /* ---------- workflow actions ---------- */
 function act(a, arg){
   const b = D(), u = me(); if (!b.id || !u) return;
+  if (a === 'request-delegated-approval') { requestDelegatedApproval(); return; }
+  if (a === 'refresh-delegated-approval') { refreshDelegatedApproval(); return; }
   const admins = holders('admin'), ev = eventName(b);
   S.flash = null;
   if (a === 'submit') {
@@ -3832,6 +3882,9 @@ function act(a, arg){
   } else if (a === 'approve') {
     if (!needApprovers(b).includes(u.role) || b.approvals[u.role]) return;
     const delegated = proxyRoles().includes(window.ACT_AS) && ['approver', 'approver_pony'].includes(u.role);
+    if (delegated && (!ONLINE || !delegatedRequest(b, u.role)?.confirmed_at || delegatedRequest(b, u.role)?.send_state !== 'sent')) {
+      alert('รอผู้มีอำนาจยืนยันคำขอทางอีเมลก่อนอนุมัติแทน'); return;
+    }
     if (delegated && arg !== 'sig-ready') { dlgMySig(() => act('approve', 'sig-ready')); return; }
     const savedSig = getRoleSig(u.role);
     if (!savedSig && arg !== 'skip-sig') { dlgMySig(() => act('approve', 'skip-sig')); return; }
@@ -4065,7 +4118,30 @@ function renderStatus(){
   const del = canDelBook(b) ? `<button type="button" class="btn danger" data-act="book-del">ลบคู่มือ</button>` : '';
   if (st === 'draft' || st === 'returned') acts = mine ? btn('submit', st === 'returned' ? 'ส่งฉบับแก้ไข' : 'ส่งให้เลขานุการฝ่ายตรวจ') : wait(w);
   else if (st === 'review') acts = mine ? back + btn('fwd-approve', b.pony ? 'ตรวจทานแล้ว ส่งคณะอนุกรรมการอนุมัติทั้งสองท่าน' : 'ตรวจทานแล้ว ส่งคณะอนุกรรมการอนุมัติ') : wait(w);
-  else if (st === 'approval') acts = mine ? back + ((b.pplOk || {})[u.role] ? btn('approve', 'อนุมัติเล่ม') : btn('ppl-ok', 'อนุมัติรายชื่อกรรมการ')) : wait(w);
+  else if (st === 'approval') {
+    const delegated = ONLINE && proxyRoles().includes(window.ACT_AS) && ['approver','approver_pony'].includes(u.role);
+    const req = delegated ? delegatedRequest(b, u.role) : null;
+    const confirmed = req && req.confirmed_at && req.send_state === 'sent';
+    acts = mine ? back + ((b.pplOk || {})[u.role]
+      ? (delegated ? (confirmed ? btn('approve', 'แนบภาพลายเซ็นและอนุมัติเล่ม') : '') : btn('approve', 'อนุมัติเล่ม'))
+      : btn('ppl-ok', 'อนุมัติรายชื่อกรรมการ')) : wait(w);
+    if (mine && delegated && (b.pplOk || {})[u.role]) {
+      const expTxt = req?.expires_at ? ` (ลิงก์หมดอายุ ${fmtTs(req.expires_at)})` : '';
+      const pill = requestingDelegate ? '<span class="delegate-pill warn">กำลังส่งอีเมล</span>'
+        : confirmed ? '<span class="delegate-pill ok">ยืนยันแล้ว</span>'
+        : req?.send_state === 'sent' ? '<span class="delegate-pill warn">รอผู้มีอำนาจยืนยัน</span>'
+        : req ? '<span class="delegate-pill err">ส่งไม่สำเร็จ</span>'
+        : '<span class="delegate-pill warn">ยังไม่ส่งคำขอ</span>';
+      const msg = requestingDelegate ? 'กำลังส่งอีเมลคำขอไปยังผู้มีอำนาจ...'
+        : confirmed ? 'ผู้มีอำนาจยืนยันทางอีเมลแล้ว กรุณาแนบภาพลายเซ็นที่ได้รับอนุญาตสำหรับคู่มือฉบับนี้'
+        : req?.send_state === 'sent' ? `ส่งอีเมลแล้ว รอผู้มีอำนาจกดยืนยันคำขอ${expTxt}`
+        : req ? 'ส่งอีเมลไม่สำเร็จ กรุณาส่งคำขอใหม่' : 'ส่งคำขอให้ผู้มีอำนาจตรวจสอบและยืนยันทางอีเมลก่อนลงนามแทน';
+      const cardBtns = confirmed || requestingDelegate ? ''
+        : req?.send_state === 'sent' ? `<div class="delegate-acts">${btn('refresh-delegated-approval', 'ตรวจสถานะ', '')}${btn('request-delegated-approval', 'ส่งคำขอใหม่', '')}</div>`
+        : `<div class="delegate-acts">${btn('request-delegated-approval', req ? 'ส่งคำขอใหม่' : 'ส่งอีเมลขอยืนยัน', '')}</div>`;
+      acts += `<div class="delegate-card"><div class="delegate-head"><b>การยืนยันอนุมัติแทน</b>${pill}</div><p>${msg}</p>${cardBtns}</div>`;
+    }
+  }
   else if (st === 'approved') acts = mine ? back + btn('to-admin', 'ส่งเรื่องประกาศ') : wait(w);
   else if (st === 'ready') acts = mine ? btn('publish', 'แจ้งผู้จัดว่าประกาศแล้ว') : wait(w);
   else acts = emerActs(b, u, mine, w) || `<span class="wait">ประกาศคู่มือแล้วเมื่อ ${fmtTs(b.announcedAt || b.publishedAt)}</span>`;
