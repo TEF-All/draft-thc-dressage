@@ -761,6 +761,7 @@ body.admin-layout-on #doc [data-bidx].al-sel{outline:2px solid #154c88;outline-o
 
 /* ---- Dressage app ---- */
 .demo-strip{background:var(--warn-soft);color:var(--ink);font-size:13px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding-block:7px}
+.demo-strip[hidden]{display:none}
 .demo-strip b{color:var(--warn)}
 .demo-strip .btn{padding:3px 11px;font-size:12.5px}
 .demo-strip .sp{flex:1}
@@ -1385,7 +1386,7 @@ main .btn:not(.doc *):not(.bid-paper *){font-size:14px;font-weight:600}
 <section id="v-pending" hidden><div class="login-wrap" id="pending"></div></section>
 <section id="v-books" hidden><div class="read" id="books"></div></section>
 <section id="v-bid" hidden><div class="read" id="bid"></div><input type="file" id="bid-file" accept=".pdf,image/*,.png,.jpg,.jpeg,.gif,.webp,.bmp,.svg,.heic,.heif,.tif,.tiff,.avif" hidden>
-<input type="file" id="sig-file" accept="image/*" hidden></section>
+</section>
 <section id="v-builder" hidden>
   <div class="bar">
     <button type="button" class="btn" data-go="books">← รายการคู่มือ</button>
@@ -3440,7 +3441,7 @@ async function reloadEntries(){ if (!ONLINE || !S.me) return; const {data, error
 const entriesOf = b => ONLINE ? (SRV_ENTRIES[b.id] || []) : (b.entries || []);
 let CLIENT_ID = '', BOOTED = false, NETMSG = '', BIDS_OK = true, CMT_ON = '', TIPS_OK = true;
 let REV = {}, SNAP = {}, MAILED = new Set(), pushing = false, dirty = false, pushTimer = 0;
-let DELEGATE_STATUS = [];
+let PROOFS = [], PROOF_OK = false;   /* หลักฐานการอนุมัติแทน (supabase/migrations/0021) ฐานข้อมูลส่งให้เฉพาะทีม TEF */
 
 let S;
 if (!ONLINE) {
@@ -3475,7 +3476,7 @@ async function pull(){
     sb.from('app_docs').select('data').eq('key', 'ppl_tips').maybeSingle(),
     sb.from('entries_light').select('id,book,no,club,source,data,created_at').order('created_at', {ascending:true}).limit(3000),
     sb.from('app_docs').select('data').eq('key', 'vet_req').maybeSingle(),
-    sb.rpc('delegated_approval_statuses')
+    sb.rpc('approval_proofs')
   ]);
   for (const r of [prof, bks, ml, rg]) if (r.error) throw r.error;
   /* ข้อความล็อกชุดที่ TEF Admin แก้ไว้ ถ้ายังไม่ได้รันสคริปต์ 0002 ตารางจะไม่มีคีย์นี้ ใช้ชุดที่มากับหน้าเว็บแทน */
@@ -3488,7 +3489,7 @@ async function pull(){
   S.users.forEach(u => { SNAP['u:' + u.id] = u.role; });
   S.books = (bks.data || []).map(r => { REV[r.id] = r.rev; SNAP[r.id] = JSON.stringify(r.data); return r.data; });
   S.mail = (ml.data || []).map(r => Object.assign({}, r.data, {id:r.id, book:r.book, ids:r.recipients || [], sst:r.send_state || '', snote:r.send_note || ''}));
-  DELEGATE_STATUS = da && !da.error ? (da.data || []) : [];
+  PROOF_OK = !!(da && !da.error); PROOFS = PROOF_OK ? (da.data || []) : [];   /* ยังไม่รัน 0021 = false อนุมัติแทนไม่ได้ */
   MAILED = new Set(S.mail.map(m => m.id));
   S.reg = (rg.data && rg.data.data) || [];
   SNAP.reg = JSON.stringify(S.reg);
@@ -3636,13 +3637,19 @@ const EMPTY = {id:'', status:'draft', ver:'0.1', values:{}, people:{}, comments:
 const D = () => S.books.find(b => b.id === S.cur) || EMPTY;
 const vis = b => !b.only || b.only.includes('dressage');
 let CAN_ACT = false;
+/* อนุมัติแทนได้เฉพาะเลขานุการฝ่าย · TEF Admin ทำแทนได้แค่เลขานุการฝ่าย ตรงกับ private.my_role() ใน supabase/migrations/0021 */
+const ownUser = () => S.users.find(x => x.id === S.me) || null;
 const proxyRoles = () => {
-  const own = S.users.find(x => x.id === S.me);
-  return !CAN_ACT ? [] : own && own.role === 'admin' ? ['reviewer', 'approver', 'approver_pony'] : ['approver', 'approver_pony'];
+  const own = ownUser();
+  return !CAN_ACT || !own ? [] : own.role === 'admin' ? ['reviewer'] : own.role === 'reviewer' ? ['approver', 'approver_pony'] : [];
 };
+const delegating = () => ['approver', 'approver_pony'].includes(window.ACT_AS) && proxyRoles().includes(window.ACT_AS);
+/* ชื่อใน name ถูกเขียนลงคู่มือและอีเมล ซึ่งผู้จัดอ่านได้ ตอนอนุมัติแทนจึงใช้แค่ชื่อบทบาท ชื่อจริงอยู่ในบันทึกหลักฐานของทีม TEF · real ใช้แสดงบนแถบหัวเท่านั้น */
 const me = () => {
-  const u = S.users.find(x => x.id === S.me) || null;
-  return u && proxyRoles().includes(window.ACT_AS) ? {...u, role:window.ACT_AS, name:`${u.name} (ทำแทน${ROLES[window.ACT_AS].th})`} : u;
+  const u = ownUser();
+  if (!u || !proxyRoles().includes(window.ACT_AS)) return u;
+  const real = `${u.name} (ทำแทน${ROLES[window.ACT_AS].th})`;
+  return {...u, role:window.ACT_AS, real, name:delegating() ? ROLES[window.ACT_AS].th : real};
 };
 const actSelect = () => !CAN_ACT ? '' : `<label class="act-as">ปฏิบัติงานแทน <select class="inp" data-actas aria-label="เลือกบทบาทที่จะทำแทน"><option value="">บทบาทของฉัน</option>${proxyRoles().map(r => `<option value="${r}"${window.ACT_AS === r ? ' selected' : ''}>${ROLES[r].th}</option>`).join('')}</select></label>`;
 document.addEventListener('change', e => {
@@ -3732,42 +3739,71 @@ function sendMail(m){
   S.mail.unshift({id:rid('m'), at:now(), subject:m.subject, body:m.body, attach:m.attach || [], book:m.book || null,
     to:to.map(addr), cc:cc.map(addr), ids:[...to, ...cc].filter(x => typeof x !== 'string').map(x => x.id)});
 }
-function delegatedRequest(b, role){
-  return DELEGATE_STATUS.find(r => r.book_id === b.id && r.role === role && r.book_rev === REV[b.id] &&
-    !r.used_at && new Date(r.expires_at).getTime() > Date.now());
+/* ---------- อนุมัติแทน: หลักฐานเก็บในระบบ ไม่ส่งอีเมล ผู้จัดไม่เห็น ---------- */
+const PROOF_MAX = 5 * 1024 * 1024, PROOF_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'];
+const liveProof = (b, role) => PROOFS.find(p => p.book_id === b.id && p.role === role && !p.used_at && !p.voided_at);
+const canReadProofs = () => { const u = ownUser(); return !!u && ['admin', 'reviewer', 'approver', 'approver_pony'].includes(u.role); };
+async function loadProofs(){
+  const {data, error} = await sb.rpc('approval_proofs');
+  PROOF_OK = !error; if (!error) PROOFS = data || [];
 }
-async function refreshDelegatedApproval(){
-  try { await pull(); renderAll(); }
-  catch(e) { netErr(e); renderAll(); }
+/* บันทึกคู่มือที่ค้างอยู่ให้เสร็จก่อน ฐานข้อมูลจึงเห็นว่าอนุมัติรายชื่อกรรมการแล้ว */
+async function flushSave(){
+  clearTimeout(pushTimer);
+  for (let i = 0; pushing && i < 40; i++) await new Promise(r => setTimeout(r, 100));
+  if (!pushing && dirty) await pushNow();
+  if (pushing || dirty) throw new Error('บันทึกคู่มือไม่สำเร็จ กรุณาลองอีกครั้ง');
 }
-let requestingDelegate = false;
-async function requestDelegatedApproval(){
-  if (requestingDelegate) return;
-  const b = D(), u = me(), role = u && u.role;
-  if (!ONLINE || !b.id || b.status !== 'approval' || !['approver','approver_pony'].includes(role)
-    || !proxyRoles().includes(window.ACT_AS) || !(b.pplOk || {})[role]) return;
-  const prev = delegatedRequest(b, role);
-  if (prev && prev.send_state === 'sent' && !prev.confirmed_at && !confirm('เคยส่งอีเมลคำขอไปแล้ว ต้องการยกเลิกลิงก์เดิมและส่งคำขอใหม่ใช่หรือไม่?')) return;
-  requestingDelegate = true;
-  renderStatus();
-  try {
-    clearTimeout(pushTimer);
-    for (let i=0; pushing && i<40; i++) await new Promise(r => setTimeout(r, 100));
-    if (pushing) throw new Error('กำลังบันทึกคู่มือ โปรดลองอีกครั้ง');
-    if (dirty) await pushNow();
-    if (dirty) throw new Error('บันทึกคู่มือไม่สำเร็จ โปรดลองอีกครั้ง');
-    const {data:mailId, error} = await sb.rpc('request_delegated_approval', {p_book:b.id, p_role:role});
-    if (error) throw error;
-    const {data:{session}} = await sb.auth.getSession();
-    if (!session) throw new Error('กรุณาเข้าสู่ระบบอีกครั้ง');
-    const response = await fetch(SUPA.url + '/functions/v1/send-mail', {method:'POST',
-      headers:{'Content-Type':'application/json', apikey:SUPA.key, Authorization:'Bearer ' + session.access_token},
-      body:JSON.stringify({ids:[mailId]})});
-    const result = await response.json();
-    if (!response.ok || result.sent !== 1) throw new Error('ส่งอีเมลไม่สำเร็จ กรุณาตรวจการตั้งค่าอีเมลแล้วส่งคำขอใหม่');
-    await refreshDelegatedApproval();
-  } catch(e) { alert(e.message || String(e)); await refreshDelegatedApproval(); }
-  finally { requestingDelegate = false; renderStatus(); }
+const fileData = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(new Error('อ่านไฟล์ไม่สำเร็จ')); r.readAsDataURL(f); });
+function dlgProof(){
+  const b = D(), role = me().role, f = document.getElementById('dlg-form');
+  f.innerHTML = `<h3>แนบหลักฐานการอนุมัติแทน</h3>
+    <p class="hint" style="margin:0">หลักฐานที่${esc(ROLES[role].th)}ยืนยันให้อนุมัติแทน เช่น ภาพหน้าจอข้อความ หรือหนังสือมอบหมาย เก็บเป็นบันทึกในระบบ เห็นเฉพาะทีม TEF ไม่ส่งอีเมล ผู้จัดไม่เห็น และลบภายหลังไม่ได้</p>
+    <label class="bid-l">ไฟล์หลักฐาน (PNG, JPG, WEBP หรือ PDF ไม่เกิน ${td(5)} MB)<input class="inp" type="file" name="file" accept="${PROOF_TYPES.join(',')}" required></label>
+    <label class="bid-l">รายละเอียด (ไม่บังคับ)<input class="inp" name="note" maxlength="500" placeholder="เช่น ยืนยันทางโทรศัพท์ เวลา 10:30 น."></label>
+    <p class="late" role="alert" id="pf-err" hidden></p>
+    <div class="dlg-acts"><button type="button" class="btn" id="pf-cancel">ยกเลิก</button><button type="submit" class="btn primary" id="pf-ok">บันทึกหลักฐาน</button></div>`;
+  const err = t => { const e = document.getElementById('pf-err'); if (e) { e.textContent = t; e.hidden = !t; } };
+  document.getElementById('pf-cancel').onclick = () => dlg.close();
+  f.elements.file.onchange = () => err('');
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const file = f.elements.file.files[0], ok = document.getElementById('pf-ok');
+    if (!file || !PROOF_TYPES.includes(file.type)) { err('กรุณาเลือกไฟล์ PNG, JPG, WEBP หรือ PDF'); return; }
+    if (file.size > PROOF_MAX) { err('ไฟล์ใหญ่เกิน 5 MB กรุณาย่อขนาดแล้วแนบใหม่'); return; }
+    err(''); ok.disabled = true; ok.textContent = 'กำลังบันทึก…';
+    try {
+      const data = await fileData(file);
+      await flushSave();
+      const {error} = await sb.rpc('approval_proof_add', {p_book:b.id, p_role:role, p_file:file.name, p_data:data, p_note:f.elements.note.value.trim()});
+      if (error) throw error;
+      await loadProofs();
+      dlg.close(); renderAll(); flash('บันทึกหลักฐานแล้ว');
+    } catch (x) { console.error(x); err(x.message || String(x)); ok.disabled = false; ok.textContent = 'บันทึกหลักฐาน'; }
+  };
+  dlg.showModal();
+}
+async function openProof(id){
+  const p = PROOFS.find(x => x.id === id); if (!p) return;
+  const {data, error} = await sb.rpc('approval_proof_file', {p_id:id});
+  const m = !error && typeof data === 'string' && /^data:(image\/(?:png|jpeg|webp)|application\/pdf);base64,([A-Za-z0-9+/]+=*)$/.exec(data);
+  if (!m) { alert('เปิดหลักฐานไม่สำเร็จ กรุณาลองอีกครั้ง'); return; }
+  const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(m[2]), c => c.charCodeAt(0))], {type:m[1]})), a = document.createElement('a');
+  a.href = url; a.download = p.file_name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+const proofBtn = p => `<button type="button" class="add" data-do="proof-open" data-arg="${esc(p.id)}">ดาวน์โหลด</button>`;
+function proofPanel(b){
+  const list = canReadProofs() ? PROOFS.filter(p => p.book_id === b.id) : [];
+  return !list.length ? '' : `<div class="panel"><details class="more"><summary>หลักฐานการอนุมัติแทน (${td(list.length)}) · เห็นเฉพาะทีม TEF</summary><ul class="hist">${list.map(p => `<li><time>${fmtTs(Date.parse(p.created_at))} · ${esc(p.uploaded_name)}</time>แทน${esc(ROLES[p.role].th)} · ${esc(p.file_name)} · ${p.used_at ? `ใช้อนุมัติแล้ว ${fmtTs(Date.parse(p.used_at))}` : p.voided_at ? 'ไม่ได้ใช้' : 'รอใช้อนุมัติ'}${p.note ? `<br>${esc(p.note)}` : ''} ${proofBtn(p)}</li>`).join('')}</ul></details></div>`;
+}
+/* ภาพลายเซ็นในเล่ม: เลขานุการฝ่ายเท่านั้นที่แนบได้ หลังบทบาทนั้นอนุมัติแล้วและก่อนประกาศ */
+function sigPanel(b){
+  const own = ownUser();
+  if (!own || own.role !== 'reviewer' || delegating() || !['approval', 'approved', 'ready'].includes(b.status)) return '';
+  const rows = needApprovers(b).filter(r => b.approvals[r]);
+  return !rows.length ? '' : `<div class="panel"><h3 style="margin:0">ภาพลายเซ็นในเล่ม</h3><p class="hint" style="margin:4px 0 0">เลขานุการฝ่ายเป็นผู้แนบ อัปโหลดใหม่ทุกครั้ง ระบบไม่เก็บไว้ใช้กับเล่มอื่น</p>${rows.map(r => { const has = validSignature((b.sigImg || {})[r]);
+    return `<div class="row-acts" style="margin-top:8px"><span>${esc(ROLES[r].th)}</span><span class="${has ? 'okc' : 'late'}">${has ? 'แนบแล้ว' : 'ยังไม่แนบ'}</span><button type="button" class="btn" data-do="sig-set" data-arg="${r}">${has ? 'อัปโหลดใหม่' : 'อัปโหลดภาพลายเซ็น'}</button></div>`; }).join('')}</div>`;
 }
 function log(b, text){ const u = me(); b.hist.unshift({at:now(), by:u ? u.name : 'ระบบ', text}); }
 /* รายชื่อในคู่มืออาจมีข้อมูล FEI ต่อท้าย (ชื่อ, FEI ID, Level, NF) จึงเทียบเฉพาะส่วนชื่อ */
@@ -3778,8 +3814,7 @@ const link = b => `เปิดคู่มือในระบบ: ${location.
 /* ---------- workflow actions ---------- */
 function act(a, arg){
   const b = D(), u = me(); if (!b.id || !u) return;
-  if (a === 'request-delegated-approval') { requestDelegatedApproval(); return; }
-  if (a === 'refresh-delegated-approval') { refreshDelegatedApproval(); return; }
+  if (a === 'proof-add') { if (delegating() && PROOF_OK) dlgProof(); return; }
   const admins = holders('admin'), ev = eventName(b);
   S.flash = null;
   if (a === 'submit') {
@@ -3854,21 +3889,18 @@ function act(a, arg){
     if (!needApprovers(b).includes(u.role)) return;
     b.pplOk = b.pplOk || {}; b.pplOk[u.role] = now();
     log(b, 'อนุมัติรายชื่อกรรมการ');
-    S.flash = {ok:true, t:'อนุมัติรายชื่อกรรมการแล้ว กดอนุมัติเล่มได้เลย'};
+    S.flash = {ok:true, t:delegating() ? 'อนุมัติรายชื่อกรรมการแล้ว ขั้นต่อไปแนบหลักฐานการอนุมัติแทน' : 'อนุมัติรายชื่อกรรมการแล้ว กดอนุมัติเล่มได้เลย'};
   } else if (a === 'approve') {
     if (!needApprovers(b).includes(u.role) || b.approvals[u.role]) return;
-    const delegated = proxyRoles().includes(window.ACT_AS) && ['approver', 'approver_pony'].includes(u.role);
-    if (delegated && (!ONLINE || !delegatedRequest(b, u.role)?.confirmed_at || delegatedRequest(b, u.role)?.send_state !== 'sent')) {
-      alert('รอผู้มีอำนาจยืนยันคำขอทางอีเมลก่อนอนุมัติแทน'); return;
-    }
-    if (delegated && arg !== 'sig-ready') { dlgMySig(() => act('approve', 'sig-ready')); return; }
-    const savedSig = getRoleSig(u.role);
-    if (!savedSig && arg !== 'skip-sig') { dlgMySig(() => act('approve', 'skip-sig')); return; }
-    if (!savedSig) {
-      if (b.sigImg) delete b.sigImg[u.role];
-      if (b.sigs) delete b.sigs[u.role];
-    }
-    if (savedSig) { b.sigImg = b.sigImg || {}; b.sigImg[u.role] = savedSig; }
+    /* เลขานุการฝ่ายอนุมัติแทน: ต้องมีหลักฐานในระบบ และอัปโหลดภาพลายเซ็นใหม่ทุกครั้ง (ฐานข้อมูลตรวจซ้ำ)
+       ผู้อนุมัติตัวจริง: ยืนยันแล้วอนุมัติได้เลย ภาพลายเซ็นเลขานุการฝ่ายเป็นผู้แนบ (sigPanel) */
+    if (delegating()) {
+      const proof = liveProof(b, u.role);
+      if (!proof) { alert('กรุณาแนบหลักฐานก่อนอนุมัติแทน'); return; }
+      if (!arg || !validSignature(arg.sig)) { dlgSig(u.role, sig => act('approve', {sig}), true); return; }
+      (b.sigImg = b.sigImg || {})[u.role] = arg.sig;
+      proof.used_at = new Date().toISOString();
+    } else if (!confirm(`อนุมัติคู่มือ “${ev}” ใช่หรือไม่`)) return;
     b.approvals[u.role] = now(); log(b, 'อนุมัติ');
     if (needApprovers(b).every(r => b.approvals[r])) finalize(b);
   } else if (a === 'emer-req') {
@@ -3999,7 +4031,7 @@ function finalize(b){
   log(b, 'อนุมัติครบ ระบบแจ้งผู้จัดและส่งเรื่องกลับเลขานุการฝ่าย');
   const cc = [...holders('admin'), ...holders('reviewer'), ...signers];
   sendMail({to:[owner], cc, attach:[pdfName(b), b.schedFile && b.schedFile.name, xlsxName(b)].filter(Boolean), book:b.id, subject:`[ผ่านการอนุมัติ] ${ev}`,
-    body:`เรียน ${owner ? owner.name : 'ผู้จัดการแข่งขัน'}\n\nคู่มือการแข่งขัน ${ev} ผ่านการอนุมัติแล้ว ฉบับ v${b.ver}\nวันแข่ง: ${td(fmtRange(b.values.event_dates))}\n\nเอกสารแนบลงนามอิเล็กทรอนิกส์โดย\n${signers.map(x => `- ${x.name} (${ROLES[x.role].th}) เมื่อ ${fmtTs(b.approvals[x.role])}`).join('\n')}\n\nตรวจทานโดย ${holders('reviewer').map(x => x.name).join(', ')}\n\nสมาคมกีฬาขี่ม้าแห่งประเทศไทย`});
+    body:`เรียน ${owner ? owner.name : 'ผู้จัดการแข่งขัน'}\n\nคู่มือการแข่งขัน ${ev} ผ่านการอนุมัติแล้ว ฉบับ v${b.ver}\nวันแข่ง: ${td(fmtRange(b.values.event_dates))}\n\nอนุมัติในนาม\n${signers.map(x => `- ${x.name} (${ROLES[x.role].th}) เมื่อ ${fmtTs(b.approvals[x.role])}`).join('\n')}\n\nตรวจทานโดย ${holders('reviewer').map(x => x.name).join(', ')}\n\nสมาคมกีฬาขี่ม้าแห่งประเทศไทย`});
   sendMail({to:holders('reviewer'), cc:holders('admin'), book:b.id, subject:`[อนุมัติครบ รอส่งเรื่อง] ${ev}`,
     body:`คู่มือ ${ev} ผ่านการอนุมัติครบแล้ว กรุณากด “ส่งเรื่องให้ TEF Admin ประกาศคู่มือ” เพื่อแจ้งชมรมและสโมสรสมาชิก\n\n${link(b)}`});
 }
@@ -4092,28 +4124,11 @@ function renderStatus(){
   if (st === 'draft' || st === 'returned') acts = mine ? btn('submit', st === 'returned' ? 'ส่งฉบับแก้ไข' : 'ส่งให้เลขานุการฝ่ายตรวจ') : wait(w);
   else if (st === 'review') acts = mine ? back + btn('fwd-approve', b.pony ? 'ตรวจทานแล้ว ส่งคณะอนุกรรมการอนุมัติทั้งสองท่าน' : 'ตรวจทานแล้ว ส่งคณะอนุกรรมการอนุมัติ') : wait(w);
   else if (st === 'approval') {
-    const delegated = ONLINE && proxyRoles().includes(window.ACT_AS) && ['approver','approver_pony'].includes(u.role);
-    const req = delegated ? delegatedRequest(b, u.role) : null;
-    const confirmed = req && req.confirmed_at && req.send_state === 'sent';
-    acts = mine ? back + ((b.pplOk || {})[u.role]
-      ? (delegated ? (confirmed ? btn('approve', 'แนบภาพลายเซ็นและอนุมัติเล่ม') : '') : btn('approve', 'อนุมัติเล่ม'))
-      : btn('ppl-ok', 'อนุมัติรายชื่อกรรมการ')) : wait(w);
-    if (mine && delegated && (b.pplOk || {})[u.role]) {
-      const expTxt = req?.expires_at ? ` (ลิงก์หมดอายุ ${fmtTs(req.expires_at)})` : '';
-      const pill = requestingDelegate ? '<span class="delegate-pill warn">กำลังส่งอีเมล</span>'
-        : confirmed ? '<span class="delegate-pill ok">ยืนยันแล้ว</span>'
-        : req?.send_state === 'sent' ? '<span class="delegate-pill warn">รอผู้มีอำนาจยืนยัน</span>'
-        : req ? '<span class="delegate-pill err">ส่งไม่สำเร็จ</span>'
-        : '<span class="delegate-pill warn">ยังไม่ส่งคำขอ</span>';
-      const msg = requestingDelegate ? 'กำลังส่งอีเมลคำขอไปยังผู้มีอำนาจ...'
-        : confirmed ? 'ผู้มีอำนาจยืนยันทางอีเมลแล้ว กรุณาแนบภาพลายเซ็นที่ได้รับอนุญาตสำหรับคู่มือฉบับนี้'
-        : req?.send_state === 'sent' ? `ส่งอีเมลแล้ว รอผู้มีอำนาจกดยืนยันคำขอ${expTxt}`
-        : req ? 'ส่งอีเมลไม่สำเร็จ กรุณาส่งคำขอใหม่' : 'ส่งคำขอให้ผู้มีอำนาจตรวจสอบและยืนยันทางอีเมลก่อนลงนามแทน';
-      const cardBtns = confirmed || requestingDelegate ? ''
-        : req?.send_state === 'sent' ? `<div class="delegate-acts">${btn('refresh-delegated-approval', 'ตรวจสถานะ', '')}${btn('request-delegated-approval', 'ส่งคำขอใหม่', '')}</div>`
-        : `<div class="delegate-acts">${btn('request-delegated-approval', req ? 'ส่งคำขอใหม่' : 'ส่งอีเมลขอยืนยัน', '')}</div>`;
-      acts += `<div class="delegate-card"><div class="delegate-head"><b>การยืนยันอนุมัติแทน</b>${pill}</div><p>${msg}</p>${cardBtns}</div>`;
-    }
+    const pplDone = (b.pplOk || {})[u.role], byProxy = delegating(), proof = byProxy ? liveProof(b, u.role) : null;
+    acts = mine ? back + (!pplDone ? btn('ppl-ok', 'อนุมัติรายชื่อกรรมการ') : !byProxy ? btn('approve', 'อนุมัติเล่ม') : proof ? btn('approve', 'แนบภาพลายเซ็นและอนุมัติเล่ม') : '') : wait(w);
+    if (mine && byProxy && pplDone) acts += `<div class="delegate-card"><div class="delegate-head"><b>หลักฐานการอนุมัติแทน</b><span class="delegate-pill ${!PROOF_OK ? 'err' : proof ? 'ok' : 'warn'}">${!PROOF_OK ? 'ยังไม่เปิดใช้' : proof ? 'มีหลักฐานแล้ว' : 'ยังไม่มีหลักฐาน'}</span></div>
+      <p>${!PROOF_OK ? 'ฐานข้อมูลยังไม่พร้อมเก็บหลักฐาน จึงยังอนุมัติแทนไม่ได้ กรุณาแจ้ง TEF Admin' : proof ? `${esc(proof.file_name)} · ${fmtTs(Date.parse(proof.created_at))}` : 'แนบหลักฐานที่ผู้อนุมัติยืนยันก่อนอนุมัติแทน เก็บเป็นบันทึกในระบบ เห็นเฉพาะทีม TEF'}</p>
+      ${!PROOF_OK ? '' : `<div class="delegate-acts">${btn('proof-add', proof ? 'แนบหลักฐานใหม่' : 'แนบหลักฐาน', proof ? '' : 'primary')}${proof ? proofBtn(proof) : ''}</div>`}</div>`;
   }
   else if (st === 'approved') acts = mine ? back + btn('to-admin', 'ส่งเรื่องประกาศ') : wait(w);
   else if (st === 'ready') acts = mine ? btn('publish', 'แจ้งผู้จัดว่าประกาศแล้ว') : wait(w);
@@ -4237,11 +4252,9 @@ function pplPanel(b, u){
         ? '<span class="late">มีชื่อที่ท่านกดไม่ผ่าน อนุมัติรายชื่อไม่ได้ ให้กดส่งกลับให้ผู้จัดแก้</span>'
         : '<button type="button" class="btn primary" data-do="ppl-ok">อนุมัติรายชื่อกรรมการ</button>'}<button type="button" class="btn" data-do="ppl-back">ไม่ผ่าน ส่งกลับให้แก้รายชื่อ</button></div>` : '';
   const emerLog = (b.pplEmer || []).length ? `<details class="more" style="margin-top:8px"><summary>ประวัติเปลี่ยนตัวฉุกเฉิน (${td(b.pplEmer.length)})</summary><ul class="hist">${b.pplEmer.slice().reverse().map(e => `<li>${esc(e.from)} → <b>${esc(e.to)}</b> · ${esc(e.why)} <time>${esc(e.by)} · ${fmtTs(e.at)}</time></li>`).join('')}</ul></details>` : '';
-  const sigBtn = isApprover && u.role !== 'approver' && ['approval', 'approved', 'published', 'announced'].includes(b.status)
-    ? `<div class="row-acts" style="margin-top:8px"><button type="button" class="btn" data-do="sig-up">${(b.sigImg || {})[u.role] ? 'เปลี่ยนไฟล์ลายเซ็นของฉัน' : 'แนบไฟล์ลายเซ็นของฉัน (รูปภาพ)'}</button>${(b.sigImg || {})[u.role] ? '<span class="okc">แนบลายเซ็นแล้ว ขึ้นในช่องเซ็นหน้า GENERAL CONDITIONS</span>' : '<span class="hint">ลายเซ็นจะไปอยู่ในช่องว่างเหนือชื่อท่านในเล่ม</span>'}</div>` : '';
   return `<div class="panel"><div class="head-row"><div><div class="eyebrow">รายชื่อคนทำงานในเล่มนี้</div><h3 style="margin:2px 0 0">กรรมการและเจ้าหน้าที่</h3></div><span>${state}</span></div>
     <div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>ตำแหน่ง</th><th>ชื่อ</th></tr></thead><tbody>${list}${cmRows}</tbody></table></div>
-    <p class="hint" style="margin:8px 0 0">ผู้อนุมัติกด ✓ ผ่าน หรือ ✗ ไม่ผ่านทีละชื่อ ชื่อที่ไม่ผ่านจะเป็นข้อคิดเห็นถึงผู้จัดให้แก้ · TEF Admin เปลี่ยนตัวฉุกเฉินได้ทุกเวลา</p>${acts}${emerLog}${sigBtn}</div>`;
+    <p class="hint" style="margin:8px 0 0">ผู้อนุมัติกด ✓ ผ่าน หรือ ✗ ไม่ผ่านทีละชื่อ ชื่อที่ไม่ผ่านจะเป็นข้อคิดเห็นถึงผู้จัดให้แก้ · TEF Admin เปลี่ยนตัวฉุกเฉินได้ทุกเวลา</p>${acts}${emerLog}</div>`;
 }
 function renderFlow(){
   const b = D(), u = me(), out = [];
@@ -4256,6 +4269,7 @@ function renderFlow(){
   out.push(`<div class="panel"><div class="row-acts" style="justify-content:space-between"><span>${dl.join('<br>')}</span></div><div style="margin-top:6px">${pony}</div></div>`);
   /* the officials named in this handbook: the approvers sign these off before the handbook itself */
   out.push(pplPanel(b, u));
+  out.push(sigPanel(b));
   /* comment thread */
   out.push(notesPanel(b));
   /* after the announcement: reports and results */
@@ -4270,6 +4284,7 @@ function renderFlow(){
     const resRow = `<tr><td>ผลการแข่งขัน (Excel)</td><td>${esc(roleName('owner', b))}</td><td>${res.sentAt ? fmtTs(res.sentAt) : '—'}</td><td>${res.receivedAt ? `<span class="okc">ได้รับ ${esc(res.file)}</span>` : now() > due ? '<span class="late">เลยกำหนด</span>' : 'รอไฟล์'}</td><td>${res.receivedAt ? '' : '<button type="button" class="btn sim" data-do="xlsx">แนบไฟล์ Excel</button>'}</td></tr>`;
     out.push(`<div class="panel"><h3>รายงานหลังการแข่งขัน · ส่งกลับภายใน 72 ชั่วโมงหลังจบการแข่งขัน (${due ? fmtTs(due) : '—'})</h3><div class="tbl-wrap"><table><thead><tr><th>ตำแหน่ง</th><th>ชื่อ / อีเมล (จากทะเบียนคนทำงาน)</th><th>ส่งแบบฟอร์มเมื่อ</th><th>สถานะ</th><th></th></tr></thead><tbody>${rows}${resRow}</tbody></table></div></div>`);
   }
+  out.push(proofPanel(b));
   out.push(`<div class="panel"><details class="more"><summary>บันทึกการดำเนินการ (${td(b.hist.length)})</summary><ul class="hist">${b.hist.map(h => `<li><time>${fmtTs(h.at)} · ${esc(h.by)}</time>${esc(h.text)}</li>`).join('') || '<li class="muted">ยังไม่มี</li>'}</ul></details></div>`);
   const top = document.getElementById('notes')?.scrollTop || 0;
   document.getElementById('flow').innerHTML = out.join('');
@@ -5624,19 +5639,6 @@ function dlgBidDel(q){
   dlg.showModal();
 }
 
-document.getElementById('sig-file').addEventListener('change', e => {
-  const f = e.target.files[0], b = D(), u = me();
-  if (!f || !b || !needApprovers(b).includes(u.role)) return;
-  const fr = new FileReader();
-  fr.onload = () => {
-    b.sigImg = b.sigImg || {};
-    b.sigImg[u.role] = fr.result;
-    log(b, 'แนบไฟล์ลายเซ็น');
-    if (!save()) { delete b.sigImg[u.role]; save(); }
-    renderAll();
-  };
-  fr.readAsDataURL(f);
-});
 document.getElementById('spons-file').addEventListener('change', async e => {
   const f = e.target.files[0];
   if (!f) return;
@@ -6011,7 +6013,7 @@ function renderHeader(v){
   drawHeader(v);
   const u=me();
   menuButton.hidden=!u;
-  menuButton.firstChild.textContent=u ? u.name : '';
+  menuButton.firstChild.textContent=u ? (u.real || u.name) : '';
   menuOpen(false);
 }
 function drawHeader(v){
@@ -6023,8 +6025,7 @@ function drawHeader(v){
   if (u.role === 'admin') tabs.push(['users', 'ผู้ใช้' + (holders('pending').length ? `<span class="badge">${td(holders('pending').length)}</span>` : '')], ['staff', 'ทะเบียนคนทำงาน'], ['locked', 'ข้อความล็อก'], ['spons', 'ผู้สนับสนุน']);
   tabs.push(['mail', 'อีเมล']);
   nav.innerHTML = `<a href="https://tef-all.github.io/draft-thc-main/">หน้าแรก</a>` + tabs.map(([k, t]) => `<a href="#" data-go="${k}"${(v === k || (v === 'edit' && k === 'books')) ? ' aria-current="page"' : ''}>${t}</a>`).join('');
-  const sigBtn = ['admin', 'approver', 'approver_pony'].includes(u.role) ? `<button type="button" class="btn" data-do="my-sig">${getRoleSig(u.role) ? 'ลายเซ็น ✓' : 'ตั้งค่าลายเซ็น'}</button>` : '';
-  who.innerHTML = actSelect() + sigBtn + `<a class="btn other-site" href="https://tef-all.github.io/tef-thc-dressage-oc/">ไปเว็บผู้จัดการแข่งขัน ↗</a><div class="av" aria-hidden="true">${esc(u.name.replace(/^คุณ/, '').trim().charAt(0))}</div><div class="who-t"><b>${esc(u.name)}</b><small>${esc(ROLES[u.role].th)}</small></div><button type="button" class="btn" data-do="logout">ออกจากระบบ</button>`;
+  who.innerHTML = actSelect() + `<a class="btn other-site" href="https://tef-all.github.io/tef-thc-dressage-oc/">ไปเว็บผู้จัดการแข่งขัน ↗</a><div class="av" aria-hidden="true">${esc((u.real || u.name).replace(/^คุณ/, '').trim().charAt(0))}</div><div class="who-t"><b>${esc(u.real || u.name)}</b><small>${esc(ROLES[u.role].th)}</small></div><button type="button" class="btn" data-do="logout">ออกจากระบบ</button>`;
 }
 /* ข้อความแจ้งผลสั้นๆ มุมล่างขวา หายเองใน 3 วินาที */
 let TOAST_T = 0;
@@ -6094,7 +6095,8 @@ document.addEventListener('click', e => {
   if (t.dataset.open) { openBook(t.dataset.open); return; }
   const d = t.dataset.do, arg = t.dataset.arg, b = D(), u = me();
   if (d === 'google') googleDialog();
-  else if (d === 'my-sig') dlgMySig();
+  else if (d === 'proof-open') openProof(arg);
+  else if (d === 'sig-set') dlgSig(arg, sig => { const k = D(); if (!k.approvals[arg]) return; (k.sigImg = k.sigImg || {})[arg] = sig; save(); renderAll(); flash('แนบภาพลายเซ็นแล้ว'); });
   else if (d === 'entries-xlsx') downloadEntries();
   else if (d === 'entries-import') document.getElementById('imp-file').click();
   else if (d === 'entry-del') delEntry(arg);
@@ -6160,7 +6162,6 @@ document.addEventListener('click', e => {
     LOCK_DB = {ver:lockVer() + 1, at:now(), by:me().name, data:JSON.parse(JSON.stringify(LOCKED_ALL.en)), hist:((LOCK_DB && LOCK_DB.hist) || [])};
     save(); renderAll(); return;
   }
-  else if (d === 'sig-up') { const fi = document.getElementById('sig-file'); fi.value = ''; fi.click(); return; }
   else if (d === 'book-del') { const bb = S.books.find(x => x.id === arg); if (bb) dlgBookDel(bb); return; }
   else if (d === 'ppl-mark') { act('ppl-mark', arg); return; }
   else if (d === 'ppl-emer') { act('ppl-emer', arg); return; }
@@ -6203,85 +6204,35 @@ document.addEventListener('change', e => {
   else if (t.dataset.email) { const x = S.users.find(y => y.id === t.dataset.email); if (x) { x.email = t.value.trim(); save(); } }
   else if (t.id === 'xlsx-file' && t.files[0]) { const b = D(); b.reports.results = Object.assign({}, b.reports.results, {receivedAt:now(), file:t.files[0].name}); log(b, `ได้รับผลการแข่งขัน ${t.files[0].name}`); save(); renderStatus(); }
 });
-/* ---- Approver E-Signature (upload/draw) & Adobe-style Floating Comment Pop-up ---- */
-function sigKey(role){
-  return 'tef-sig-v2:' + encodeURIComponent(S.me) + ':' + role;
-}
-function getRoleSig(role){
-  try {
-    const data = S.me && localStorage.getItem(sigKey(role));
-    return validSignature(data) ? data : '';
-  } catch { return ''; }
-}
-function setRoleSig(role, data){
-  if (!S.me || (data && !validSignature(data))) return false;
-  try {
-    if (data) localStorage.setItem(sigKey(role),data);
-    else localStorage.removeItem(sigKey(role));
-    return localStorage.getItem(sigKey(role)) === (data || null);
-  } catch { return false; }
-}
-function dlgMySig(onApprove){
-  const u = me(); if (!u) return;
-  const role = u.role, delegated = !!onApprove && proxyRoles().includes(window.ACT_AS) && ['approver', 'approver_pony'].includes(role);
-  const cur = delegated ? '' : getRoleSig(role), f = document.getElementById('dlg-form');
-  f.innerHTML = `<h3>${onApprove ? 'ลงนามอิเล็กทรอนิกส์เพื่ออนุมัติเล่ม' : 'ตั้งค่าลายเซ็นอิเล็กทรอนิกส์'}</h3>
-    <p class="hint" style="margin:0">บทบาท: <b>${esc(ROLES[role].th)}</b> · ${delegated ? `กรุณาอัปโหลดภาพลายเซ็นที่ได้รับอนุญาตจาก${role === 'approver' ? SIGNER : 'คุณวีระพงษ์'}สำหรับการอนุมัติครั้งนี้` : 'อัปโหลดไฟล์ลายเซ็น (PNG/JPG) หรือวาดด้านล่าง ระบบจะบันทึกไว้สำหรับบัญชีนี้บนอุปกรณ์นี้และประทับอัตโนมัติทุกครั้งที่กดอนุมัติ'}</p>
-    <div id="ms-prev" class="sigbox${cur ? ' has' : ''}">${cur ? `<img src="${cur}" alt="ลายเซ็น">` : 'ยังไม่มีลายเซ็น'}</div>
-    <div class="row-acts">
-      <label class="btn" style="cursor:pointer">อัปโหลดไฟล์ลายเซ็น (PNG/JPG)<input type="file" id="ms-file" accept="image/png,image/jpeg,image/webp" hidden></label>
-      <button type="button" class="btn" id="ms-clear">ล้างลายเซ็น</button>
-    </div>
-    <div class="sigpad-wrap"${delegated ? ' style="display:none"' : ''}><canvas id="ms-pad" width="480" height="140" style="width:100%;height:140px;display:block;touch-action:none;cursor:crosshair"></canvas></div>
-    ${delegated ? '' : '<span class="hint" style="margin:-4px 0 0">หรือวาดลายเซ็นในกรอบด้านบนแล้วกดบันทึก</span>'}
-    <div class="dlg-acts">
-      <button type="button" class="btn" id="ms-cancel">ยกเลิก</button>
-      ${onApprove && !delegated ? '<button type="button" class="btn" id="ms-skip">อนุมัติโดยไม่แนบภาพลายเซ็น</button>' : ''}
-      <button type="submit" class="btn primary">${onApprove ? 'บันทึกลายเซ็นและอนุมัติเล่ม' : 'บันทึกลายเซ็น'}</button>
-    </div>`;
-  let imgData = cur, drew = false, uploaded = false;
-  const cv = document.getElementById('ms-pad'), ctx = cv.getContext('2d');
-  ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.strokeStyle = '#102e53';
-  let down = false;
-  const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
-  cv.onpointerdown = e => { down = true; drew = true; cv.setPointerCapture(e.pointerId); const [x, y] = pt(e); ctx.beginPath(); ctx.moveTo(x, y); };
-  cv.onpointermove = e => { if (!down) return; const [x, y] = pt(e); ctx.lineTo(x, y); ctx.stroke(); };
-  cv.onpointerup = cv.onpointercancel = () => { down = false; };
-  document.getElementById('ms-file').onchange = e => {
+/* ---- ภาพลายเซ็น (เลขานุการฝ่าย อัปโหลดใหม่ทุกครั้ง ไม่เก็บบนเครื่อง) & Adobe-style Floating Comment Pop-up ---- */
+try { Object.keys(localStorage).filter(k => k.startsWith('tef-sig-')).forEach(k => localStorage.removeItem(k)); } catch {}   /* ลายเซ็นที่รุ่นก่อนเคยจำไว้บนเครื่อง */
+function dlgSig(role, onSave, approving){
+  const f = document.getElementById('dlg-form');
+  f.innerHTML = `<h3>${approving ? 'แนบภาพลายเซ็นและอนุมัติเล่ม' : 'แนบภาพลายเซ็นในเล่ม'}</h3>
+    <p class="hint" style="margin:0">ลายเซ็นของ <b>${esc(role === 'approver' ? SIGNER : ROLES[role].th)}</b> · ใช้เฉพาะภาพที่เจ้าของลายเซ็นอนุญาต ระบบไม่เก็บไว้ใช้กับเล่มอื่น</p>
+    <div id="ms-prev" class="sigbox">ยังไม่มีลายเซ็น</div>
+    <div class="row-acts"><label class="btn" style="cursor:pointer">เลือกไฟล์ลายเซ็น (PNG/JPG)<input type="file" id="ms-file" accept="image/png,image/jpeg,image/webp" hidden></label></div>
+    <p class="late" role="alert" id="ms-err" hidden></p>
+    <div class="dlg-acts"><button type="button" class="btn" id="ms-cancel">ยกเลิก</button><button type="submit" class="btn primary">${approving ? 'อนุมัติเล่ม' : 'บันทึกลายเซ็น'}</button></div>`;
+  let sig = '';
+  const pv = document.getElementById('ms-prev'), er = document.getElementById('ms-err');
+  const err = t => { er.textContent = t; er.hidden = !t; };
+  document.getElementById('ms-file').onchange = async e => {
     const file = e.target.files[0]; if (!file) return;
-    const rd = new FileReader();
-    rd.onload = () => {
-      const im = new Image();
-      im.onload = () => {
-        const sc = Math.min(420 / im.width, 160 / im.height, 1);
-        const c2 = document.createElement('canvas'); c2.width = Math.round(im.width * sc); c2.height = Math.round(im.height * sc);
-        c2.getContext('2d').drawImage(im, 0, 0, c2.width, c2.height);
-        imgData = c2.toDataURL('image/png'); drew = false; uploaded = true;
-        const pv = document.getElementById('ms-prev'); pv.classList.add('has'); pv.innerHTML = `<img src="${imgData}" alt="ลายเซ็น">`;
-      };
-      im.src = rd.result;
-    };
-    rd.readAsDataURL(file);
-  };
-  document.getElementById('ms-clear').onclick = () => {
-    imgData = ''; drew = false; uploaded = false; ctx.clearRect(0, 0, cv.width, cv.height);
-    const pv = document.getElementById('ms-prev'); pv.classList.remove('has'); pv.textContent = 'ยังไม่มีลายเซ็น';
+    sig = ''; pv.classList.remove('has'); pv.textContent = 'ยังไม่มีลายเซ็น'; err('');
+    try {
+      const im = new Image(); im.src = await fileData(file); await im.decode();
+      const sc = Math.min(420 / im.width, 160 / im.height, 1), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(im.width * sc)); c.height = Math.max(1, Math.round(im.height * sc));
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      sig = c.toDataURL('image/png'); pv.classList.add('has'); pv.innerHTML = `<img src="${sig}" alt="ลายเซ็น">`;
+    } catch { err('เปิดภาพนี้ไม่ได้ กรุณาเลือกไฟล์ PNG หรือ JPG อื่น'); }
   };
   document.getElementById('ms-cancel').onclick = () => dlg.close();
-  if (onApprove && !delegated) document.getElementById('ms-skip').onclick = () => { dlg.close(); onApprove(); };
   f.onsubmit = e => {
     e.preventDefault();
-    const finalSig = drew ? cv.toDataURL('image/png') : imgData;
-    if ((delegated && !uploaded) || (onApprove && !finalSig) || !setRoleSig(role, finalSig)) {
-      let err = f.querySelector('[role="alert"]');
-      if (!err) { err = document.createElement('p'); err.setAttribute('role','alert'); f.append(err); }
-      err.textContent = delegated && !uploaded ? 'กรุณาอัปโหลดภาพลายเซ็นที่ได้รับอนุญาตก่อนอนุมัติ' : !finalSig && onApprove ? 'กรุณาลงลายมือชื่อ หรือเลือกอนุมัติโดยไม่แนบภาพลายเซ็น' : 'บันทึกลายเซ็นไม่ได้ กรุณาตรวจสอบพื้นที่จัดเก็บของเบราว์เซอร์';
-      return;
-    }
-    dlg.close();
-    renderAll();
-    flash(finalSig ? 'บันทึกลายเซ็นเรียบร้อยแล้ว' : 'ล้างลายเซ็นแล้ว');
-    if (onApprove) onApprove();
+    if (!validSignature(sig)) { err('กรุณาเลือกไฟล์ลายเซ็นก่อน'); return; }
+    dlg.close(); onSave(sig);
   };
   dlg.showModal();
 }
