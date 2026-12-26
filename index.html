@@ -3154,7 +3154,7 @@ function fit(l, ratio){
 }
 function logosHtml(){
   const ed = logoEditable();
-  const items = logosOf(D()).filter(l => l.src || (M && B !== B_DR)).map(l => {  /* Dressage: ไม่แสดงกล่องโลโก้ว่าง ตามไฟล์ Word */
+  const items = logosOf(D()).filter(l => l.src || (M && (ed || B !== B_DR))).map(l => {  /* Dressage: กล่องว่างแสดงเฉพาะคนที่แก้ได้ ไม่ออกใน PDF, Word และฉบับ Clean */
     const lab = esc(l.label || 'โลโก้');
     const inner = l.src ? `<img src="${esc(l.src)}" alt="${lab}" draggable="false">` : `<span><b>LOGO</b>${lab}</span>`;
     const ctl = ed ? `<span class="ltag">${lab} · ลากเพื่อย้าย</span><button type="button" class="lx" data-lx="${l.id}" aria-label="ลบช่อง ${lab}" tabindex="-1">×</button><span class="lr" data-lr="${l.id}" aria-hidden="true"></span>` : '';
@@ -3169,7 +3169,7 @@ function logoListHtml(){
   return ls.map((l, i) => `<div class="lrow${l.id === selLogo ? ' on' : ''}" data-lrow="${l.id}"><button type="button" class="lthumb${l.src ? ' has' : ''}" data-lpick="${l.id}" aria-label="เลือกรูปสำหรับ ${esc(l.label)}">${l.src ? `<img src="${esc(l.src)}" alt="">` : 'LOGO'}</button><input class="inp" id="lg-${l.id}" data-llabel="${l.id}" value="${esc(l.label)}" placeholder="เช่น ผู้สนับสนุนหลัก" aria-label="ชื่อช่องโลโก้ที่ ${i + 1}"><button type="button" class="btn up" data-lpick="${l.id}">${l.src ? 'เปลี่ยนรูป' : 'อัปโหลด'}</button><button type="button" class="rm" data-lrm="${l.id}" aria-label="ลบช่อง ${esc(l.label)}">×</button></div>`).join('');
 }
 function logoSecHtml(){
-  return `<div class="fld"><div class="lab">ช่องโลโก้ <span class="mk mk-prop">เสนอเพิ่ม</span></div><div class="logo-list" id="logo-list">${logoListHtml()}</div><div class="logo-add"><button type="button" class="add" data-logo-add="one">+ เพิ่มช่องโลโก้</button><button type="button" class="add" data-logo-add="row">+ แถวผู้สนับสนุน 4 ช่อง</button></div><span class="hint">เพิ่มได้ไม่จำกัด ลากโลโก้บนหน้าปกเพื่อย้าย ลากจุดมุมขวาล่างเพื่อปรับขนาด ลากไฟล์รูปมาวางบนหน้าปก หรือกด ⌘V / Ctrl+V วางรูปได้</span><span class="hint" id="logo-note" role="status"></span></div>`;
+  return `<div class="fld"><div class="lab">ช่องโลโก้ <span class="mk mk-prop">เสนอเพิ่ม</span></div><div class="logo-list" id="logo-list">${logoListHtml()}</div><div class="logo-add"><button type="button" class="add" data-logo-add="one">+ เพิ่มช่องโลโก้</button><button type="button" class="add" data-logo-add="row">+ แถวผู้สนับสนุน 4 ช่อง</button></div><span class="hint">${logoEditable() ? 'เพิ่มได้ไม่จำกัด ลากโลโก้บนหน้าปกเพื่อย้าย ลากจุดมุมขวาล่างเพื่อปรับขนาด ลากไฟล์รูปมาวางบนหน้าปก หรือกด ⌘V / Ctrl+V วางรูปได้' : 'ตอนนี้ดูได้อย่างเดียว ปุ่มเพิ่มช่องโลโก้จะแสดงให้ผู้ที่กรอกคู่มือเล่มนี้ ตอนสถานะร่างหรือส่งกลับแก้ไข'}</span><span class="hint" id="logo-note" role="status"></span></div>`;
 }
 function logoCount(){
   const el = document.querySelector('[data-cnt="logos"]'); if (!el) return;
