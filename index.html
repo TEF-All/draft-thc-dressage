@@ -1084,6 +1084,20 @@ td .inp{min-width:180px}
  #flow .head-row>*{min-width:0}
  #rail .pair{grid-template-columns:minmax(0,1fr)}
  #flow .panel,#flow .tbl-wrap{max-width:100%}
+ #flow>#notes{order:-1}#flow>.flash{order:-2}
+ #notes .composer textarea{min-height:7.5em}
+}
+/* จอ 1340–1529px: ข้อคิดเห็นอยู่คอลัมน์ขวาข้างเอกสาร A4 และตามลงมาขณะเลื่อนอ่าน การ์ดอื่นใน #flow ยังเต็มความกว้างอยู่ด้านบน
+   #flow เป็น display:contents การ์ดจึงเป็นช่องของกริดเอง · แถว 20 เผื่อการ์ดด้านบนเพิ่มได้ · คลาส notes-side ใส่ใน renderAll */
+@media screen and (min-width:1340px) and (max-width:1529.98px){
+ body:not(.clean-view,.printprep,.print-host) #v-builder.notes-side:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 280px;column-gap:16px}
+ .notes-side #flow{display:contents}
+ .notes-side #flow>*{grid-column:1/-1;margin-bottom:12px}
+ .notes-side #tab-handbook{grid-column:1;grid-row:20;min-width:0}
+ .notes-side .work{grid-template-columns:300px minmax(0,1fr);gap:16px}
+ .notes-side #rail .pair{grid-template-columns:minmax(0,1fr)}
+ .notes-side #flow>#notes{grid-column:2;grid-row:20;align-self:start;margin:0;position:sticky;top:calc(var(--hdr,80px) + 88px);max-height:calc(100dvh - var(--hdr,80px) - 108px);overflow:auto;scrollbar-width:thin}
+ .notes-side #notes .composer textarea{min-height:7.5em}
 }
 @media(max-width:980px){#doc-tabs{top:0}.top .who{justify-content:flex-start}}
 @media(max-width:720px){
@@ -4257,7 +4271,10 @@ function renderFlow(){
     out.push(`<div class="panel"><h3>รายงานหลังการแข่งขัน · ส่งกลับภายใน 72 ชั่วโมงหลังจบการแข่งขัน (${due ? fmtTs(due) : '—'})</h3><div class="tbl-wrap"><table><thead><tr><th>ตำแหน่ง</th><th>ชื่อ / อีเมล (จากทะเบียนคนทำงาน)</th><th>ส่งแบบฟอร์มเมื่อ</th><th>สถานะ</th><th></th></tr></thead><tbody>${rows}${resRow}</tbody></table></div></div>`);
   }
   out.push(`<div class="panel"><details class="more"><summary>บันทึกการดำเนินการ (${td(b.hist.length)})</summary><ul class="hist">${b.hist.map(h => `<li><time>${fmtTs(h.at)} · ${esc(h.by)}</time>${esc(h.text)}</li>`).join('') || '<li class="muted">ยังไม่มี</li>'}</ul></details></div>`);
+  const top = document.getElementById('notes')?.scrollTop || 0;
   document.getElementById('flow').innerHTML = out.join('');
+  const nt = document.getElementById('notes');
+  if (nt) nt.scrollTop = top;   /* กล่องข้อคิดเห็นเลื่อนในตัวเองได้ วาดใหม่แล้วต้องอยู่ที่เดิม */
 }
 
 /* ---------- schedule file, class list and entry form (Excel) ---------- */
@@ -4667,11 +4684,12 @@ function noteItem(b, n){
     ${n.reply || n.replyAt ? `<div class="reply"><b>ผู้จัด:</b> ${esc(n.reply || 'แก้แล้ว')} <small>${n.replyAt ? fmtTs(n.replyAt) : ''}</small></div>` : ''}
     ${acts.length ? `<div class="row-acts" style="margin-top:6px">${acts.join('')}</div>` : ''}</li>`;
 }
+const hasNotes = b => !!notesOf(b).length || canComment(b);
 function notesPanel(b, onlyKey){
   const all = notesOf(b).filter(n => onlyKey === undefined || n.key === onlyKey);
   const live = all.filter(n => n.state !== 'closed'), closed = all.filter(n => n.state === 'closed');
   const nOpen = live.filter(n => n.state === 'open').length, nFixed = live.length - nOpen;
-  if (!all.length && !canComment(b)) return '';
+  if (onlyKey === undefined ? !hasNotes(b) : !all.length && !canComment(b)) return '';
   const key = onlyKey !== undefined ? onlyKey : (S.noteKey ?? (S.tab === 'sched' || S.tab === 'entry' ? S.tab : ''));
   const composer = canComment(b) ? `<div class="composer">
       <textarea class="inp" id="note-text" rows="2" placeholder="พิมพ์ข้อคิดเห็นภาพรวม (หรือคลิกตรงจุดที่ต้องการบนเอกสาร A4 เพื่อปักหมุดข้อคิดเห็นแบบป๊อปอัพ)"></textarea>
@@ -6051,7 +6069,10 @@ function renderAll(){
   else if (v === 'staff') renderStaff();
   else if (v === 'locked') renderLocked();
   else if (v === 'mail') renderMail();
-  else { renderDocTabs(); syncOpts(); if (S.tab === 'handbook') { renderRail(); renderDoc(); } renderStatus(); }
+  else { renderDocTabs(); syncOpts();
+    /* ต้องมาก่อน renderDoc เพราะเอกสารแบ่งหน้าตามความกว้างคอลัมน์ */
+    document.getElementById('v-builder').classList.toggle('notes-side', S.tab === 'handbook' && hasNotes(D()));
+    if (S.tab === 'handbook') { renderRail(); renderDoc(); } renderStatus(); }
   save();
 }
 /* status-bar "สลับเป็น…" buttons (demo): sign in as whoever the handbook is waiting for */
